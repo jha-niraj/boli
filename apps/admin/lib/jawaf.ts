@@ -526,11 +526,17 @@ export const CONVERSATIONS_WINDOW_DAYS = 30
 const CONVERSATIONS_CAP = 1000
 
 /**
- * Jawaf > Conversations: every bot's VISITOR conversations (playground tests left out, like every other Jawaf number
- * here) whose last message falls in the last 30 days, newest first,
+ * Jawaf > Conversations: every bot's conversations whose last message falls in the last 30 days, newest first - visitor
+ * channels by default, Playground tests behind a filter (owner, 2026-12-03); totals come for each group separately,
  * with per-conversation counts from ONE grouped scan of their messages (not a query per row), plus window totals.
  * Capped at 1,000 rows; `capped` says so.
  */
+type TotalsRow = { conversations: unknown; replies: unknown; answered: unknown; notFound: unknown; thumbsDown: unknown; contacts: unknown }
+const totalsOf = (t: TotalsRow | undefined): ConversationsData["totals"] => ({
+    conversations: num(t?.conversations), replies: num(t?.replies), answered: num(t?.answered),
+    notFound: num(t?.notFound), thumbsDown: num(t?.thumbsDown), contacts: num(t?.contacts),
+})
+
 export async function listConversations(): Promise<ConversationsData> {
     const since = new Date(Date.now() - CONVERSATIONS_WINDOW_DAYS * 86_400_000)
     const msg = db.select({
@@ -545,10 +551,10 @@ export async function listConversations(): Promise<ConversationsData> {
         firstQuestion: sql<string | null>`(array_agg(left(${jawafMessage.text}, 160) order by ${jawafMessage.createdAt}) filter (where ${jawafMessage.role} = 'user'))[1]`.as("first_question"),
     }).from(jawafMessage)
         .innerJoin(jawafConversation, eq(jawafConversation.id, jawafMessage.conversationId))
-        .where(and(gte(jawafConversation.lastAt, since), ne(jawafConversation.channel, "playground")))
+        .where(gte(jawafConversation.lastAt, since))
         .groupBy(jawafMessage.conversationId).as("m")
 
-    const [house, rows, [tot]] = await Promise.all([
+    const [house, rows, totRows] = await Promise.all([
         getJawafHouseWorkspaceId(),
         db.select({
             c: jawafConversation, b: { id: jawafBot.id, name: jawafBot.name, slug: jawafBot.slug, workspaceId: jawafBot.workspaceId, demo: jawafBot.demo }, wsName: workspace.name,
@@ -557,9 +563,10 @@ export async function listConversations(): Promise<ConversationsData> {
             .innerJoin(jawafBot, eq(jawafBot.id, jawafConversation.botId))
             .innerJoin(workspace, eq(workspace.id, jawafBot.workspaceId))
             .leftJoin(msg, eq(msg.conversationId, jawafConversation.id))
-            .where(and(gte(jawafConversation.lastAt, since), ne(jawafConversation.channel, "playground")))
+            .where(gte(jawafConversation.lastAt, since))
             .orderBy(desc(jawafConversation.lastAt)).limit(CONVERSATIONS_CAP + 1),
         db.select({
+            playground: sql<boolean>`${jawafConversation.channel} = 'playground'`,
             conversations: sql<number>`count(distinct ${jawafConversation.id})`,
             replies: sql<number>`count(${jawafMessage.id}) filter (where ${jawafMessage.role} = 'assistant' and ${jawafMessage.answered} is not null)`,
             answered: sql<number>`count(${jawafMessage.id}) filter (where ${jawafMessage.role} = 'assistant' and ${jawafMessage.answered} = true)`,
@@ -568,7 +575,8 @@ export async function listConversations(): Promise<ConversationsData> {
             contacts: sql<number>`count(distinct ${jawafConversation.id}) filter (where ${jawafConversation.contactCaptured})`,
         }).from(jawafConversation)
             .leftJoin(jawafMessage, eq(jawafMessage.conversationId, jawafConversation.id))
-            .where(and(gte(jawafConversation.lastAt, since), ne(jawafConversation.channel, "playground"))),
+            .where(gte(jawafConversation.lastAt, since))
+            .groupBy(sql`${jawafConversation.channel} = 'playground'`),
     ])
     const capped = rows.length > CONVERSATIONS_CAP
     return {
@@ -594,10 +602,8 @@ export async function listConversations(): Promise<ConversationsData> {
             startedAt: r.c.startedAt.toISOString(),
             lastAt: r.c.lastAt.toISOString(),
         })),
-        totals: {
-            conversations: num(tot?.conversations), replies: num(tot?.replies), answered: num(tot?.answered),
-            notFound: num(tot?.notFound), thumbsDown: num(tot?.thumbsDown), contacts: num(tot?.contacts),
-        },
+        totals: totalsOf(totRows.find((t) => !t.playground)),
+        playgroundTotals: totalsOf(totRows.find((t) => t.playground)),
     }
 }
 

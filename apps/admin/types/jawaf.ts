@@ -262,5 +262,8 @@ export interface ConversationsData {
     /** True when more conversations than `rows` exist in the window (the list is capped). */
     capped: boolean
     rows: ConversationListRow[]
+    /** Visitor channels (link, QR, widget, API). */
     totals: { conversations: number; replies: number; answered: number; notFound: number; thumbsDown: number; contacts: number }
+    /** Playground tests, counted apart so they never inflate real traffic. */
+    playgroundTotals: { conversations: number; replies: number; answered: number; notFound: number; thumbsDown: number; contacts: number }
 }

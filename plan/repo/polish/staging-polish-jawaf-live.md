@@ -118,6 +118,13 @@ Niraj, 2026-12-03, after Kura worked on staging ("I ran all the commands, kura c
     pressing it opened the sheet with the question, the answer, its two sources, "Answered 9.3 s", the contact card and
     the details (workspace "Super's workspace (demo)"). Dev server stopped.
 
+- [x] **12. Playground filter on Conversations** (owner's pick 2026-12-03: "Add a Playground filter")
+  - Changed: listConversations returns playground rows too, with totals grouped visitors vs playground (`totals`,
+    `playgroundTotals`) so tests never inflate real traffic; the view adds a Channel select (Visitors by default,
+    Playground), the band and empty state follow it, Clear resets it; skeleton draws three filters.
+  - Verified: scoped tsc exit 0. Browser: Channel > Playground showed "Playground tests 1", the row "Gurukul ma fee
+    kasari tirne?" (Gurukul HQ, Playground, 12.0 s, 3 Dec 01:01); Visitors still showed the one visitor conversation.
+
 ## Notes / decisions
 
 - 14 rows: measured users rows 56px + 43px header; other lists use max-h-[48rem].

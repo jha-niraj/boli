@@ -26,6 +26,8 @@ export const CONVERSATIONS_KEY = ["jawaf", "conversations"] as const
 /** What to look at first (owner: not found, thumbs down, contacts left, slow replies). */
 type Focus = "all" | "notfound" | "thumbsdown" | "contacts" | "slow"
 type Scope = "all" | "house" | "customer"
+/** Visitors = real traffic (default); Playground = tests in Jawaf > Playground (owner, 2026-12-03). */
+type Channel = "visitors" | "playground"
 
 const FOCUS: Record<Focus, (r: ConversationListRow) => boolean> = {
     all: () => true,
@@ -46,6 +48,7 @@ const secs = (ms: number | null) => (ms === null ? "-" : `${(ms / 1000).toFixed(
 export function ConversationsView({ initialData, openId }: { initialData: ConversationsData; openId: string | null }) {
     const [focus, setFocus] = React.useState<Focus>("all")
     const [scope, setScope] = React.useState<Scope>("all")
+    const [channel, setChannel] = React.useState<Channel>("visitors")
     const [search, setSearch] = React.useState("")
     const q = useDebounce(search.trim().toLowerCase(), 200)
     const [selected, setSelected] = React.useState<string | null>(openId)
@@ -60,7 +63,9 @@ export function ConversationsView({ initialData, openId }: { initialData: Conver
         },
         initialData,
     })
-    const { rows: all, totals, windowDays, capped } = list.data
+    const { windowDays, capped } = list.data
+    const all = list.data.rows.filter((r) => (channel === "playground") === (r.channel === "playground"))
+    const totals = channel === "playground" ? list.data.playgroundTotals : list.data.totals
     const rows = all.filter((r) => {
         if (scope === "house" && !r.house) return false
         if (scope === "customer" && r.house) return false
@@ -70,13 +75,13 @@ export function ConversationsView({ initialData, openId }: { initialData: Conver
     const answeredPct = totals.replies ? Math.round((totals.answered / totals.replies) * 100) : null
     const toggle = (f: Focus) => setFocus((cur) => (cur === f ? "all" : f))
     const open = (id: string) => { setSelected(id); setSheetOpen(true) }
-    const filtered = focus !== "all" || scope !== "all" || !!q
+    const filtered = focus !== "all" || scope !== "all" || channel !== "visitors" || !!q
 
     return (
         <Page title={CONVERSATIONS_TITLE} description={CONVERSATIONS_DESCRIPTION} icon={<MessagesSquare />}>
             <StatBand
                 items={[
-                    { key: "all", icon: MessagesSquare, label: "Conversations", value: fmtInt(totals.conversations), hint: `last ${windowDays} days`, onClick: () => setFocus("all"), active: focus === "all" },
+                    { key: "all", icon: MessagesSquare, label: channel === "playground" ? "Playground tests" : "Conversations", value: fmtInt(totals.conversations), hint: `last ${windowDays} days`, onClick: () => setFocus("all"), active: focus === "all" },
                     { key: "answered", icon: CircleCheck, label: "Answered", value: answeredPct === null ? "No replies yet" : `${answeredPct}%`, hint: answeredPct === null ? undefined : `of ${fmtInt(totals.replies)} replies` },
                     { key: "notfound", icon: CircleHelp, label: "Not found", value: fmtInt(totals.notFound), hint: "replies", tone: totals.notFound ? ("amber" as const) : undefined, onClick: () => toggle("notfound"), active: focus === "notfound" },
                     { key: "thumbsdown", icon: ThumbsDown, label: "Thumbs down", value: fmtInt(totals.thumbsDown), hint: "replies", tone: totals.thumbsDown ? ("rose" as const) : undefined, onClick: () => toggle("thumbsdown"), active: focus === "thumbsdown" },
@@ -99,8 +104,15 @@ export function ConversationsView({ initialData, openId }: { initialData: Conver
                         <SelectItem value="customer">Customers</SelectItem>
                     </SelectContent>
                 </Select>
+                <Select value={channel} onValueChange={(v) => setChannel(v as Channel)}>
+                    <SelectTrigger size="sm" className="hidden w-[130px] cursor-pointer rounded-xl sm:flex" aria-label="Channel"><SelectValue /></SelectTrigger>
+                    <SelectContent emptyMessage="No filters">
+                        <SelectItem value="visitors">Visitors</SelectItem>
+                        <SelectItem value="playground">Playground</SelectItem>
+                    </SelectContent>
+                </Select>
                 {filtered ? (
-                    <Button size="sm" variant="ghost" className="cursor-pointer rounded-xl" onClick={() => { setFocus("all"); setScope("all"); setSearch("") }}>Clear</Button>
+                    <Button size="sm" variant="ghost" className="cursor-pointer rounded-xl" onClick={() => { setFocus("all"); setScope("all"); setChannel("visitors"); setSearch("") }}>Clear</Button>
                 ) : null}
                 <p className="ms-auto hidden shrink-0 text-xs text-neutral-600 tabular-nums md:block dark:text-neutral-400">
                     {fmtInt(rows.length)} shown{capped ? " - newest 1,000" : ""}
@@ -111,7 +123,7 @@ export function ConversationsView({ initialData, openId }: { initialData: Conver
                     kind={all.length ? "search" : "conversations"}
                     framed
                     title={all.length ? "No conversations match" : "No conversations yet"}
-                    description={all.length ? "Change the search or the filters." : `Visitor conversations from the last ${windowDays} days show here. Playground tests are left out.`}
+                    description={all.length ? "Change the search or the filters." : channel === "playground" ? `Playground tests from the last ${windowDays} days show here.` : `Visitor conversations from the last ${windowDays} days show here. Playground tests sit under Channel > Playground.`}
                 />
             ) : (
                 <div data-sheet-keep-open="" className="min-w-0">
