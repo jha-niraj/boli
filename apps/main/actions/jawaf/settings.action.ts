@@ -2,8 +2,8 @@
 
 /**
  * Jawaf notification choices (Settings > Notifications), per person per bot. Stored in user_setting under
- * `jawaf.notify.<botId>` - the per-person key/value store, so no new column. Wave 4 (task 10) sends the emails, the
- * daily summary, the bell and push from these. Session + Jawaf view level in each export; ActionResult always.
+ * `jawaf.notify.<botId>` - the per-person key/value store, so no new column. The emails (@repo/jawaf/notify) read
+ * these when they send. Session + Jawaf view level in each export; ActionResult always.
  */
 import { requireSession } from "@repo/auth/next"
 import { db } from "@repo/db"
@@ -22,7 +22,7 @@ export async function getJawafNotifyPrefs(botId: string): Promise<ActionResult<J
         if (!id.success) return failWith("validation", "That bot could not be found.")
         const ws = await requireWorkspaceAccess("jawaf", "view")
         const bot = await loadBot(ws.id, id.data)
-        return ok(await readNotifyPrefs(session.user.id, bot.id))
+        return ok(await readNotifyPrefs(session.user.id, bot))
     } catch (err) {
         return fail(err, "jawaf.notify.get")
     }

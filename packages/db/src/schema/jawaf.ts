@@ -44,6 +44,12 @@ export const jawafBot = pgTable(
         publishedLook: jsonb('published_look').$type<unknown>(),
         showSources: boolean('show_sources').notNull().default(true),
         brandingRemoved: boolean('branding_removed').notNull().default(false),
+        /**
+         * Websites allowed to show the chat bubble (Share > Website): a string[] of hosts ("example.com",
+         * "localhost:8080"), matched with or without "www.". Null = never edited: the setup website's host is used.
+         * Enforced on the server (the embed page's frame-ancestors + the host check, and the widget's ask requests).
+         */
+        widgetSites: jsonb('widget_sites').$type<unknown>(),
         /** A demo built by the Boli team for a prospect; shows the "Claim it" ribbon. */
         demo: boolean('demo').notNull().default(false),
         /** SHA-256 hex of the one-time claim code (never the code). */
@@ -442,4 +448,30 @@ export const jawafClaim = pgTable(
         index('jawaf_claim_bot_idx').on(t.botId, t.createdAt),
         index('jawaf_claim_created_idx').on(t.createdAt),
     ],
+)
+
+/**
+ * One row per Jawaf notification EVENT (plan/repo/polish/jawaf-complete-round.md task F): the sent-marker that makes
+ * every email go out once. `key` names the event (`lead:<contactId>`, `setup.facts:<jobId>`, `digest:<userId>:<day>`,
+ * `unanswered:<botId>:<hour>` ...); the sender inserts it first (ON CONFLICT DO NOTHING) and sends only when the insert
+ * won, so a retried Workflow step, a second runner or a re-run cron never mails twice. The same key (prefixed `jawaf/`)
+ * is Resend's Idempotency-Key. Script: scripts/jawaf-emails.sql.
+ */
+export const jawafEmailLog = pgTable(
+    'jawaf_email_log',
+    {
+        id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+        key: text('key').notNull(),
+        workspaceId: text('workspace_id').references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').references(() => jawafBot.id, { onDelete: 'cascade' }),
+        /** pages_found | fact_sheet | read_failed | setup_reminder | lead | digest | first_visitor | unanswered */
+        kind: text('kind').notNull(),
+        /** sending -> sent | skipped (nobody's switch on / no email key) | failed */
+        status: text('status').notNull().default('sending'),
+        recipients: integer('recipients').notNull().default(0),
+        error: text('error'),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+        sentAt: timestamp('sent_at'),
+    },
+    (t) => [uniqueIndex('jawaf_email_log_key_uq').on(t.key), index('jawaf_email_log_bot_idx').on(t.botId, t.createdAt)],
 )

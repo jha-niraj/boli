@@ -22,4 +22,6 @@ export interface JawafShareState {
     /** Paused by the Boli team: the public page shows "paused" whatever the status. */
     paused: boolean
     check: JawafGoLiveCheck
+    /** Websites allowed to show the chat bubble (hosts; lib/jawaf/widget-sites.ts). The setup website until edited. */
+    widgetSites: string[]
 }

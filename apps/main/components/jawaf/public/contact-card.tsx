@@ -35,7 +35,7 @@ export function ContactCard({
     business: string
     endpoint: string
     conversationId: string | null
-    src: "link" | "qr"
+    src: "link" | "qr" | "widget"
     /** The question that went unanswered (prefills "What are you interested in?"). */
     interest: string
     saved: boolean

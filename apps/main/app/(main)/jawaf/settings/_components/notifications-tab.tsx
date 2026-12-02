@@ -32,8 +32,9 @@ function Row({ id, title, hint, checked, onChange, children }: { id: string; tit
 }
 
 /**
- * Notifications: your own choices for this bot (each person sets theirs). Stored now; the emails, the daily summary,
- * the bell and push start with the Conversations and Contacts update (plan Wave 4).
+ * Notifications: your own choices for this bot (each person sets theirs; plan/repo/polish/jawaf-complete-round.md task
+ * F). Owners start with every email on; members with Jawaf access start with them off. The emails are sent by the jobs
+ * and the server (@repo/jawaf/notify), once per event, to the people whose switch is on.
  */
 export function NotificationsTab({ botId, initial }: { botId: string; initial: JawafNotifyPrefs }) {
     const queryClient = useQueryClient()
@@ -52,10 +53,10 @@ export function NotificationsTab({ botId, initial }: { botId: string; initial: J
     return (
         <form className="flex min-w-0 flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (dirty && !save.isPending) save.mutate() }}>
             <section className={cn(JAWAF_CARD, "flex flex-col p-4 sm:p-5")}>
-                <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Tell me when</h2>
+                <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Email me when visitors</h2>
                 <p className="text-xs text-neutral-600 dark:text-neutral-400">Your own choices for this bot. Others in the workspace set theirs.</p>
                 <ul className="mt-2 divide-y divide-neutral-200 dark:divide-neutral-800">
-                    <Row id="n-contact" title="Email me at once for a new contact" hint="When a visitor leaves their name and number." checked={d.contactEmail} onChange={(v) => set("contactEmail", v)}>
+                    <Row id="n-contact" title="Leave their details" hint="At once, with their name, number and first question." checked={d.contactEmail} onChange={(v) => set("contactEmail", v)}>
                         {d.contactEmail ? (
                             <div className="flex flex-col gap-1.5">
                                 <Label htmlFor="n-extra" className="text-xs font-normal text-neutral-700 dark:text-neutral-300">Also send it to</Label>
@@ -71,12 +72,25 @@ export function NotificationsTab({ botId, initial }: { botId: string; initial: J
                             </div>
                         ) : null}
                     </Row>
-                    <Row id="n-daily" title="Daily summary email" hint="Each evening: questions answered, new contacts and what could not be answered." checked={d.dailySummary} onChange={(v) => set("dailySummary", v)} />
+                    <Row id="n-unanswered" title="Ask what the bot cannot answer" hint="When 3 or more questions in an hour go unanswered. At most one email an hour." checked={d.unansweredAlert} onChange={(v) => set("unansweredAlert", v)} />
+                    <Row id="n-first" title="Arrive for the first time" hint="Once, when the bot gets its very first visitor." checked={d.firstVisitor} onChange={(v) => set("firstVisitor", v)} />
+                    <Row id="n-daily" title="Daily summary" hint="Each morning at 8: conversations, unanswered questions, new contacts and follow-ups due." checked={d.dailySummary} onChange={(v) => set("dailySummary", v)} />
+                </ul>
+            </section>
+            <section className={cn(JAWAF_CARD, "flex flex-col p-4 sm:p-5")}>
+                <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Setting up</h2>
+                <ul className="mt-2 divide-y divide-neutral-200 dark:divide-neutral-800">
+                    <Row id="n-setup" title="Setup progress" hint="Pages found, fact sheet ready to review, a read that failed, and one reminder a day later if the bot is not live." checked={d.setupEmails} onChange={(v) => set("setupEmails", v)} />
+                </ul>
+            </section>
+            <section className={cn(JAWAF_CARD, "flex flex-col p-4 sm:p-5")}>
+                <h2 className="text-base font-semibold text-neutral-900 dark:text-white">In the app</h2>
+                <ul className="mt-2 divide-y divide-neutral-200 dark:divide-neutral-800">
                     <Row id="n-bell" title="The bell" hint="New contacts and unanswered questions in the rail's bell." checked={d.bell} onChange={(v) => set("bell", v)} />
                     <Row id="n-push" title="Browser notifications" hint="A pop-up on this computer or phone, even with Boli closed." checked={d.push} onChange={(v) => set("push", v)} />
                 </ul>
+                <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">Emails are sent now. The bell and browser notifications for these come next; your choice is kept.</p>
             </section>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400">Your choices are saved now. Sending starts with the Conversations and Contacts pages.</p>
             <div className="flex items-center justify-end gap-2">
                 {dirty ? <Button type="button" variant="ghost" className="cursor-pointer" onClick={() => setD(stored)}>Discard changes</Button> : null}
                 <Button type="submit" className="cursor-pointer gap-2" disabled={!dirty || save.isPending}>

@@ -15,8 +15,10 @@ const id = z.string().trim().min(1).max(100)
 export const jawafPublicAskSchema = z.object({
     conversationId: id.nullish(),
     message: z.string().trim().min(1, "Type a question first.").max(JAWAF_PUBLIC_QUESTION_CHARS, `Keep the question under ${JAWAF_PUBLIC_QUESTION_CHARS} characters.`),
-    /** "qr" when the page was opened from the poster (?src=qr). */
-    src: z.enum(["link", "qr"]).default("link"),
+    /** "qr" when the page was opened from the poster (?src=qr); "widget" from the website chat bubble (/j/<slug>/embed). */
+    src: z.enum(["link", "qr", "widget"]).default("link"),
+    /** Widget only: the origin of the website the bubble runs on (checked against the bot's allowed sites). */
+    host: z.string().trim().max(300).nullish(),
 })
 export type JawafPublicAskInput = z.input<typeof jawafPublicAskSchema>
 
@@ -47,7 +49,7 @@ export const jawafPublicContactSchema = z.object({
     conversationId: id.nullish(),
     fields: z.record(z.string().trim().min(1).max(40), z.string().trim().max(500)).refine((o) => Object.keys(o).length <= 20, "Too many fields."),
     website: z.string().max(500).optional(),
-    src: z.enum(["link", "qr"]).default("link"),
+    src: z.enum(["link", "qr", "widget"]).default("link"),
 })
 export type JawafPublicContactInput = z.input<typeof jawafPublicContactSchema>
 

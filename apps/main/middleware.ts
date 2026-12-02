@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { isSignedIn, matchesRoute, sessionCookieNames, signInRedirectUrl, signedInRedirectUrl } from '@repo/auth/middleware'
 import { LAST_PRODUCT_COOKIE, landingFor } from './lib/landing'
+import { parseHostOrigin } from './lib/jawaf/widget-sites'
 
 /**
  * Cookie-only (packages/auth/src/middleware.ts): never the database. Stays `middleware.ts` - OpenNext rejects Next 16's
@@ -18,6 +19,22 @@ const AUTH_ONLY = ['/signin', '/signup', '/forgotpassword', '/resetpassword']
  * about, contact, docs, legal) lives in apps/web on its own origin.
  */
 const PUBLIC = ['/verifyemail', '/join', '/j', '/claim']
+
+/** The website bubble's chat page: /j/<slug>/embed (plan/repo/polish/jawaf-complete-round.md task I2). */
+const EMBED_PATH = /^\/j\/[a-z0-9-]{3,40}\/embed\/?$/
+
+/**
+ * Who may frame the embed page: ONLY the website named in `?h=` (the origin the bubble's script read from the page it
+ * runs on), as the CSP frame-ancestors - the browser then refuses any other parent, so `h` cannot be lied about. The
+ * page checks `h` against the bot's allowed sites on the server (no database here: the middleware reads cookies only).
+ * No usable `h` = this app only. X-Frame-Options is left off this one path in next.config.js.
+ */
+function embedResponse(request: NextRequest): NextResponse {
+    const host = parseHostOrigin(request.nextUrl.searchParams.get('h'))
+    const res = NextResponse.next()
+    res.headers.set('Content-Security-Policy', `frame-ancestors ${host ? host.origin : "'self'"}`)
+    return res
+}
 
 export function middleware(request: NextRequest) {
     const { pathname, searchParams } = request.nextUrl
@@ -37,6 +54,7 @@ export function middleware(request: NextRequest) {
         return NextResponse.redirect(signedInRedirectUrl(request, home))
     }
 
+    if (EMBED_PATH.test(pathname)) return embedResponse(request)
     if (matchesRoute(pathname, PUBLIC)) return NextResponse.next()
 
     if (!signedIn) return NextResponse.redirect(signInRedirectUrl(request, SIGN_IN))

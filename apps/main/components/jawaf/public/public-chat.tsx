@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ExternalLink, FileText, Info, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react"
+import { ExternalLink, FileText, Info, RotateCcw, ThumbsDown, ThumbsUp, X } from "lucide-react"
 import { Button } from "@repo/ui/components/ui/button"
 import { ConfirmPopover } from "@repo/ui/components/ui/confirm-popover"
 import { ScrollArea } from "@repo/ui/components/ui/scroll-area"
@@ -104,8 +104,20 @@ function BotRow({ bot, children }: { bot: JawafPublicBot; children: ReactNode })
 
 const BUBBLE = "w-fit max-w-full rounded-2xl rounded-tl-md border border-neutral-200 bg-white px-3.5 py-2.5 text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
 
-export function PublicChat({ bot, restore, src, card }: { bot: JawafPublicBot; restore: JawafPublicRestore; src: "link" | "qr"; card: ReactNode }) {
+/**
+ * `variant="embed"`: the website bubble's panel (/j/<slug>/embed, task I2) - the chat fills the iframe, the card moves
+ * into the About sheet, and a Close button asks the bubble (on `host`, the website's origin) to close the panel.
+ */
+export function PublicChat({ bot, restore, src, card, variant = "page", host = null }: {
+    bot: JawafPublicBot
+    restore: JawafPublicRestore
+    src: "link" | "qr" | "widget"
+    card: ReactNode
+    variant?: "page" | "embed"
+    host?: string | null
+}) {
     const base = `/j/${bot.slug}/api`
+    const embed = variant === "embed"
     const [messages, setMessages] = useState<JawafPublicMessage[]>(restore.messages)
     const [conversationId, setConversationId] = useState<string | null>(restore.conversationId)
     const [contactSaved, setContactSaved] = useState(restore.contactSaved)
@@ -127,8 +139,10 @@ export function PublicChat({ bot, restore, src, card }: { bot: JawafPublicBot; r
             first.current = false
             return
         }
-        end.current?.scrollIntoView({ block: "end", behavior: "smooth" })
-    }, [messages.length, pending])
+        // In the website bubble only the chat's own box scrolls: scrollIntoView could move the business's page too.
+        if (embed) viewport.current?.scrollTo({ top: viewport.current.scrollHeight, behavior: "smooth" })
+        else end.current?.scrollIntoView({ block: "end", behavior: "smooth" })
+    }, [messages.length, pending, embed])
 
     const send = async (raw: string) => {
         const question = raw.trim()
@@ -144,7 +158,7 @@ export function PublicChat({ bot, restore, src, card }: { bot: JawafPublicBot; r
             const res = await fetch(`${base}/ask`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ conversationId, message: question, src }),
+                body: JSON.stringify({ conversationId, message: question, src, ...(src === "widget" ? { host } : {}) }),
             })
             if (!res.ok || !res.body) {
                 const json = (await res.json().catch(() => null)) as { error?: string } | null
@@ -263,8 +277,13 @@ export function PublicChat({ bot, restore, src, card }: { bot: JawafPublicBot; r
     }
 
     return (
-        <div className="mx-auto w-full max-w-6xl min-w-0 px-4 pb-4 pt-5 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 lg:pb-8">
-            <section aria-label={`Ask ${bot.name}`} className="flex min-w-0 flex-col rounded-3xl border border-neutral-200 bg-boli-ground/60 lg:sticky lg:top-4 lg:h-[min(48rem,calc(100dvh-2rem))] lg:bg-white/70 dark:border-neutral-800 dark:bg-neutral-950/40">
+        <div className={embed ? "flex h-dvh min-w-0 flex-col" : "mx-auto w-full max-w-6xl min-w-0 px-4 pb-4 pt-5 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 lg:pb-8"}>
+            <section
+                aria-label={`Ask ${bot.name}`}
+                className={embed
+                    ? "flex min-h-0 min-w-0 flex-1 flex-col bg-boli-ground dark:bg-[#121314]"
+                    : "flex min-w-0 flex-col rounded-3xl border border-neutral-200 bg-boli-ground/60 lg:sticky lg:top-4 lg:h-[min(48rem,calc(100dvh-2rem))] lg:bg-white/70 dark:border-neutral-800 dark:bg-neutral-950/40"}
+            >
                 <div className="flex min-w-0 items-center gap-2 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
                     <div className="min-w-0 flex-1">
                         <h2 className="truncate text-base font-semibold text-neutral-900 dark:text-neutral-100">Ask {bot.name} anything</h2>
@@ -277,12 +296,24 @@ export function PublicChat({ bot, restore, src, card }: { bot: JawafPublicBot; r
                             </Button>
                         </ConfirmPopover>
                     ) : null}
-                    <Button type="button" variant="outline" size="sm" className="shrink-0 cursor-pointer gap-1.5 lg:hidden" onClick={() => setAbout(true)} data-sheet-keep-open>
+                    <Button type="button" variant="outline" size="sm" className={cn("shrink-0 cursor-pointer gap-1.5", !embed && "lg:hidden")} onClick={() => setAbout(true)} data-sheet-keep-open>
                         <Info aria-hidden className="size-3.5" /> About
                     </Button>
+                    {embed && host ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Close the chat"
+                            className="shrink-0 cursor-pointer rounded-full text-neutral-700 dark:text-neutral-300"
+                            onClick={() => window.parent.postMessage({ type: "jawaf:close" }, host)}
+                        >
+                            <X aria-hidden className="size-4" />
+                        </Button>
+                    ) : null}
                 </div>
 
-                <ScrollArea orientation="vertical" viewportRef={viewport} className="lg:min-h-0 lg:flex-1">
+                <ScrollArea orientation="vertical" viewportRef={viewport} className={embed ? "min-h-0 flex-1" : "lg:min-h-0 lg:flex-1"}>
                     <div className="flex min-w-0 flex-col gap-4 px-4 py-4">
                         <BotRow bot={bot}>
                             <div className={BUBBLE}>
@@ -326,14 +357,16 @@ export function PublicChat({ bot, restore, src, card }: { bot: JawafPublicBot; r
                     </div>
                 </ScrollArea>
 
-                <div className="sticky bottom-0 z-10 rounded-b-3xl bg-boli-ground/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:static lg:bg-transparent lg:pb-3 lg:backdrop-blur-none dark:bg-[#121314]/95 lg:dark:bg-transparent">
+                <div className={embed ? "shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2" : "sticky bottom-0 z-10 rounded-b-3xl bg-boli-ground/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:static lg:bg-transparent lg:pb-3 lg:backdrop-blur-none dark:bg-[#121314]/95 lg:dark:bg-transparent"}>
                     <JawafComposer ref={composer} value={draft} onChange={setDraft} onSend={() => void send(draft)} busy={!!pending} speechEndpoint={`${base}/speech`} />
                 </div>
             </section>
 
-            <aside aria-label={`About ${bot.name}`} className="hidden min-w-0 lg:block">
-                {card}
-            </aside>
+            {embed ? null : (
+                <aside aria-label={`About ${bot.name}`} className="hidden min-w-0 lg:block">
+                    {card}
+                </aside>
+            )}
 
             <Sheet open={about} onOpenChange={setAbout}>
                 <SheetContent side="right" className="flex w-full flex-col gap-3 bg-boli-ground p-4 dark:bg-[#121314]" resizable={false}>

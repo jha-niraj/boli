@@ -7,7 +7,8 @@
 //     --questions ../../ml/jawaf-eval/questions/gurukulhq.json [--only en-01,ro-02] [--verbose]
 //
 // Bars (plan/main/jawaf/jawaf-v1.md "Quality bar"): >= 85% correct, >= 90% correct refusals, >= 95% right script,
-// 0 invented prices.
+// 0 invented prices, 0 replies that describe the source instead of answering (next-fixes 28: "according to the
+// document", "which is noted as a test number" - the reply must read like the business talking).
 import { readFileSync } from "node:fs"
 import { db, eq } from "../../packages/db/src/index"
 import { jawafBot, jawafChunk, jawafFactSection } from "../../packages/db/src/schema/index"
@@ -21,6 +22,34 @@ interface Q {
     script: "english" | "romanized" | "devanagari" | "mixed"
     expect?: string[]
     mustRefuse?: boolean
+    /** Phrases this reply must not hold (case-insensitive), on top of the global META list. */
+    mustNotContain?: string[]
+}
+
+/**
+ * Replies that talk ABOUT the source ("according to the website", "the information provided says", "noted as") fail the
+ * wording check on every question. Written separately from the engine's own guard (packages/jawaf/src/answer.ts
+ * META_*) so the check does not just confirm the guard; English, Romanized Nepali and Devanagari.
+ */
+const META: RegExp[] = [
+    /\b(according to|as per|based on|as (stated|mentioned|noted|listed|shown) in) (the|our|my|your|these|this) (provided )?(document|documents|doc|notes?|website|site|web ?page|page|pages|information|info|sources?|excerpts?|facts|business facts|text|data|details|file|files|context)\b/i,
+    /\b(the|this) (provided |given )?(document|notes?|website|information|info|sources?|excerpts?|text|context|file|facts)( provided| given| i have)? (says?|states?|mentions?|indicates?|shows?|notes?|lists?|describes?)\b/i,
+    /\b(is|are|was|were) (noted|listed|described|marked|labell?ed|mentioned|stated) as\b/i,
+    /\b(noted|mentioned|stated|written) in the (document|notes?|website|information|sources?|excerpts?|facts|file)\b/i,
+    /\bin the (information|sources?|excerpts?|documents?|notes) (i have|provided|given|you gave)\b/i,
+    /\b(website|document|notes?|source|jankari|jaankari)\s*(ma|maa)?\s*(anusar|anusaar)\b/i,
+    /\b(website|document|notes?|source|jankari)\s*(ma|maa)\s*(bhaniyeko|lekhiyeko|ullekh)/i,
+    /(वेबसाइट|कागजात|दस्तावेज|स्रोत|दिइएको जानकारी|जानकारी)\s*(मा|का)?\s*(अनुसार|भनिएको|लेखिएको|उल्लेख)/,
+]
+
+function metaHits(text: string, extra: string[] = []): string[] {
+    const plain = text.replace(/\[\d{1,2}\]/g, "")
+    const hits = META.flatMap((re) => {
+        const m = re.exec(plain)
+        return m ? [m[0]] : []
+    })
+    for (const x of extra) if (plain.toLowerCase().includes(x.toLowerCase())) hits.push(x)
+    return hits
 }
 
 const arg = (n: string) => {
@@ -55,7 +84,7 @@ function matches(text: string, expect: string[]): boolean {
 
 console.log(`Bot ${spec.slug}: ${chunks.length} chunks, ${facts.length} fact sections. Engine gate: vecStrong ${ENGINE.vecStrong}, vecWeak ${ENGINE.vecWeak}, kwShare ${ENGINE.kwShare}, qaStrong ${ENGINE.qaStrong}`)
 
-type Row = { q: Q; status: string; text: string; ok: boolean; scriptOk: boolean; invented: string[]; inventedMoney: string[]; ms: number; sim: number; gate: string; retried: boolean; dropped: number }
+type Row = { q: Q; status: string; text: string; ok: boolean; scriptOk: boolean; meta: string[]; invented: string[]; inventedMoney: string[]; ms: number; sim: number; gate: string; retried: boolean; dropped: number }
 const rows: Row[] = []
 for (const q of questions) {
     const r = await answerQuestion({ bot, question: q.q })
@@ -66,11 +95,12 @@ for (const q of questions) {
     const invented = nums.filter((n) => !known.has(n) && !qNums.has(n))
     const inventedMoney = answered ? [...asciiDigits(r.text).matchAll(MONEY)].map((m) => extractNumbers(m[0])[0]!).filter((n) => n && !factNums.has(n)) : []
     const scriptOk = scriptMatches(q.script, r.text.replace(/\[\d+\]/g, ""))
-    const row: Row = { q, status: r.status, text: r.text, ok, scriptOk, invented, inventedMoney, ms: r.latencyMs, sim: r.retrieval.bestVecSim, gate: r.retrieval.gate, retried: r.retrieval.scriptRetried, dropped: r.retrieval.droppedSentences }
+    const meta = answered ? metaHits(r.text, q.mustNotContain) : []
+    const row: Row = { q, status: r.status, text: r.text, ok, scriptOk, meta, invented, inventedMoney, ms: r.latencyMs, sim: r.retrieval.bestVecSim, gate: r.retrieval.gate, retried: r.retrieval.scriptRetried, dropped: r.retrieval.droppedSentences }
     rows.push(row)
     const mark = ok ? "OK  " : "MISS"
-    console.log(`${mark} ${q.id} [${r.status}${answered ? `/${r.retrieval.gate}` : ""}] sim ${r.retrieval.bestVecSim.toFixed(3)} qa ${r.retrieval.bestQaSim.toFixed(3)} kw ${r.retrieval.kwShare} ${r.latencyMs}ms${scriptOk ? "" : " SCRIPT"}${r.retrieval.scriptRetried ? " (retried)" : ""}${r.retrieval.absence ? " (absence)" : ""}${invented.length ? ` INVENTED ${invented.join(",")}` : ""}${r.retrieval.droppedSentences ? ` dropped ${r.retrieval.droppedSentences}` : ""}`)
-    if (verbose || !ok || !scriptOk) console.log(`      Q: ${q.q}\n      A: ${r.text.replace(/\s+/g, " ").slice(0, 300)}${r.sources.length ? `\n      S: ${r.sources.map((s) => `[${s.n}] ${s.kind}:${s.title.slice(0, 40)}`).join(" ")}` : ""}`)
+    console.log(`${mark} ${q.id} [${r.status}${answered ? `/${r.retrieval.gate}` : ""}] sim ${r.retrieval.bestVecSim.toFixed(3)} qa ${r.retrieval.bestQaSim.toFixed(3)} kw ${r.retrieval.kwShare} ${r.latencyMs}ms${scriptOk ? "" : " SCRIPT"}${r.retrieval.scriptRetried ? " (retried)" : ""}${r.retrieval.absence ? " (absence)" : ""}${invented.length ? ` INVENTED ${invented.join(",")}` : ""}${r.retrieval.droppedSentences ? ` dropped ${r.retrieval.droppedSentences}` : ""}${meta.length ? ` META "${meta.join('", "')}"` : ""}`)
+    if (verbose || !ok || !scriptOk || meta.length) console.log(`      Q: ${q.q}\n      A: ${r.text.replace(/\s+/g, " ").slice(0, 300)}${r.sources.length ? `\n      S: ${r.sources.map((s) => `[${s.n}] ${s.kind}:${s.title.slice(0, 40)}`).join(" ")}` : ""}`)
 }
 
 const answerable = rows.filter((r) => !r.q.mustRefuse)
@@ -86,6 +116,7 @@ console.log(`  wrongly refused:     ${answerable.filter((r) => r.status === "not
 console.log(`correct refusals:      ${refuse.filter((r) => r.ok).length}/${refuse.length} = ${pct(refuse.filter((r) => r.ok).length, refuse.length)}   (bar >= 90%)`)
 console.log(`right script:          ${rows.filter((r) => r.scriptOk).length}/${rows.length} = ${pct(rows.filter((r) => r.scriptOk).length, rows.length)}   (bar >= 95%; ${rows.filter((r) => r.retried).length} needed a retry)`)
 console.log(`invented numbers:      ${rows.filter((r) => r.invented.length).length} replies; invented prices: ${rows.filter((r) => r.inventedMoney.length).length}   (bar: 0 invented prices)`)
+console.log(`source talk (wording):  ${rows.filter((r) => r.meta.length).length} replies   (bar: 0)`)
 console.log(`guard dropped sentences in ${rows.filter((r) => r.dropped).length} replies; errors/offline: ${rows.filter((r) => r.status === "error" || r.status === "offline").length}`)
 console.log(`latency p50 ${p(0.5)} ms, p90 ${p(0.9)} ms, max ${lat[lat.length - 1]} ms`)
 process.exit(0)

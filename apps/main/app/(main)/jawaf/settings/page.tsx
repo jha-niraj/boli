@@ -26,6 +26,6 @@ export default async function JawafSettingsPage({ searchParams }: { searchParams
             </Page>
         )
     }
-    const notify = await readNotifyPrefs(userId, ctx.bot.id)
+    const notify = await readNotifyPrefs(userId, ctx.bot)
     return <SettingsView key={ctx.bot.id} bot={toBotView(ctx.bot)} initialNotify={notify} initialTab={sp.tab} can={ctx.can} />
 }

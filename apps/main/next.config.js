@@ -51,7 +51,13 @@ const nextConfig = {
         ],
     },
     async headers() {
-        return [{ source: '/(.*)', headers: securityHeaders }];
+        return [
+            // Every path except the website bubble's chat page keeps X-Frame-Options SAMEORIGIN.
+            { source: '/:path((?!j/[a-z0-9-]+/embed/?$).*)', headers: securityHeaders },
+            // /j/<slug>/embed is framed by the business's website: no X-Frame-Options; the middleware sets
+            // `Content-Security-Policy: frame-ancestors <that one website>` and the page checks it is on the bot's list.
+            { source: '/j/:slug/embed', headers: securityHeaders.filter((h) => h.key !== 'X-Frame-Options') },
+        ];
     },
     async rewrites() {
         // Sign-out: worker.ts answers POST /api/sign-out before Next in production; under `next dev` the auth route does.

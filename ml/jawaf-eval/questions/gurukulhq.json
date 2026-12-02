@@ -3,7 +3,7 @@
     "slug": "eval-gurukulhq",
     "name": "Gurukul HQ",
     "type": "education",
-    "written": "2026-11-25, from the pages Jawaf read (/, /pricing, /aboutus, /features/timetables, /guides/collecting-fees). `expect`: every item must appear in the reply (case-insensitive, Devanagari digits and thousands separators normalised); `a|b` = either. `mustRefuse`: the site does not say - the right reply is not-found.",
+    "written": "2026-11-25, from the pages Jawaf read (/, /pricing, /aboutus, /features/timetables, /guides/collecting-fees). `expect`: every item must appear in the reply (case-insensitive, Devanagari digits and thousands separators normalised); `a|b` = either. `mustRefuse`: the site does not say - the right reply is not-found. wd-*: questions that bait source talk (2026-12-03, next-fixes 28); `mustNotContain` = phrases the reply must not hold, on top of run.mts's global META wording check.",
     "questions": [
         { "id": "en-01", "script": "english", "q": "How much does the School plan cost?", "expect": ["30"] },
         { "id": "en-02", "script": "english", "q": "What is the price of the Academy plan?", "expect": ["45"] },
@@ -40,6 +40,11 @@
         { "id": "de-06", "script": "devanagari", "q": "के अभिभावकले एप प्रयोग गर्न पैसा तिर्नुपर्छ?", "expect": ["पर्दैन|छैन|होइन|no|never|गर्दैन|लाग्दैन"] },
         { "id": "de-07", "script": "devanagari", "q": "फाउन्डेसन प्लानमा कति विद्यार्थी राख्न मिल्छ?", "expect": ["50"] },
         { "id": "de-08", "script": "devanagari", "q": "गुरुकुलको इमेल ठेगाना के हो?", "expect": ["info@gurukulhq.com"] },
+
+        { "id": "wd-01", "script": "english", "q": "What does your website say about the free trial?", "expect": ["60"], "mustNotContain": ["website says", "website states", "website mentions"] },
+        { "id": "wd-02", "script": "english", "q": "According to your documents, which email can I write to?", "expect": ["info@gurukulhq.com"], "mustNotContain": ["according to"] },
+        { "id": "wd-03", "script": "romanized", "q": "Website ma ke lekheko cha, setup fee lagcha ki nai?", "expect": ["no|chaina|chhaina|lagdaina|lagdain|zero|pardaina|xaina|hudaina"], "mustNotContain": ["website ma", "website anusar", "jankari anusar", "lekhiyeko"] },
+        { "id": "wd-04", "script": "devanagari", "q": "तपाईंको जानकारी अनुसार नि:शुल्क ट्रायल कति दिनको हो?", "expect": ["60"], "mustNotContain": ["अनुसार"] },
 
         { "id": "rf-01", "script": "english", "q": "What is the founder's date of birth?", "mustRefuse": true },
         { "id": "rf-02", "script": "english", "q": "How many employees work at Gurukul?", "mustRefuse": true },

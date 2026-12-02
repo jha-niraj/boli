@@ -14,6 +14,7 @@ import { loadBot } from "@/lib/jawaf/bots"
 import { goLiveCheck, missingSentence, notifyLiveChange, shareState } from "@/lib/jawaf/share"
 import { requireWorkspaceAccess } from "@/lib/workspace"
 import { jawafIdSchema } from "@/schemas/jawaf"
+import { jawafWidgetSitesSchema } from "@/schemas/jawaf-widget"
 import type { JawafShareState } from "@/types/jawaf-share"
 
 export async function getJawafShareState(botId: string): Promise<ActionResult<JawafShareState>> {
@@ -64,5 +65,26 @@ export async function takeJawafOffline(botId: string): Promise<ActionResult<Jawa
         return ok(await shareState(row ?? bot))
     } catch (err) {
         return fail(err, "jawaf.share.offline")
+    }
+}
+
+/**
+ * Share > Website: replace the websites allowed to show the chat bubble (task I2). Manage level. Takes effect at once:
+ * the embed page and every widget question read the list on the server.
+ */
+export async function saveJawafWidgetSites(botId: string, sites: string[]): Promise<ActionResult<JawafShareState>> {
+    try {
+        await requireSession({ fresh: true })
+        const id = jawafIdSchema.safeParse(botId)
+        if (!id.success) return failWith("validation", "That bot could not be found.")
+        const parsed = jawafWidgetSitesSchema.safeParse(sites)
+        if (!parsed.success) return failWith("validation", parsed.error.issues[0]?.message ?? "Check the website addresses and try again.")
+        const ws = await requireWorkspaceAccess("jawaf", "manage")
+        const bot = await loadBot(ws.id, id.data)
+        const [row] = await db.update(jawafBot).set({ widgetSites: parsed.data, updatedAt: new Date() })
+            .where(and(eq(jawafBot.id, bot.id), eq(jawafBot.workspaceId, ws.id))).returning()
+        return ok(await shareState(row ?? bot))
+    } catch (err) {
+        return fail(err, "jawaf.share.widgetSites")
     }
 }

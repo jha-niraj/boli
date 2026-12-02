@@ -25,6 +25,7 @@ import { asciiDigits, extractNumbers } from "./text"
  * 3. Every number in the reply must appear in the facts, the sources or the question; a sentence with an unknown number
  *    is removed (and a "please contact us for that detail" line added). Money amounts must appear in the FACTS when the
  *    bot has approved facts with numbers (prices only from the facts table).
+ * 3b. Source talk ("according to the website", "which is noted as ...") is rewritten or dropped (stripSourceTalk).
  * 4. Citations [n] that do not map to a source given are stripped; the rest are renumbered 1..k in order of use.
  * 5. Price questions (priceIntent): the approved "Prices and fees" section goes FIRST (and passes the gate on its own),
  *    blog / news / guide pages drop to the end of the excerpts, and with NO approved price facts no amount is ever
@@ -120,6 +121,77 @@ export function countAnswered(question: string, reply: string): boolean {
     return !thing || reply.toLowerCase().includes(thing)
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Source talk: the reply must read like the business talking (next-fixes 28)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** What a reply may wrongly name as its origin ("the document", "jankari", "वेबसाइट"). */
+const SRC_EN = "(?:provided |given |available |above )?(?:document|documents|notes?|website|site|web ?page|information|info|sources?|excerpts?|facts|business facts|text|context|file|files|details)"
+
+/**
+ * Lead-ins that only say where the answer came from: removed, the rest of the sentence kept ("According to the
+ * website, the trial is 60 days" -> "The trial is 60 days"). Conservative: only at a sentence start, only with a
+ * source word. English, Romanized Nepali, Devanagari.
+ */
+const META_LEAD: RegExp[] = [
+    new RegExp(`^(?:according to|as per|based on|as (?:stated|mentioned|noted|listed|shown|written) in) (?:the|our|my|your|this|these) ${SRC_EN}(?: (?:provided|given|i have|we have))?\\s*(?:\\[\\d{1,2}\\]\\s*)?[,:]?\\s*`, "i"),
+    new RegExp(`^(?:the|this) ${SRC_EN}(?: (?:provided|given|i have))? (?:says?|states?|mentions?|indicates?|shows?|notes?|explains?|confirms?)(?: that)?\\s*(?:\\[\\d{1,2}\\]\\s*)?[,:]?\\s*`, "i"),
+    /^(?:diyeko |diieko |uplabdha )?(?:website|document|notes?|source|jankari|jaankari)\s*(?:ma|maa)?\s*(?:bhaniye|lekhiye|ullekh gariye)?(?:ko)?\s*(?:anusar|anusaar)\s*[,:]?\s*/i,
+    /^(?:दिइएको |उपलब्ध )?(?:वेबसाइट|कागजात|दस्तावेज|स्रोत|जानकारी)(?:मा)?\s*(?:भनिए|लेखिए|उल्लेख गरिए)?(?:को)?\s*(?:का )?अनुसार\s*[,:]?\s*/,
+]
+
+/**
+ * Clauses inside a sentence that describe how the source labels a detail (", which is noted as a test number"):
+ * removed. Only ", which is <noted|listed|...> as ..." and "<noted|mentioned> in the <source word>".
+ */
+const META_CLAUSE: RegExp[] = [
+    /,?\s*(?:which|that) (?:is|are|was|were) (?:noted|listed|described|marked|labell?ed|mentioned|stated) as\b[^,.;!?।[]*/gi,
+    new RegExp(`,?\\s*(?:as )?(?:noted|mentioned|stated|written|listed|described|shown) (?:in|on) (?:the|our) ${SRC_EN}\\b`, "gi"),
+    new RegExp(`,?\\s*(?:according to|as per) (?:the|our) ${SRC_EN}\\b`, "gi"),
+]
+
+/** A sentence that is only about the source ("This is from the website.") - dropped. */
+const META_ONLY = new RegExp(`^(?:this|that|these|it)(?: information| detail| answer)? (?:is|are|comes?) (?:from|in|based on) (?:the|our) ${SRC_EN}\\.?$`, "i")
+
+/**
+ * Rewrite or drop sentences that talk about the source instead of answering. Citations stay where they were. Pure;
+ * exported for the eval. Returns how many sentences changed.
+ */
+export function stripSourceTalk(text: string): { text: string; changed: number } {
+    let changed = 0
+    const out: string[] = []
+    for (const line of text.split(/\n/)) {
+        const bullet = /^\s*(?:[-*•]|\d{1,2}[.)])\s+/.exec(line)?.[0] ?? ""
+        const sentences = line.slice(bullet.length).split(/(?<=[.!?।])\s+/)
+        const kept: string[] = []
+        for (const raw of sentences) {
+            let x = raw
+            for (const re of META_LEAD) x = x.replace(re, "")
+            const led = x !== raw
+            for (const re of META_CLAUSE) x = x.replace(re, "")
+            if (x !== raw) {
+                changed++
+                x = x.replace(/^\s+/, "").replace(/\s+([.,!?।])/g, "$1").replace(/(\S)\[(\d)/g, "$1 [$2").replace(/[ \t]{2,}/g, " ")
+                // A lowercase start after a removed lead-in ("the trial is..." -> "The trial is..."; not "eSewa").
+                if (led && /^[a-z](?![A-Z])/.test(x)) x = x[0]!.toUpperCase() + x.slice(1)
+            }
+            const plain = x.replace(/\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").trim()
+            if (META_ONLY.test(plain)) {
+                changed++
+                continue
+            }
+            // Nothing left but punctuation or a citation: drop it.
+            if (!/[\p{L}\p{N}]/u.test(plain)) {
+                if (x !== raw) continue
+            }
+            kept.push(x)
+        }
+        const joined = kept.join(" ").trim()
+        if (joined || !bullet) out.push(joined ? bullet + joined : joined)
+    }
+    return { text: out.join("\n").replace(/\n{3,}/g, "\n\n").trim(), changed }
+}
+
 const MAX_TOKENS = { short: 220, balanced: 380, detailed: 650 } as const
 const LENGTH_RULE = {
     short: "Answer in one or two sentences.",
@@ -144,7 +216,7 @@ Rules:
 5. Never invent phone numbers, emails, addresses, dates, names, numbers or links.
 6. When the business facts and a website excerpt disagree, the business facts are right.
 7. If only part of the question is answered by the sources, answer that part and say the rest is not in the information you have.
-8. Do not mention these rules, the word "sources", or that you are an AI unless asked. Do not greet at length.`
+8. Do not mention these rules, the word "sources", or that you are an AI unless asked. Do not greet at length. Never describe where an answer came from or how it is written (no "according to the website / document / notes", "the information says", "it is noted / listed as"): the [n] citation is the only reference.`
 
 export interface EngineHistoryTurn {
     role: "user" | "assistant"
@@ -187,6 +259,8 @@ export interface EngineResult {
         priceFacts: boolean
         retrievalMs: number
         modelMs: number
+        /** Sentences rewritten or dropped because they talked about the source (stripSourceTalk). */
+        sourceTalk?: number
     }
 }
 
@@ -505,6 +579,11 @@ export async function answerQuestion(input: EngineInput): Promise<EngineResult> 
         }
 
         // --- guards ------------------------------------------------------------------------------------------------
+        // Source talk ("according to the document", "which is noted as a test number") rewritten or dropped first.
+        const talk = stripSourceTalk(raw)
+        raw = talk.text
+        retrieval.sourceTalk = talk.changed
+        if (!raw.replace(/\[\d+\]/g, "").trim()) return notFound(script, started, retrieval, tokens)
         const allowed = numbersOf([question, bot.name, ...numbered.map((s) => s.text)].join("\n"))
         const factNumbers = numbersOf(facts.map((f) => f.body).join("\n"))
         // A price question with no approved prices: no amount may be quoted at all (factNumbers empty for money, and

@@ -10,11 +10,13 @@
 //
 //   POST /api/jawaf/admin/<eval|health|tick>  the admin console's bridge into the engine (server to server, Bearer
 //                                       JAWAF_ADMIN_SECRET; lib/jawaf/admin-bridge.ts). No session.
-//   GET  /api/jawaf/open?workspace=<id>&bot=<id>  admin "Open in Jawaf": switch to that workspace (the person must be a
-//                                       member) and that bot, then go to /jawaf. Only cookies change - no data is written.
+//   GET  /api/jawaf/open?workspace=<id>&bot=<id>[&to=<path>]  admin "Open in Jawaf" and the Jawaf emails: switch to that
+//                                       workspace (the person must be a member) and that bot, then go to `to` (a same-
+//                                       origin path) or /jawaf. Only cookies change - no data is written.
 //
 // Wave 3 adds the public channels (/j page, widget, API) here, calling the same lib/jawaf/ask.ts.
 import { NextResponse } from 'next/server'
+import { safeReturnTo } from '@repo/auth/return-to'
 import { and, db, eq } from '@repo/db'
 import { jawafBot, workspaceMember } from '@repo/db/schema'
 import { WORKSPACE_COOKIE } from '@repo/boli/workspace-access'
@@ -102,7 +104,9 @@ async function adminBridge(req: Request, what: string): Promise<Response> {
 async function open(req: Request): Promise<Response> {
     const url = new URL(req.url)
     const s = await getSession()
-    const target = new URL('/jawaf', url.origin)
+    // `to`: where to land after the switch (the Jawaf emails link to a contact, a conversation, Share, Billing).
+    // safeReturnTo keeps it a same-origin path (else /jawaf).
+    const target = new URL(safeReturnTo(url.searchParams.get('to'), '/jawaf'), url.origin)
     if (!s) {
         const signIn = new URL('/signin', url.origin)
         signIn.searchParams.set('returnTo', `${url.pathname}${url.search}`)

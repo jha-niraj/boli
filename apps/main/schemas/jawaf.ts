@@ -246,6 +246,9 @@ export const jawafNotifyPrefsSchema = z.object({
     dailySummary: z.boolean(),
     bell: z.boolean(),
     push: z.boolean(),
+    setupEmails: z.boolean(),
+    firstVisitor: z.boolean(),
+    unansweredAlert: z.boolean(),
 })
 export type JawafNotifyPrefsInput = z.input<typeof jawafNotifyPrefsSchema>
 

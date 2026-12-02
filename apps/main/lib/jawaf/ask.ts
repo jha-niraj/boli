@@ -1,9 +1,11 @@
 import "server-only"
+import { after } from "next/server"
 import { and, asc, db, desc, eq, sql } from "@repo/db"
 import { jawafConversation, jawafMessage } from "@repo/db/schema"
 import { AppError } from "@repo/errors"
 import { JAWAF_NOT_FOUND, type JawafChannel } from "@repo/boli/jawaf"
 import type { JawafAnswer, JawafAnswerSource, JawafPlaygroundMessage, JawafUnanswered } from "@/types/jawaf"
+import { notifyFirstVisitor } from "@repo/jawaf/notify"
 import { answerQuestion, type EngineHistoryTurn } from "./answer"
 import type { BotRow } from "./bots"
 import { canAnswer, chargeAnswer } from "./meter"
@@ -68,6 +70,12 @@ export async function askBot(input: AskInput): Promise<JawafAnswer> {
             }),
             db.insert(jawafMessage).values(userRow),
         ])
+        // The bot's first visitor ever gets the owner an email (task F): after the response, one count, once per bot.
+        if (input.channel !== "playground") {
+            const send = () => notifyFirstVisitor({ bot, conversationId: conv.id, channel: input.channel, question })
+            // after() needs the request scope; a caller outside it (a stream that outlived it) sends inline instead.
+            try { after(send) } catch { await send() }
+        }
     } else {
         await db.insert(jawafMessage).values(userRow)
     }

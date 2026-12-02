@@ -1,4 +1,5 @@
 import { API_ERRORS, BOLI_CHAT, KURA_DEFAULTS, KURA_LIMITS, MODELS, type ApiErrorCode } from "@repo/boli"
+import { isJawafModel, jawafCompletion, jawafModelIds } from "@/lib/jawaf/api"
 import { authenticateKey } from "@/lib/platform/keys"
 import { chargeInference, hasBalance } from "@/lib/platform/credits"
 import { checkRateLimit } from "@/lib/platform/ratelimit"
@@ -11,6 +12,8 @@ import { chatCompletionSchema } from "@/schemas/chat-completions"
  *
  *   GET  /v1/models            the models we serve (key required, like every /v1 call)
  *   POST /v1/chat/completions  key -> rate limit -> balance -> validate -> llama-server -> charge
+ *                              `model: "jawaf:<slug>"` asks a Jawaf bot of the key's workspace instead (lib/jawaf/api.ts:
+ *                              its own validation, free answers then credits like the public page, sources in `jawaf`)
  *
  * Metadata only: prompts and answers are passed through and never stored. Money is charged INLINE: after the JSON
  * answer is read, or at the end of a stream before it closes - never in after().
@@ -36,16 +39,25 @@ export async function GET(req: Request, ctx: Ctx): Promise<Response> {
     // Every /v1 call needs a key (owner, 2026-11-24), the model list included.
     const token = readKey(req)
     if (!token) return apiError("invalid_api_key", "No API key sent. Send your key as `Authorization: Bearer boli_sk_...` (or the `x-api-key` header). Create one on the API keys page.")
-    if (!(await authenticateKey(token))) return apiError("invalid_api_key", "That API key is not valid or was revoked. Check you copied the whole key, or create a new one on the API keys page.")
+    const key = await authenticateKey(token)
+    if (!key) return apiError("invalid_api_key", "That API key is not valid or was revoked. Check you copied the whole key, or create a new one on the API keys page.")
     if (path.length === 1 && path[0] === "models") {
+        // Boli's models, then the key's workspace's live Jawaf bots as `jawaf:<slug>`.
+        const bots = await jawafModelIds(key.workspaceId)
         return Response.json({
             object: "list",
-            data: MODELS.map((m) => ({ id: m.id, object: "model", created: MODELS_CREATED, owned_by: "boli" })),
+            data: [
+                ...MODELS.map((m) => ({ id: m.id, object: "model", created: MODELS_CREATED, owned_by: "boli" })),
+                ...bots.map((id) => ({ id, object: "model", created: MODELS_CREATED, owned_by: "jawaf" })),
+            ],
         })
     }
     if (path.length === 2 && path[0] === "models" && path[1]) {
         const m = MODELS.find((x) => x.id === path[1])
         if (m) return Response.json({ id: m.id, object: "model", created: MODELS_CREATED, owned_by: "boli" })
+        if (isJawafModel(path[1]) && (await jawafModelIds(key.workspaceId)).includes(path[1].toLowerCase())) {
+            return Response.json({ id: path[1].toLowerCase(), object: "model", created: MODELS_CREATED, owned_by: "jawaf" })
+        }
         return apiError("not_found", `There is no model "${path[1]}". GET /v1/models lists the models you can use.`)
     }
     return notFound(path)
@@ -98,16 +110,19 @@ export async function POST(req: Request, ctx: Ctx): Promise<Response> {
     if (!limit.ok) {
         return apiError("rate_limit_exceeded", `Too many requests: your account is limited per minute across all keys and Kura. Wait ${limit.retryAfterSec} seconds and try again.`, { "Retry-After": String(limit.retryAfterSec) })
     }
-    // A key belongs to a workspace and spends that workspace's credits.
-    if (!(await hasBalance(key.workspaceId))) {
-        return apiError("insufficient_quota", "This key's workspace has no credits left. Add credits on the Billing page, then retry.")
-    }
-
     let raw: unknown
     try {
         raw = await req.json()
     } catch {
         return apiError("invalid_request", "The request body is not valid JSON. Send a JSON object with `model` and `messages`.")
+    }
+    // A Jawaf bot: its own gate (free answers this month, then credits) and billing, like the public page.
+    if (raw && typeof raw === "object" && !Array.isArray(raw) && isJawafModel((raw as Json).model)) {
+        return jawafCompletion(raw, key, started)
+    }
+    // A key belongs to a workspace and spends that workspace's credits.
+    if (!(await hasBalance(key.workspaceId))) {
+        return apiError("insufficient_quota", "This key's workspace has no credits left. Add credits on the Billing page, then retry.")
     }
     const parsed = chatCompletionSchema.safeParse(raw)
     if (!parsed.success) {

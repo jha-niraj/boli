@@ -4,6 +4,7 @@ import { jawafFactSection, jawafPage, notification, workspaceMember } from "@rep
 import { ROUTES } from "@/lib/navigation"
 import type { JawafGoLiveCheck, JawafShareState } from "@/types/jawaf-share"
 import type { BotRow } from "./bots"
+import { widgetSites } from "./widget-sites"
 
 /**
  * Going live (plan/repo/polish/jawaf-complete-round.md task A). The checks are read here once and used by the Share
@@ -39,6 +40,7 @@ export async function shareState(bot: BotRow): Promise<JawafShareState> {
         status: bot.status === "live" ? "live" : "draft",
         paused: bot.paused,
         check: await goLiveCheck(bot.id),
+        widgetSites: widgetSites(bot),
     }
 }
 

@@ -10,16 +10,26 @@
 //   GET  /j/<slug>/api/qr.svg     the QR code for <app>/j/<slug>?src=qr (?download=1 saves it)
 //   GET  /j/<slug>/api/qr.png     the same as a PNG (?scale=4..32)
 //   GET  /j/<slug>/api/image/<key> an image of the bot's PUBLISHED look on a private bucket -> redirect to a signed URL
+//   GET  /j/<slug>/api/widget.js  the website chat bubble (lib/jawaf/widget-script.ts); a no-op on a site not allowed
+//
+// The website bubble (src "widget"): its chat runs in the /j/<slug>/embed iframe, so its ask requests come from THIS
+// origin and carry `host`, the website's origin, which must be on the bot's allowed sites (Share > Website). The embed
+// page itself is only framed by that origin (frame-ancestors, middleware.ts) and refuses a host not on the list.
 //
 // Rate limits: lib/jawaf/public.ts PUBLIC_LIMITS (exact through boli-jobs' RateLimiter Durable Object when
 // JOBS_RUNNER=workflow; database / per-isolate memory otherwise). The bot must be live or a demo (draft bots 404).
 import { AppError, errorResponse, isAppError } from '@repo/errors'
 import { getDownloadUrl, isStorageConfigured } from '@repo/storage'
 import { isSarvamConfigured, speechToText, STT_MAX_SECONDS } from '@repo/sarvamai'
+import { recordVendorUsage } from '@repo/billing/vendor-usage'
+import { after } from 'next/server'
+import { SITE } from '@repo/core/site'
 import { askBot } from '@/lib/jawaf/ask'
+import { WIDGET_NOT_ALLOWED, widgetScript } from '@/lib/jawaf/widget-script'
+import { parseHostOrigin, siteAllowed, widgetSites } from '@/lib/jawaf/widget-sites'
 import {
-    checkAskLimits, checkSpeechLimits, clearVisitorCookie, ipKey, loadPublicBotRow, publicImageKeys, rateMessage, saveContact, visibleSources,
-    visitorCookie, visitorFromRequest,
+    accentInk, checkAskLimits, checkSpeechLimits, clearVisitorCookie, ipKey, loadPublicBotRow, publicImageKeys, publicLook, rateMessage, saveContact,
+    visibleSources, visitorCookie, visitorFromRequest,
 } from '@/lib/jawaf/public'
 import { jawafQrPng, jawafQrSvg } from '@/components/jawaf/public/qr'
 import { jawafPublicAskSchema, jawafPublicContactSchema, jawafPublicRateSchema } from '@/schemas/jawaf-public'
@@ -36,6 +46,19 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 
 function secure(req: Request): boolean {
     return new URL(req.url).protocol === 'https:'
+}
+
+const APP_ORIGIN = SITE.url.replace(/\/+$/, '')
+
+/** A browser request made by our own page (the embed iframe), not by another website's script. */
+function fromOurPage(req: Request): boolean {
+    const site = req.headers.get('sec-fetch-site')
+    if (site) return site === 'same-origin'
+    const origin = req.headers.get('origin')
+    if (!origin) return true
+    let own = ''
+    try { own = new URL(APP_ORIGIN).origin } catch { /* SITE.url unset: only the request's own origin counts */ }
+    return origin === new URL(req.url).origin || origin === own
 }
 
 async function botOr404(slug: string) {
@@ -65,6 +88,17 @@ async function ask(req: Request, slug: string): Promise<Response> {
     await checkAskLimits(bot.id, known, await ipKey(req))
 
     const input = parsed.data
+    // The website bubble: only from our embed page, and only for a website on the owner's list (checked here, on the
+    // server, on every question - removing a site stops its bubble at once).
+    let pageUrl: string | null = null
+    if (input.src === 'widget') {
+        const host = parseHostOrigin(input.host)
+        if (!fromOurPage(req) || !host || !siteAllowed(widgetSites(bot), host.origin)) {
+            throw new AppError('forbidden', 'This chat is not set up for this website.')
+        }
+        pageUrl = host.origin
+    }
+    const embedded = input.src === 'widget'
     const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
             const enc = new TextEncoder()
@@ -77,7 +111,8 @@ async function ask(req: Request, slug: string): Promise<Response> {
                 const answer = await askBot({
                     bot,
                     question: input.message,
-                    channel: input.src === 'qr' ? 'qr' : 'link',
+                    channel: input.src,
+                    pageUrl,
                     conversationId: input.conversationId ?? null,
                     visitorId,
                     signal: req.signal,
@@ -108,7 +143,7 @@ async function ask(req: Request, slug: string): Promise<Response> {
     })
     const headers = new Headers({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no', ...NO_STORE })
     // A first question starts (or refreshes) the 30-day memory on this device.
-    headers.append('Set-Cookie', visitorCookie(bot.slug, visitorId, secure(req)))
+    headers.append('Set-Cookie', visitorCookie(bot.slug, visitorId, secure(req), embedded))
     return new Response(stream, { headers })
 }
 
@@ -137,8 +172,20 @@ async function rate(req: Request, slug: string): Promise<Response> {
     return Response.json({ success: true, data: { saved: true } }, { headers: NO_STORE })
 }
 
+/**
+ * Seconds of audio for the cost meter (Sarvam bills speech by the second and does not say how long a clip was): the
+ * recorder's own `seconds` field when it sends one, else an estimate from the size (opus ~4 KB/s, AAC / MP3 ~16 KB/s,
+ * WAV ~32 KB/s), 1 to 30.
+ */
+function clipSeconds(form: FormData | null, bytes: number, type: string): number {
+    const sent = Number(form?.get('seconds'))
+    if (Number.isFinite(sent) && sent > 0) return Math.min(STT_MAX_SECONDS, Math.ceil(sent))
+    const perSecond = /webm|ogg/.test(type) ? 4_000 : type.includes('wav') ? 32_000 : 16_000
+    return Math.max(1, Math.min(STT_MAX_SECONDS, Math.ceil(bytes / perSecond)))
+}
+
 async function speech(req: Request, slug: string): Promise<Response> {
-    await botOr404(slug)
+    const bot = await botOr404(slug)
     if (!isSarvamConfigured()) throw new AppError('network', 'Voice is not available right now. Type your question instead.')
     await checkSpeechLimits(visitorFromRequest(req), await ipKey(req))
     const len = Number(req.headers.get('content-length') ?? 0)
@@ -153,6 +200,9 @@ async function speech(req: Request, slug: string): Promise<Response> {
     // No language code: Sarvam detects it. Nepali is not on Sarvam's speech list, but Devanagari speech comes back in
     // Devanagari (heard as hi-IN) and English as English - the answer engine reads both (tested 2026-11-25, plan task 8).
     const { transcript } = await speechToText({ audio, mimeType: type, mode: 'transcribe', timeoutMs: 20_000 })
+    // Admin System > Costs, after the response (best effort; never in the visitor's way).
+    const seconds = clipSeconds(form, audio.size, type)
+    after(() => recordVendorUsage({ service: 'sarvam_stt', operation: 'stt', units: seconds, workspaceId: bot.workspaceId, botId: bot.id }))
     if (!transcript.trim()) throw new AppError('validation', 'We could not hear any words. Try again a little closer to the mic.')
     return Response.json({ success: true, data: { text: transcript.trim().slice(0, 500) } }, { headers: NO_STORE })
 }
@@ -160,6 +210,8 @@ async function speech(req: Request, slug: string): Promise<Response> {
 function reset(req: Request, slug: string): Response {
     const headers = new Headers(NO_STORE)
     headers.append('Set-Cookie', clearVisitorCookie(slug, secure(req)))
+    // The website bubble's cookie lives in its own (partitioned) jar; clearing it needs the same flags.
+    if (secure(req)) headers.append('Set-Cookie', clearVisitorCookie(slug, true, true))
     return Response.json({ success: true, data: { cleared: true } }, { headers })
 }
 
@@ -187,6 +239,27 @@ async function image(slug: string, segments: string[]): Promise<Response> {
     return new Response(null, { status: 302, headers: { location: signed, 'cache-control': 'public, max-age=300' } })
 }
 
+/**
+ * The bubble's script. A page whose Referer is known and NOT on the allowed list gets a script that does nothing; with
+ * no Referer (a site that sends none) the script runs and the embed page decides (frame-ancestors + the host check).
+ * `private`: the answer depends on the Referer, so no shared cache may keep it; 5 minutes in the visitor's browser.
+ */
+async function widget(req: Request, slug: string): Promise<Response> {
+    const js = { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' }
+    const row = await loadPublicBotRow(slug)
+    if (!row) return new Response('/* Jawaf: this chat could not be found. */\n', { status: 404, headers: js })
+    if (row.paused) return new Response('/* Jawaf: this chat is paused. */\n', { headers: js })
+    const referer = req.headers.get('referer')
+    if (referer) {
+        let origin = ''
+        try { origin = new URL(referer).origin } catch { /* unreadable: treated as not allowed */ }
+        if (!siteAllowed(widgetSites(row), origin)) return new Response(WIDGET_NOT_ALLOWED, { headers: js })
+    }
+    // The look only (no facts read): the button wears the business's accent.
+    const accent = publicLook(row).accent ?? '#1d64a3'
+    return new Response(widgetScript({ appOrigin: APP_ORIGIN, slug: row.slug, name: row.name, accent, accentInk: accentInk(accent) }), { headers: js })
+}
+
 export async function POST(req: Request, { params }: Ctx): Promise<Response> {
     const { slug, path } = await params
     try {
@@ -210,6 +283,7 @@ export async function GET(req: Request, { params }: Ctx): Promise<Response> {
         const [first, ...rest] = path
         if (path.length === 1 && first === 'qr.svg') return await qr(req, slug, 'svg')
         if (path.length === 1 && first === 'qr.png') return await qr(req, slug, 'png')
+        if (path.length === 1 && first === 'widget.js') return await widget(req, slug)
         if (first === 'image' && rest.length) return await image(slug, rest)
         return Response.json({ success: false, error: 'Not found', kind: 'notfound' }, { status: 404 })
     } catch (err) {

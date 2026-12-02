@@ -1,5 +1,5 @@
-import { JawafPlaceholderSkeleton } from "../_components/jawaf-placeholder"
+import { InsightsSkeleton } from "./_components/insights-skeleton"
 
 export default function Loading() {
-    return <JawafPlaceholderSkeleton page="insights" />
+    return <InsightsSkeleton />
 }

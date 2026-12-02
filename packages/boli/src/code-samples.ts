@@ -334,3 +334,109 @@ export function buildRetrySamples(baseUrl: string): Record<SampleLanguage, strin
         go: ["// The SDK retries 429 and 5xx with backoff; raise the number of tries:", ...goClient(base, ["option.WithMaxRetries(5)"]).map((l) => l.slice(1))].join("\n"),
     }
 }
+
+/**
+ * Asking a Jawaf bot through the API (Share > API, plan/repo/polish/jawaf-complete-round.md task I2): the same
+ * /v1/chat/completions with `model: "jawaf:<slug>"`. The reply's text is in choices[0].message.content; Boli adds a
+ * `jawaf` field with the answer's status and its sources (the SDKs keep unknown fields; read as shown).
+ */
+export function buildJawafSamples(baseUrl: string, slug: string, question = "What are your opening hours?"): Record<SampleLanguage, string> {
+    const model = `jawaf:${slug}`
+    const base = `${baseUrl}/v1`
+    const body = { model, messages: [{ role: "user", content: question }] }
+    const q = JSON.stringify(question)
+
+    const curl = [
+        `curl ${baseUrl}${API_PATHS.chatCompletions} \\`,
+        `  -H "Authorization: Bearer $${KEY_ENV}" \\`,
+        '  -H "Content-Type: application/json" \\',
+        `  -d '${JSON.stringify(body, null, 2).replace(/'/g, "'\\''")}'`,
+    ].join("\n")
+
+    const python = [
+        "import os",
+        "from openai import OpenAI",
+        "",
+        `client = OpenAI(base_url="${base}", api_key=os.environ["${KEY_ENV}"])`,
+        "",
+        "response = client.chat.completions.create(",
+        `    model="${model}",`,
+        `    messages=[{"role": "user", "content": ${q}}],`,
+        ")",
+        "print(response.choices[0].message.content)",
+        "",
+        "# Boli's extension: the answer's status and its sources.",
+        'jawaf = response.model_extra["jawaf"]',
+        'for s in jawaf["sources"]:',
+        '    print(s["n"], s["title"], s["url"])',
+    ].join("\n")
+
+    const javascript = [
+        'import OpenAI from "openai";',
+        "",
+        `const client = new OpenAI({ baseURL: "${base}", apiKey: process.env.${KEY_ENV} });`,
+        "",
+        "const response = await client.chat.completions.create({",
+        `  model: "${model}",`,
+        `  messages: [{ role: "user", content: ${q} }],`,
+        "});",
+        "console.log(response.choices[0].message.content);",
+        "",
+        "// Boli's extension: the answer's status and its sources.",
+        "for (const s of response.jawaf.sources) console.log(s.n, s.title, s.url);",
+    ].join("\n")
+
+    const typescript = [
+        'import OpenAI from "openai";',
+        "",
+        `const client = new OpenAI({ baseURL: "${base}", apiKey: process.env.${KEY_ENV} });`,
+        "",
+        "// Boli's extension on the reply: the answer's status and its sources.",
+        "type JawafSource = { n: number; kind: string; title: string; url: string | null; snippet: string };",
+        'type JawafReply = { jawaf: { status: "answered" | "not_found"; answered: boolean; sources: JawafSource[] } };',
+        "",
+        "const response = (await client.chat.completions.create({",
+        `  model: "${model}",`,
+        `  messages: [{ role: "user", content: ${q} }],`,
+        "})) as OpenAI.ChatCompletion & JawafReply;",
+        "",
+        "console.log(response.choices[0]?.message.content);",
+        "for (const s of response.jawaf.sources) console.log(s.n, s.title, s.url);",
+    ].join("\n")
+
+    const go = [
+        "package main",
+        "",
+        "import (",
+        '\t"context"',
+        '\t"fmt"',
+        '\t"os"',
+        "",
+        `\t"${GO_SDK}"`,
+        `\t"${GO_SDK}/option"`,
+        ")",
+        "",
+        "func main() {",
+        "\tclient := openai.NewClient(",
+        `\t\toption.WithBaseURL(${JSON.stringify(base)}),`,
+        `\t\toption.WithAPIKey(os.Getenv("${KEY_ENV}")),`,
+        "\t)",
+        "",
+        "\tcompletion, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{",
+        "\t\tMessages: []openai.ChatCompletionMessageParamUnion{",
+        `\t\t\topenai.UserMessage(${q}),`,
+        "\t\t},",
+        `\t\tModel: ${JSON.stringify(model)},`,
+        "\t})",
+        "\tif err != nil {",
+        "\t\tpanic(err)",
+        "\t}",
+        "\tfmt.Println(completion.Choices[0].Message.Content)",
+        "",
+        "\t// Boli's extension: the answer's status and its sources, as raw JSON.",
+        '\tfmt.Println(completion.JSON.ExtraFields["jawaf"].Raw())',
+        "}",
+    ].join("\n")
+
+    return { curl, python, typescript, javascript, go }
+}

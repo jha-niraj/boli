@@ -4,14 +4,14 @@ import { JAWAF_CARD } from "@/components/jawaf/keys"
 import { JAWAF_PAGES } from "../_components/jawaf-pages"
 
 /**
- * Share's loading state: the real title, three tabs, the reading column with the status card (name + badge, one line,
+ * Share's loading state: the real title, four tabs, the reading column with the status card (name + badge, one line,
  * the two checklist rows and the Go live row - the live card is shorter, the draft one is drawn because that is where
  * people arrive from setup) and the open tab's card (heading, line, the link row).
  */
 export default function Loading() {
     const copy = JAWAF_PAGES.share
     return (
-        <PageSkeleton title={copy.title} description={copy.description} icon={false} tabs={3} width="reading">
+        <PageSkeleton title={copy.title} description={copy.description} icon={false} tabs={4} width="reading">
             <div className="flex min-w-0 flex-col gap-4 pb-8">
                 <div className={`${JAWAF_CARD} overflow-hidden`}>
                     <div className="flex flex-col gap-1.5 p-4 sm:p-5">

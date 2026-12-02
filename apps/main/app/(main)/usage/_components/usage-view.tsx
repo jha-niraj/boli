@@ -16,6 +16,7 @@ import { ScrollArea } from "@repo/ui/components/ui/scroll-area"
 import { StatBand, type StatBandItem } from "@repo/ui/components/ui/stat-band"
 import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/ui/table"
+import { skeletonRowCount, TableSkeletonRows } from "@repo/ui/components/skeleton-kit"
 import { cn } from "@repo/ui/lib/utils"
 import { getUsageData } from "@/actions/usage.action"
 import { RequestSheet, StatusText } from "@/components/platform/request-detail"
@@ -109,17 +110,21 @@ export function UsageView({ initialData }: { initialData: UsageData }) {
 
                 <StatBand items={items} />
 
-                <div className={cn("flex min-w-0 flex-col gap-4 transition-opacity", dimmed && "opacity-60")}>
-                    <ChartPanel title="Credits spent per day" hint={`Last ${days} days, ${sourceWord}`}>
-                        <SpendChart days={data.daily} source={source} emptyMessage={`No credits spent in the last ${days} days`} />
-                    </ChartPanel>
+                {/* A new window, source or page: the chart dims and both tables show skeleton rows until it lands; a
+                    background refetch of the same view stays quiet. */}
+                <div className="flex min-w-0 flex-col gap-4">
+                    <div className={cn("min-w-0 transition-opacity", dimmed && "opacity-60")}>
+                        <ChartPanel title="Credits spent per day" hint={`Last ${days} days, ${sourceWord}`}>
+                            <SpendChart days={data.daily} source={source} emptyMessage={`No credits spent in the last ${days} days`} />
+                        </ChartPanel>
+                    </div>
 
                     <section className="min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
                         <div className="px-4 pb-2 pt-4">
                             <h2 className="text-base font-semibold text-neutral-900 dark:text-white">By key</h2>
                             <p className="truncate text-xs text-neutral-600 dark:text-neutral-400">Each API key and Kura, last {days} days</p>
                         </div>
-                        {data.keys.length === 0 ? (
+                        {data.keys.length === 0 && !dimmed ? (
                             <p className="px-4 pb-4 text-sm text-neutral-600 dark:text-neutral-400">No requests in this window.</p>
                         ) : (
                             <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[26rem]">
@@ -135,7 +140,12 @@ export function UsageView({ initialData }: { initialData: UsageData }) {
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {data.keys.map((k) => {
+                                            {dimmed ? (
+                                                <TableSkeletonRows
+                                                    rows={skeletonRowCount(data.keys.length)}
+                                                    columns={[{ bar: "w-32" }, { align: "right", bar: "w-12" }, { align: "right", bar: "w-24" }, { bar: "w-32" }, { align: "right", bar: "w-16" }]}
+                                                />
+                                            ) : data.keys.map((k) => {
                                                 const share = keysSpend > 0 ? Math.round((k.totals.costMicro / keysSpend) * 100) : 0
                                                 return (
                                                     <TableRow key={`${k.source}-${k.keyId ?? "none"}`}>
@@ -173,7 +183,7 @@ export function UsageView({ initialData }: { initialData: UsageData }) {
                                 <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Requests</h2>
                                 <p className="truncate text-xs text-neutral-600 dark:text-neutral-400">Newest first. Press a row for every detail.</p>
                             </div>
-                            {data.log.rows.length === 0 ? (
+                            {data.log.rows.length === 0 && !dimmed ? (
                                 <BoliEmpty
                                     kind="usage"
                                     title="No requests in this window"
@@ -196,7 +206,12 @@ export function UsageView({ initialData }: { initialData: UsageData }) {
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {data.log.rows.map((r) => (
+                                                {dimmed ? (
+                                                    <TableSkeletonRows
+                                                        rows={skeletonRowCount(data.log.rows.length)}
+                                                        columns={[{ bar: "w-28" }, { bar: "w-12" }, { bar: "w-24" }, { bar: "w-32" }, { align: "right", bar: "w-24" }, { align: "right", bar: "w-14" }, { align: "right", bar: "w-12" }, { bar: "w-16" }]}
+                                                    />
+                                                ) : data.log.rows.map((r) => (
                                                     <TableRow
                                                         key={r.id}
                                                         data-sheet-keep-open=""

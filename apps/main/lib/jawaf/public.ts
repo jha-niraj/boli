@@ -1,18 +1,21 @@
 import "server-only"
 import { cache } from "react"
+import { after } from "next/server"
 import { and, asc, db, desc, eq, gt, sql } from "@repo/db"
-import { jawafBot, jawafContact, jawafConversation, jawafFactSection, jawafMessage } from "@repo/db/schema"
+import { jawafBot, jawafContact, jawafConversation, jawafFactSection, jawafMessage, jawafPage, jawafQa } from "@repo/db/schema"
 import { AppError } from "@repo/errors"
 import { memoryHit, type LimitRule } from "@repo/jobs"
+import { notifyNewLead } from "@repo/jawaf/notify"
 import { jobs } from "@/lib/jobs"
 import { isPublicStorageConfigured, storageHref } from "@repo/storage"
-import { JAWAF_BUSINESS_TYPE_INFO, JAWAF_LIMITS, JAWAF_SCRIPTS, type JawafBusinessType, type JawafScript } from "@repo/boli/jawaf"
+import { JAWAF_LIMITS, JAWAF_SCRIPTS, type JawafBusinessType, type JawafScript } from "@repo/boli/jawaf"
 import type { JawafAnswerSource, JawafPageLook } from "@/types/jawaf"
 import type {
     JawafPublicBot, JawafPublicCard, JawafPublicContactField, JawafPublicMessage, JawafPublicMessageKind, JawafPublicRestore, JawafPublicSection,
 } from "@/types/jawaf-public"
 import { checkContactFields, normaliseNepalMobile } from "@/schemas/jawaf-public"
 import { narrowContactFields, narrowLook, toBotSummary, type BotRow } from "./bots"
+import { cleanAboutHtml, publicSuggestions } from "./public-about"
 import { htmlIsEmpty, safeHref, sanitizePublicHtml } from "./public-html"
 
 /**
@@ -147,10 +150,10 @@ function addressFrom(text: string): string | null {
     return picked.length ? picked.slice(0, 2).join(", ") : null
 }
 
-async function publicCard(b: BotRow): Promise<JawafPublicCard> {
-    const rows = await db.select().from(jawafFactSection)
-        .where(and(eq(jawafFactSection.botId, b.id), eq(jawafFactSection.approved, true)))
-        .orderBy(asc(jawafFactSection.sort))
+type FactRow = typeof jawafFactSection.$inferSelect
+
+/** The card from the approved fact rows; the About block drops page titles (`pageTitles`, lib/jawaf/public-about.ts). */
+function publicCard(b: BotRow, rows: FactRow[], pageTitles: string[], tagline: string | null): JawafPublicCard {
     const by = (key: string) => rows.find((r) => r.key === key)
     const about = by("about")
     const hours = by("hours")
@@ -168,12 +171,12 @@ async function publicCard(b: BotRow): Promise<JawafPublicCard> {
         const hit = SOCIAL_HOSTS.find(([re]) => re.test(host))
         if (hit && !socials.some((s) => s.label === hit[1])) socials.push({ label: hit[1], url: u })
     }
-    const aboutHtml = about ? sanitizePublicHtml(about.html) : ""
+    const aboutHtml = cleanAboutHtml({ about, pageTitles, tagline, sanitize: sanitizePublicHtml, isEmpty: htmlIsEmpty })
     const hoursHtml = hours ? sanitizePublicHtml(hours.html) : ""
     const address = addressFrom(locText)
     const website = b.website && safeHref(b.website) ? b.website : null
     return {
-        aboutHtml: aboutHtml && !htmlIsEmpty(aboutHtml) ? aboutHtml : null,
+        aboutHtml,
         hoursHtml: hoursHtml && !htmlIsEmpty(hoursHtml) ? hoursHtml : null,
         address,
         mapQuery: address ? (address.toLowerCase().includes("nepal") ? address : `${address}, Nepal`) : null,
@@ -214,7 +217,7 @@ function publicSections(b: BotRow, look: JawafPageLook): JawafPublicSection[] {
     })
 }
 
-/** The visitor-safe view of a public bot (one batch of reads: the facts). */
+/** The visitor-safe view of a public bot (one batch of reads: approved facts, page titles, approved Q&A questions). */
 export const loadPublicBot = cache(async (slug: string): Promise<JawafPublicBot | null> => {
     const b = await loadPublicBotRow(slug)
     if (!b) return null
@@ -222,7 +225,15 @@ export const loadPublicBot = cache(async (slug: string): Promise<JawafPublicBot 
     const summary = toBotSummary(b)
     const type = summary.businessType as JawafBusinessType
     const accent = look.accent ?? DEFAULT_ACCENT
-    const suggested = (Array.isArray(b.suggestedQuestions) ? b.suggestedQuestions.filter((s): s is string => typeof s === "string" && !!s.trim()) : [])
+    const [rows, pages, qas] = await db.batch([
+        db.select().from(jawafFactSection)
+            .where(and(eq(jawafFactSection.botId, b.id), eq(jawafFactSection.approved, true)))
+            .orderBy(asc(jawafFactSection.sort)),
+        db.select({ title: jawafPage.title }).from(jawafPage).where(eq(jawafPage.botId, b.id)).limit(300),
+        db.select({ question: jawafQa.question }).from(jawafQa)
+            .where(and(eq(jawafQa.botId, b.id), eq(jawafQa.approved, true)))
+            .orderBy(asc(jawafQa.createdAt)).limit(40),
+    ])
     return {
         slug: b.slug,
         name: b.name,
@@ -235,11 +246,11 @@ export const loadPublicBot = cache(async (slug: string): Promise<JawafPublicBot 
         accentInk: accentInk(accent),
         theme: look.theme,
         greeting: b.greeting.trim() || `Namaste! Ask ${b.name} anything - in Nepali, Romanized Nepali or English.`,
-        suggested: (suggested.length ? suggested : JAWAF_BUSINESS_TYPE_INFO[type]?.suggested ?? []).slice(0, 4),
+        suggested: publicSuggestions({ stored: b.suggestedQuestions, businessType: type, facts: rows, qaQuestions: qas.map((q) => q.question) }),
         showSources: b.showSources,
         brandingRemoved: b.brandingRemoved,
         contactFields: publicContactFields(b),
-        card: await publicCard(b),
+        card: publicCard(b, rows, pages.flatMap((p) => (p.title ? [p.title] : [])), look.tagline),
         sections: publicSections(b, look),
     }
 })
@@ -265,13 +276,23 @@ export function visitorFromRequest(req: Request): string | null {
     return null
 }
 
-export function visitorCookie(slug: string, id: string, secure: boolean): string {
-    const maxAge = JAWAF_LIMITS.visitorMemoryDays * 24 * 60 * 60
-    return `${VISITOR_COOKIE}=${id}; Path=/j/${slug}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
+/**
+ * The cookie's flags. The website bubble's chat runs in an iframe on the business's site (a third-party context), where
+ * a Lax cookie is never sent: there it is `SameSite=None; Secure; Partitioned` (CHIPS), so it is kept per website and
+ * can never follow the visitor elsewhere. Without https (local dev) the Lax cookie is all a browser accepts.
+ */
+function cookieFlags(secure: boolean, embedded: boolean): string {
+    if (embedded && secure) return "HttpOnly; SameSite=None; Secure; Partitioned"
+    return `HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
 }
 
-export function clearVisitorCookie(slug: string, secure: boolean): string {
-    return `${VISITOR_COOKIE}=; Path=/j/${slug}; Max-Age=0; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`
+export function visitorCookie(slug: string, id: string, secure: boolean, embedded = false): string {
+    const maxAge = JAWAF_LIMITS.visitorMemoryDays * 24 * 60 * 60
+    return `${VISITOR_COOKIE}=${id}; Path=/j/${slug}; Max-Age=${maxAge}; ${cookieFlags(secure, embedded)}`
+}
+
+export function clearVisitorCookie(slug: string, secure: boolean, embedded = false): string {
+    return `${VISITOR_COOKIE}=; Path=/j/${slug}; Max-Age=0; ${cookieFlags(secure, embedded)}`
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -425,7 +446,7 @@ export async function saveContact(input: {
     ip: string
     conversationId: string | null | undefined
     fields: Record<string, string>
-    channel: "link" | "qr"
+    channel: "link" | "qr" | "widget"
 }): Promise<{ id: string }> {
     const { bot } = input
     const sentEnough = "You have sent your details several times already. The business will be in touch."
@@ -462,6 +483,11 @@ export async function saveContact(input: {
     } else {
         await insert
     }
+    // The "new contact" email (task F): after the response, best effort, once per contact (a sent-marker row).
+    const labelled: [string, string][] = config
+        .map((f): [string, string] => [f.label, clean[f.id.startsWith("c_") ? f.id.slice(2) : f.id] ?? ""])
+        .filter(([, v]) => v !== "")
+    after(() => notifyNewLead({ bot, contactId: id, fields: labelled, channel: input.channel, conversationId }))
     return { id }
 }
 

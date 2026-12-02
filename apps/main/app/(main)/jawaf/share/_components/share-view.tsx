@@ -3,23 +3,29 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowRight, Check, Download, ExternalLink, Printer, Radio } from "lucide-react"
+import { ArrowRight, Check, Download, ExternalLink, Plus, Printer, Radio, X } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { Button } from "@repo/ui/components/ui/button"
+import { Input } from "@repo/ui/components/ui/input"
 import { ConfirmPopover } from "@repo/ui/components/ui/confirm-popover"
 import { Page } from "@repo/ui/components/ui/page"
 import { ScrollArea } from "@repo/ui/components/ui/scroll-area"
 import { toast } from "@repo/ui/components/ui/toast"
 import { useUrlTab } from "@repo/ui/hooks/use-url-tab"
 import { cn } from "@repo/ui/lib/utils"
-import { CopyButton } from "@repo/brand/code-tabs"
+import { CodeTabs, CopyButton } from "@repo/brand/code-tabs"
+import { buildJawafSamples } from "@repo/boli/code-samples"
+import { formatCredits } from "@repo/boli"
+import { JAWAF_PRICES } from "@repo/boli/jawaf"
+import { SITE } from "@repo/core/site"
 import { Segmented } from "@repo/brand/segmented"
-import { getJawafShareState, goJawafLive, takeJawafOffline } from "@/actions/jawaf/share.action"
+import { getJawafShareState, goJawafLive, saveJawafWidgetSites, takeJawafOffline } from "@/actions/jawaf/share.action"
 import { JAWAF_CARD, JAWAF_KEYS, unwrap } from "@/components/jawaf/keys"
 import { jawafPublicLabel, jawafPublicUrl } from "@/components/jawaf/public-link"
 import { JawafQr } from "@/components/jawaf/public/qr"
 import { StateBadge } from "@/components/jawaf/state-badge"
 import { ROUTES } from "@/lib/navigation"
+import { normaliseSite, WIDGET_SITES_MAX } from "@/lib/jawaf/widget-sites"
 import type { JawafShareState } from "@/types/jawaf-share"
 import { JAWAF_PAGES } from "../../_components/jawaf-pages"
 
@@ -27,6 +33,7 @@ export const SHARE_TABS = [
     { value: "link", label: "Link" },
     { value: "qr", label: "QR poster" },
     { value: "website", label: "Website" },
+    { value: "api", label: "API" },
 ] as const
 type TabId = (typeof SHARE_TABS)[number]["value"]
 const TAB_IDS = SHARE_TABS.map((t) => t.value)
@@ -98,12 +105,14 @@ export function ShareView({ initial, initialTab, canManage }: { initial: JawafSh
                         <p className={MUTED}>
                             {tab === "link" ? "Your link shows here once your bot is live. Until then it answers \"not found\", so it is not offered for copying."
                                 : tab === "qr" ? "The QR poster to print for your counter shows here once your bot is live."
-                                : "The button for your website shows here once your bot is live."}
+                                : tab === "api" ? "The API model id and code samples show here once your bot is live."
+                                : "The chat bubble for your website shows here once your bot is live."}
                         </p>
                     </section>
                 ) : tab === "link" ? <LinkTab state={state} />
                     : tab === "qr" ? <QrTab state={state} />
-                    : <WebsiteTab state={state} />}
+                    : tab === "website" ? <WebsiteTab state={state} canManage={canManage} />
+                    : <ApiTab state={state} />}
             </div>
         </Page>
     )
@@ -295,50 +304,212 @@ function snippet(url: string, name: string): string {
     ].join("\n")
 }
 
-function WebsiteTab({ state }: { state: JawafShareState }) {
-    const code = snippet(`${jawafPublicUrl(state.slug)}`, state.name)
-    const [how, setHow] = React.useState<"html" | "wordpress">("html")
+function widgetTag(slug: string): string {
+    return `<script src="${jawafPublicUrl(slug)}/api/widget.js" async></script>`
+}
+
+const INSTALL: { value: "html" | "wordpress" | "wix" | "shopify"; label: string; steps: React.ReactNode[] }[] = [
+    {
+        value: "html",
+        label: "Plain HTML",
+        steps: [
+            <>Open your site&apos;s HTML (or the shared footer or template every page uses).</>,
+            <>Paste the tag just before <code className="font-mono text-xs">&lt;/body&gt;</code>. Once in the shared footer is enough for every page.</>,
+            <>Publish, open your site and press the round button in the corner.</>,
+        ],
+    },
+    {
+        value: "wordpress",
+        label: "WordPress",
+        steps: [
+            <>Install a header and footer plugin (for example <span className="font-medium">WPCode</span>), or open Appearance &gt; Theme File Editor &gt; footer.php.</>,
+            <>Paste the tag in the plugin&apos;s <span className="font-medium">Footer</span> box, or just before <code className="font-mono text-xs">&lt;/body&gt;</code> in footer.php. Save.</>,
+            <>Open your site and press the round button in the corner.</>,
+        ],
+    },
+    {
+        value: "wix",
+        label: "Wix",
+        steps: [
+            <>In your site&apos;s dashboard open Settings &gt; <span className="font-medium">Custom code</span> (needs a premium plan and your own domain).</>,
+            <>Press + Add Custom Code, paste the tag, choose <span className="font-medium">All pages</span> and place it in <span className="font-medium">Body - end</span>. Apply.</>,
+            <>Publish, then open your site and press the round button.</>,
+        ],
+    },
+    {
+        value: "shopify",
+        label: "Shopify",
+        steps: [
+            <>Open Online Store &gt; Themes, then ... &gt; <span className="font-medium">Edit code</span> on your live theme.</>,
+            <>Open layout/theme.liquid and paste the tag just before <code className="font-mono text-xs">&lt;/body&gt;</code>. Save.</>,
+            <>Open your store and press the round button in the corner.</>,
+        ],
+    },
+]
+
+function CodeBox({ label, code, copyLabel = "Copy code" }: { label: string; code: string; copyLabel?: string }) {
+    return (
+        <div className="min-w-0 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+            <div className="flex min-w-0 items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-3 py-1.5 dark:border-neutral-800 dark:bg-neutral-950">
+                <span className="text-xs text-neutral-600 dark:text-neutral-400">{label}</span>
+                <CopyButton text={code} label={copyLabel} />
+            </div>
+            <ScrollArea orientation="horizontal">
+                <pre className="min-w-max px-4 py-3 font-mono text-xs leading-5 text-neutral-900 dark:text-neutral-100">{code}</pre>
+            </ScrollArea>
+        </div>
+    )
+}
+
+function WebsiteTab({ state, canManage }: { state: JawafShareState; canManage: boolean }) {
+    const [how, setHow] = React.useState<(typeof INSTALL)[number]["value"]>("html")
+    const steps = INSTALL.find((i) => i.value === how)?.steps ?? []
+    return (
+        <>
+            <section className={cn(JAWAF_CARD, "flex min-w-0 flex-col gap-4 p-4 sm:p-5")}>
+                <div className="flex min-w-0 flex-col gap-1">
+                    <h2 className="text-base font-semibold text-neutral-900 dark:text-white">A chat bubble on your website</h2>
+                    <p className={MUTED}>
+                        Paste this once on your site. A round button appears in the corner of every page and opens the same chat as your link, without leaving the page. It only shows on the websites listed below.
+                    </p>
+                </div>
+                <CodeBox label="HTML" code={widgetTag(state.slug)} />
+                <div className="flex min-w-0 flex-col gap-2">
+                    <Segmented
+                        label="Install steps for"
+                        size="sm"
+                        value={how}
+                        onValueChange={setHow}
+                        options={INSTALL.map((i) => ({ value: i.value, label: i.label }))}
+                        className="w-fit max-w-full"
+                    />
+                    <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-neutral-700 dark:text-neutral-300">
+                        {steps.map((step, i) => <li key={i}>{step}</li>)}
+                    </ol>
+                </div>
+                <p className={MUTED}>
+                    Conversations from the bubble are marked &quot;Website widget&quot; in <AppLink href={ROUTES.jawafConversations} className={LINK}>Conversations</AppLink>. Add <code className="font-mono">data-position=&quot;left&quot;</code> to the tag to put the button in the left corner.
+                </p>
+            </section>
+            <AllowedSites state={state} canManage={canManage} />
+            <section className={cn(JAWAF_CARD, "flex min-w-0 flex-col gap-4 p-4 sm:p-5")}>
+                <div className="flex min-w-0 flex-col gap-1">
+                    <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Your builder does not allow scripts?</h2>
+                    <p className={MUTED}>Use a plain button instead. It opens your chat page in a new tab, so it works anywhere you can paste HTML.</p>
+                </div>
+                <CodeBox label="HTML" code={snippet(jawafPublicUrl(state.slug), state.name)} />
+            </section>
+        </>
+    )
+}
+
+/** The websites allowed to show the bubble: add one, remove one; each change saves at once. */
+function AllowedSites({ state, canManage }: { state: JawafShareState; canManage: boolean }) {
+    const queryClient = useQueryClient()
+    const [draft, setDraft] = React.useState("")
+    const [error, setError] = React.useState<string | null>(null)
+    const save = useMutation({
+        mutationFn: async (sites: string[]) => unwrap(await saveJawafWidgetSites(state.botId, sites), "The websites could not be saved."),
+        onSuccess: (next) => queryClient.setQueryData(shareKey(next.botId), next),
+        onError: (e) => toast.error(e instanceof Error ? e.message : "The websites could not be saved."),
+    })
+    const sites = state.widgetSites
+    const add = (e: React.FormEvent) => {
+        e.preventDefault()
+        const site = normaliseSite(draft)
+        if (!site) return setError("Write the address like example.com or https://www.example.com.")
+        if (sites.includes(site)) return setError(`${site} is already on the list.`)
+        if (sites.length >= WIDGET_SITES_MAX) return setError(`You can list up to ${WIDGET_SITES_MAX} websites.`)
+        setError(null)
+        save.mutate([...sites, site], { onSuccess: () => { setDraft(""); toast.success(`Added ${site}`) } })
+    }
+    return (
+        <section className={cn(JAWAF_CARD, "flex min-w-0 flex-col overflow-hidden")}>
+            <div className="flex min-w-0 flex-col gap-1 p-4 sm:p-5">
+                <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Allowed websites</h2>
+                <p className={MUTED}>
+                    The bubble only opens on these sites; anywhere else it stays hidden. example.com covers www.example.com too; another subdomain (shop.example.com) needs its own line.
+                </p>
+            </div>
+            {sites.length ? (
+                <ul className="divide-y divide-neutral-200 border-t border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+                    {sites.map((site) => (
+                        <li key={site} className="flex min-w-0 items-center gap-3 px-4 py-2.5 sm:px-5">
+                            <span className="min-w-0 flex-1 truncate font-mono text-sm text-neutral-900 dark:text-neutral-100">{site}</span>
+                            {canManage ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={`Remove ${site}`}
+                                    disabled={save.isPending}
+                                    className="shrink-0 cursor-pointer rounded-full text-neutral-600 dark:text-neutral-400"
+                                    onClick={() => save.mutate(sites.filter((x) => x !== site), { onSuccess: () => toast.success(`Removed ${site}`) })}
+                                >
+                                    <X aria-hidden className="h-3.5 w-3.5" />
+                                </Button>
+                            ) : null}
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p className="border-t border-neutral-200 px-4 py-3 text-sm text-neutral-600 sm:px-5 dark:border-neutral-800 dark:text-neutral-400">
+                    No websites yet, so the bubble shows nowhere. Add the address of your website.
+                </p>
+            )}
+            {canManage ? (
+                <form onSubmit={add} className="flex min-w-0 flex-col gap-1.5 border-t border-neutral-200 px-4 py-3 sm:px-5 dark:border-neutral-800">
+                    <div className="flex min-w-0 items-center gap-2">
+                        <Input
+                            value={draft}
+                            onChange={(e) => { setDraft(e.target.value); setError(null) }}
+                            placeholder="example.com"
+                            aria-label="Website address"
+                            aria-invalid={!!error}
+                            className="h-9 min-w-0 flex-1 text-sm"
+                            maxLength={300}
+                        />
+                        <Button type="submit" size="sm" variant="outline" className="shrink-0 cursor-pointer gap-1.5" disabled={!draft.trim() || save.isPending}>
+                            <Plus aria-hidden className="h-3.5 w-3.5" /> {save.isPending ? "Saving..." : "Add website"}
+                        </Button>
+                    </div>
+                    {error ? <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p> : null}
+                </form>
+            ) : (
+                <p className={cn(MUTED, "border-t border-neutral-200 px-4 py-3 sm:px-5 dark:border-neutral-800")}>Changing the list needs Settings access to Jawaf.</p>
+            )}
+        </section>
+    )
+}
+
+function ApiTab({ state }: { state: JawafShareState }) {
+    const model = `jawaf:${state.slug}`
+    const samples = React.useMemo(() => buildJawafSamples(SITE.url.replace(/\/+$/, ""), state.slug), [state.slug])
     return (
         <section className={cn(JAWAF_CARD, "flex min-w-0 flex-col gap-4 p-4 sm:p-5")}>
             <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="text-base font-semibold text-neutral-900 dark:text-white">A button on your website</h2>
-                <p className={MUTED}>Paste this where the button should appear. It opens your chat page in a new tab, so it works on any website builder.</p>
+                <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Ask {state.name} from your own app</h2>
+                <p className={MUTED}>
+                    Boli&apos;s OpenAI-compatible API answers with this bot when you send its model id. Use an API key of this workspace. The reply carries the answer&apos;s sources in a <code className="font-mono">jawaf</code> field.
+                </p>
             </div>
-            <div className="min-w-0 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
-                <div className="flex min-w-0 items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-3 py-1.5 dark:border-neutral-800 dark:bg-neutral-950">
-                    <span className="text-xs text-neutral-600 dark:text-neutral-400">HTML</span>
-                    <CopyButton text={code} label="Copy code" />
-                </div>
-                <ScrollArea orientation="horizontal">
-                    <pre className="min-w-max px-4 py-3 font-mono text-xs leading-5 text-neutral-900 dark:text-neutral-100">{code}</pre>
-                </ScrollArea>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="min-w-0 max-w-full flex-1 truncate rounded-full bg-neutral-50 px-3.5 py-2 font-mono text-xs text-neutral-900 ring-1 ring-inset ring-neutral-200 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-neutral-800">
+                    {model}
+                </span>
+                <CopyButton text={model} label="Copy model id" className="ring-1 ring-inset ring-neutral-200 dark:ring-neutral-800" />
+                <Button asChild variant="outline" size="sm" className="cursor-pointer">
+                    <AppLink href={ROUTES.keys}>API keys</AppLink>
+                </Button>
             </div>
-            <div className="flex min-w-0 flex-col gap-2">
-                <Segmented
-                    label="Install steps for"
-                    size="sm"
-                    value={how}
-                    onValueChange={setHow}
-                    options={[{ value: "html", label: "Plain HTML" }, { value: "wordpress", label: "WordPress" }]}
-                    className="w-fit"
-                />
-                <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-neutral-700 dark:text-neutral-300">
-                    {how === "html" ? (
-                        <>
-                            <li>Open the page&apos;s HTML file (or your builder&apos;s &quot;Embed code&quot; / &quot;Custom HTML&quot; box).</li>
-                            <li>Paste the code where the button should show, for example in the header or the contact section.</li>
-                            <li>Save and publish, then press the button once to check it opens your chat page.</li>
-                        </>
-                    ) : (
-                        <>
-                            <li>In WordPress, open the page or post and press + to add a block.</li>
-                            <li>Choose the <span className="font-medium">Custom HTML</span> block and paste the code. For every page, add it to a widget area under Appearance &gt; Widgets.</li>
-                            <li>Update the page, then press the button once to check it opens your chat page.</li>
-                        </>
-                    )}
-                </ol>
-            </div>
-            <p className={MUTED}>A chat bubble that opens on your own page, with one script tag, comes next.</p>
+            <CodeTabs samples={samples} />
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-neutral-700 dark:text-neutral-300">
+                <li>Send the conversation in <code className="font-mono text-xs">messages</code>: the last user message is the question, the turns before it give context.</li>
+                <li>
+                    Billed like your public page: the workspace&apos;s {JAWAF_PRICES.freeAnswersPerMonth} free answers a month are shared, then Rs {formatCredits(JAWAF_PRICES.answerMicro)} per answer (a &quot;not found&quot; reply counts too).
+                </li>
+                <li>Questions and answers sent through the API are not stored, so they do not show in Conversations.</li>
+            </ul>
         </section>
     )
 }

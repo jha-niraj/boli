@@ -331,20 +331,9 @@ export interface JawafSwitcherData {
 
 /**
  * The signed-in person's notification choices for one bot (stored in user_setting under `jawaf.notify.<botId>`, so it
- * needs no column). Sending reads these in Wave 4 (task 10).
+ * needs no column). Defined once in @repo/jawaf/notify, which the email senders read (type only: nothing is bundled).
  */
-export interface JawafNotifyPrefs {
-    /** Email at once when a visitor leaves their details. */
-    contactEmail: boolean
-    /** More addresses that get the same email. */
-    extraEmails: string[]
-    /** One summary email a day (Nepal time). */
-    dailySummary: boolean
-    /** The bell in the rail. */
-    bell: boolean
-    /** Browser push on this device. */
-    push: boolean
-}
+export type { JawafNotifyPrefs } from "@repo/jawaf/notify"
 
 /** The three ways "Try as visitor" can rewrite a question. */
 export type JawafVisitorScript = "romanized" | "devanagari" | "english"

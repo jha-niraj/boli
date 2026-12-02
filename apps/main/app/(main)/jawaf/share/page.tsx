@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Share - Jawaf" }
 
 /**
  * /jawaf/share - go live, then share. A draft bot shows the go-live checklist (one source read + About approved) and
- * the Go live button; a live bot shows its state with Take offline and the tabs Link / QR poster / Website (?tab=).
+ * the Go live button; a live bot shows its state with Take offline and the tabs Link / QR poster / Website / API (?tab=).
  * The state is read here and seeds the client query.
  */
 export default async function JawafSharePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
