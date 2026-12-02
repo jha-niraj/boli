@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 import { ArtSection } from "./_art/art-section"
+import { GradientsSection } from "./_gradients/gradients-section"
 import { DesignTabs } from "./_components/design-tabs"
 import { LoadersSection } from "./_loaders/loaders-section"
 import { isDesignTab, type DesignTab } from "./_components/tabs-config"
@@ -21,6 +22,7 @@ export default async function DesignPage({ searchParams }: { searchParams: Promi
                 final: <FinalSection />,
                 art: <ArtSection />,
                 screens: <ScreensSection />,
+                gradients: <GradientsSection />,
             }}
         />
     )

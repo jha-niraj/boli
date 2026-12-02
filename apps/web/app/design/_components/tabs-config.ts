@@ -4,6 +4,7 @@ export const DESIGN_TABS = [
     { value: "final", label: "Final" },
     { value: "art", label: "Art" },
     { value: "screens", label: "Screens" },
+    { value: "gradients", label: "Gradients" },
 ] as const
 
 export type DesignTab = (typeof DESIGN_TABS)[number]["value"]
