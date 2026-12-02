@@ -39,7 +39,7 @@ type LogsData = { logs: AuditLogWithAdmin[]; total: number }
 const MODULES = ["admin_management", "users", "analytics", "communications", "system"] as const
 const ROW_H = 44
 const HEAD_H = 40
-const MAX_BODY = 704 // 44rem - the list ceiling; past it the grid scrolls inside
+const MAX_BODY = 768 // 48rem - the list ceiling; past it the grid scrolls inside
 
 const iso = (v: Date | string) => (typeof v === "string" ? v : v.toISOString())
 const adminLabel = (log: AuditLogWithAdmin) => log.adminUser?.name || log.adminUser?.email || "Unknown admin"

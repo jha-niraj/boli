@@ -180,7 +180,7 @@ export function UsageView({ initialData }: { initialData: UsageData }) {
                                     description="Chat in Kura or call the API and each request shows here with its tokens and credits."
                                 />
                             ) : (
-                                <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[44rem]">
+                                <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[48rem]">
                                     <div className="min-w-[56rem] [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4">
                                         <Table scroller="parent">
                                             <TableHeader sticky>

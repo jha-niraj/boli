@@ -511,6 +511,9 @@ importers:
       '@repo/billing':
         specifier: workspace:*
         version: link:../billing
+      '@repo/brand':
+        specifier: workspace:*
+        version: link:../brand
       '@repo/core':
         specifier: workspace:*
         version: link:../core

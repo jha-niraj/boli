@@ -6,7 +6,7 @@ import { Copy, ExternalLink, KeyRound, Mail, MessageSquareText, Wrench } from "l
 import { AppLink } from "@repo/ui/components/app-link"
 import { Button } from "@repo/ui/components/ui/button"
 import { ConfirmPopover } from "@repo/ui/components/ui/confirm-popover"
-import { InlineLoader } from "@repo/ui/components/ui/inline-loader"
+import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { InlineNote } from "@repo/ui/components/ui/inline-note"
 import { Input } from "@repo/ui/components/ui/input"
 import { Label } from "@repo/ui/components/ui/label"

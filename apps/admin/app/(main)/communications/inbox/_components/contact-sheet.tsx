@@ -3,7 +3,7 @@
 import { Bot, Check, ExternalLink, Mail, RotateCcw } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { Button } from "@repo/ui/components/ui/button"
-import { InlineLoader } from "@repo/ui/components/ui/inline-loader"
+import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { ScrollArea } from "@repo/ui/components/ui/scroll-area"
 import { PanelRow, PanelRows } from "@repo/ui/components/ui/section-panel"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@repo/ui/components/ui/sheet"

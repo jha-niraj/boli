@@ -20,7 +20,7 @@ import { Input } from "@repo/ui/components/ui/input"
 import { Checkbox } from "@repo/ui/components/ui/checkbox"
 import { Label } from "@repo/ui/components/ui/label"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@repo/ui/components/ui/input-otp"
-import { InlineLoader } from "@repo/ui/components/ui/inline-loader"
+import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { Skeleton } from "@repo/ui/components/ui/skeleton"
 
 // -- The frame ---------------------------------------------------------------------------------------------------

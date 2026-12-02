@@ -82,6 +82,44 @@ export function priceIntent(question: string): boolean {
     return words.some((w, i) => KATI.test(w) && !COUNT_NEXT.test(words[i + 1] ?? "") && !COUNT_PREV.test(words[i - 1] ?? ""))
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Count intent: "how many ...?" answered without any number did not answer it
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** English count phrasing ("how many employees", "number of branches"). */
+const HOW_MANY = /\bhow many\b|\bnumber of\b|\bhow much (?:staff|people|students)\b/i
+/** A number in a reply: digits in either script, or a number word. */
+const HAS_NUMBER = /[\d०-९]|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|lakh|crore|dozen|ek|dui|tin|char|paanch|panch|chha|saat|aath|nau|das|bis|sae|saya|hajar)\b|एक|दुई|तीन|चार|पाँच|सात|आठ|नौ|दश|बीस|सय|हजार|लाख|करोड/i
+
+/**
+ * Is this question asking HOW MANY of something (a count, not a price)? Pure; exported for the eval.
+ * "kati" + a count word ("kati jana", "कति वटा") counts; a bare "kati" is a price (priceIntent).
+ */
+export function countIntent(question: string): boolean {
+    if (HOW_MANY.test(question)) return true
+    const words = question.toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean)
+    return words.some((w, i) => KATI.test(w) && /^(jana|janaa|wata|ota|branch|student|students|bidyarthi|जना|वटा|शाखा|विद्यार्थी)$/.test(words[i + 1] ?? ""))
+}
+
+/** The thing being counted in "how many <thing>" (English only), as a stem: "employees" -> "employe". */
+function countedThing(question: string): string | null {
+    const m = /\bhow many\s+(?:of\s+(?:the|your)\s+)?([a-z][a-z-]{2,})/i.exec(question) ?? /\bnumber of\s+([a-z][a-z-]{2,})/i.exec(question)
+    if (!m?.[1]) return null
+    const w = m[1].toLowerCase()
+    if (["people", "times", "days", "hours", "years"].includes(w)) return w
+    return w.replace(/(ies|es|s)$/, "").slice(0, Math.max(4, w.length - 2))
+}
+
+/**
+ * Did a reply answer a count question? It must hold a number AND, for "how many <thing>", mention that thing - a
+ * reply about "50 students" does not answer "how many employees" (eval 2026-12-03, rf-02). Pure; exported for the eval.
+ */
+export function countAnswered(question: string, reply: string): boolean {
+    if (!HAS_NUMBER.test(reply)) return false
+    const thing = countedThing(question)
+    return !thing || reply.toLowerCase().includes(thing)
+}
+
 const MAX_TOKENS = { short: 220, balanced: 380, detailed: 650 } as const
 const LENGTH_RULE = {
     short: "Answer in one or two sentences.",
@@ -478,6 +516,12 @@ export async function answerQuestion(input: EngineInput): Promise<EngineResult> 
         let text = g.text
         if (!text.replace(/\[\d+\]/g, "").trim()) return notFound(script, started, retrieval, tokens)
         if (g.dropped > 0) text = `${text} ${CONTACT_FOR_REST[script]}`
+        // A count question ("How many employees?") whose reply holds no number, or never names what was counted,
+        // talked around it with general text: the sources did not say, so it is not found (eval 2026-12-03, rf-02).
+        if (countIntent(question) && !countAnswered(question, text.replace(/\[\d+\]/g, ""))) {
+            retrieval.absence = true
+            return notFound(script, started, retrieval, tokens)
+        }
 
         const cites = mapCitations(text, numbered)
         retrieval.strippedCitations = cites.stripped

@@ -144,7 +144,7 @@ export function BillingView({ initialData, initialTab, openAdd, preselect, initi
                         <BoliEmpty kind="payments" framed title="No history yet" description="Free credits, purchases and each day's usage show up here." />
                     ) : (
                         <section className="min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-                            <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[44rem]">
+                            <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[48rem]">
                                 <div className="min-w-[36rem] [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4">
                                     <Table scroller="parent">
                                         <TableHeader sticky>
@@ -219,7 +219,7 @@ export function BillingView({ initialData, initialTab, openAdd, preselect, initi
                     />
                 ) : (
                     <section className="min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-                        <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[44rem]">
+                        <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[48rem]">
                             <div className="min-w-[40rem] [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4">
                                 <Table scroller="parent">
                                     <TableHeader sticky>

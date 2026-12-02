@@ -74,6 +74,43 @@ import { ArrowLeftRightIcon, ChevronRightIcon, CopyIcon, CornerDownRightIcon, El
  *  attribute segment is display only, and only the builder re-picks one. */
 type ChipSegment = "operator" | "value" | "menu"
 
+/** The chip's own element, shared with every menu the chip opens. The
+ *  condition menu, the value editor and the kebab all open at the CHIP'S LEFT
+ *  EDGE rather than under their own segment: anchored to a segment, each menu
+ *  opened at a different x, and a multi-select that widened the value segment
+ *  as it was picked slid its own open menu sideways. The chip's left edge does
+ *  not move while it is edited, so the pointer stays in one place. Null outside
+ *  a chip (a custom composition), where a popover falls back to its trigger. */
+const FilterChipAnchorContext =
+  React.createContext<React.RefObject<HTMLDivElement | null> | null>(null)
+
+/** The `alignOffset` that puts a chip popover at the CHIP's left edge (see
+ *  `FilterChipAnchorContext`), measured from its own trigger when it opens. A
+ *  Radix `virtualRef` anchor was tried first and opened the menu at the page's
+ *  top-left corner (the stored anchor went stale when the chip re-rendered);
+ *  an offset from the real trigger cannot. The trigger's left edge does not
+ *  move while a multi-select widens the value segment, so the menu stays put.
+ *  0 outside a chip, so a popover falls back to its trigger. */
+function useChipAlignOffset(
+  open: boolean,
+  triggerRef: React.RefObject<HTMLElement | null>
+): number {
+  const chipRef = React.useContext(FilterChipAnchorContext)
+  const [offset, setOffset] = React.useState(0)
+  React.useLayoutEffect(() => {
+    if (!open || !chipRef) return
+    const chip = chipRef.current?.getBoundingClientRect()
+    const trigger = triggerRef.current?.getBoundingClientRect()
+    if (chip && trigger) setOffset(chip.left - trigger.left)
+  }, [open, chipRef, triggerRef])
+  return offset
+}
+
+/** Clickable chip segments: a pointer and a hover in both themes. The dark
+ *  ground (`dark:bg-input/30`) otherwise wins over a plain `hover:` in dark. */
+const CHIP_SEGMENT_INTERACTIVE =
+  "cursor-pointer hover:bg-accent dark:hover:bg-accent"
+
 /** The ref half of `autoFocusProps`: a CALLBACK ref, the one shape an editor
  *  can spread onto any element without a cast, and a no-op here. */
 const noopAutoFocusRef: React.RefCallback<HTMLElement> = () => {}
@@ -426,7 +463,8 @@ function FilterStepHandoff({ onRelease }: { onRelease: () => void }) {
   return null
 }
 
-/** The value host: the editor in a popover anchored to the value segment, and
+/** The value host: the editor in a popover anchored to the chip's left edge
+ *  inside a chip (to the value segment elsewhere), and
  *  BOTH routes end here. The operator popover used to draw the editor itself,
  *  so a handed-off panel sat a segment's width left of a second press. */
 export interface FilterValuePopoverProps<V = unknown, O = unknown> {
@@ -451,6 +489,8 @@ export function FilterValuePopover<V, O>({
   const autoOpen = useFilterChipAutoOpen(rule.id) === "value"
   const [open, setOpen] = React.useState(false)
   const locked = isFilterLocked(actions)
+  const triggerRef = React.useRef<HTMLElement>(null)
+  const alignOffset = useChipAlignOffset(open, triggerRef)
 
   // The last step of the flow as well as the amend route; by now the condition
   // menu has UNMOUNTED (see `FilterStepHandoff`). CONSUMED as it is honoured,
@@ -469,9 +509,18 @@ export function FilterValuePopover<V, O>({
   // place, and it wears the bar's state: that hangs on the TRIGGER below,
   // which this path never reaches, so the segment used to look live.
   if (!operator || !actions.resolveEditor(field, operator)) {
+    const props = (trigger as React.ReactElement<{ className?: string }>).props
     return React.cloneElement(
       trigger as React.ReactElement<Record<string, unknown>>,
-      { disabled: actions.disabled, ...filterReadOnlyProps(actions) }
+      {
+        disabled: actions.disabled,
+        ...filterReadOnlyProps(actions),
+        /* Opens nothing, so it must not look pressable. */
+        className: cn(
+          props.className,
+          "cursor-default hover:bg-background dark:hover:bg-input/30"
+        ),
+      }
     )
   }
 
@@ -491,13 +540,14 @@ export function FilterValuePopover<V, O>({
           `[&>*:not(:first-child)]:border-l-0`), so a nested one keeps its own
           border and the chip reads as separate badges. */}
       <PopoverTrigger
+        ref={triggerRef as React.RefObject<HTMLButtonElement>}
         asChild
         disabled={actions.disabled}
         {...filterReadOnlyProps(actions)}
       >
         {trigger}
       </PopoverTrigger>
-      <PopoverContent align="start" className={cn("w-auto p-0", className)}>
+      <PopoverContent align="start" alignOffset={alignOffset} className={cn("w-auto p-0", className)}>
         <FilterValueEditor<V, O>
           rule={rule}
           field={field}
@@ -540,6 +590,8 @@ export function FilterOperatorPopover<V, O>({
   const autoOpen = useFilterChipAutoOpen(rule.id) === "operator"
   const [open, setOpen] = React.useState(false)
   const locked = isFilterLocked(actions)
+  const triggerRef = React.useRef<HTMLElement>(null)
+  const alignOffset = useChipAlignOffset(open, triggerRef)
   /** Whether the close this panel is going through IS the step being handed
    *  on. A ref, so it survives the render that closes the popover. Every OPEN
    *  clears it, so an Escape or an outside press finds it already lowered and
@@ -609,6 +661,7 @@ export function FilterOperatorPopover<V, O>({
     >
       {/* `asChild` for the reason spelled out on the value popover's copy. */}
       <PopoverTrigger
+        ref={triggerRef as React.RefObject<HTMLButtonElement>}
         asChild
         disabled={actions.disabled}
         {...filterReadOnlyProps(actions)}
@@ -617,6 +670,7 @@ export function FilterOperatorPopover<V, O>({
       </PopoverTrigger>
       <PopoverContent
         align="start"
+        alignOffset={alignOffset}
         /* RADIX ONLY, the last hop of the handoff. Radix restores focus to
            this trigger a macrotask AFTER the panel unmounts, which is after
            `release` has opened the value editor; that restore pulls focus back
@@ -870,6 +924,12 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
   // behind it is gated. That puts "Convert to advanced filter" out of reach
   // while locked; a consumer-composed menu still draws it.
   const [menuOpen, setMenuOpen] = React.useState(false)
+  // The chip's element (every menu opens at its left edge, see
+  // `FilterChipAnchorContext`) and the kebab's, to measure the kebab menu's
+  // offset back to that edge.
+  const chipRef = React.useRef<HTMLDivElement>(null)
+  const menuTriggerRef = React.useRef<HTMLButtonElement>(null)
+  const [menuAlignOffset, setMenuAlignOffset] = React.useState(0)
   // Exactly one chip is in the tab order at a time. Before anything has been
   // focused that is the first chip, so Tab reaches the row in one press.
   const isTabStop = focused || (noFocus && index === 0)
@@ -951,130 +1011,145 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
     valueEmpty && !field.valueText ? actions.labels.noValue : valueText
 
   return (
-    <ButtonGroup
-      data-slot="filter-chip"
-      role="group"
-      aria-label={actions.labels.filterLabel(
-        `${pathText} ${operatorLabel}${hasValue ? ` ${valueName}` : ""}`.trim() +
-          (incomplete ? `, ${actions.labels.incomplete}` : "")
-      )}
-      data-focused={focused || undefined}
-      data-incomplete={incomplete || undefined}
-      data-rule-id={rule.id}
-      tabIndex={isTabStop ? 0 : -1}
-      className={cn(
-        /* Sera is an underline style, so the boxed segments are normalised to
-           its bottom-border-only look or the chip reads as a mix of both. */
-        ""
-      )}
-      onFocusCapture={() => {
-        if (!focused)
-          focusStore.set({ id: rule.id, segment: null, autoOpen: false })
-      }}
-      data-index={index}
-    >
-      {/* DISPLAY ONLY: a div, not a button, not a tab stop, no popover. The
-          attribute is fixed for the life of the chip. */}
-      <ButtonGroupText
-        /* Dropped while the path is collapsed: the ellipsis inside carries the
-           same sentence as a tooltip, and the two would stack. */
-        title={pathCollapsed ? undefined : pathText}
-        className="bg-background dark:bg-input/30 cursor-default gap-1.5"
+    <FilterChipAnchorContext.Provider value={chipRef}>
+      <ButtonGroup
+        ref={chipRef}
+        data-slot="filter-chip"
+        role="group"
+        aria-label={actions.labels.filterLabel(
+          `${pathText} ${operatorLabel}${hasValue ? ` ${valueName}` : ""}`.trim() +
+            (incomplete ? `, ${actions.labels.incomplete}` : "")
+        )}
+        data-focused={focused || undefined}
+        data-incomplete={incomplete || undefined}
+        data-rule-id={rule.id}
+        tabIndex={isTabStop ? 0 : -1}
+        className={cn(
+          /* Sera is an underline style, so the boxed segments are normalised to
+             its bottom-border-only look or the chip reads as a mix of both. */
+          ""
+        )}
+        onFocusCapture={() => {
+          if (!focused)
+            focusStore.set({ id: rule.id, segment: null, autoOpen: false })
+        }}
+        data-index={index}
       >
-        {field.icon}
-        {/* Zero gap INSIDE the path, so the separator's own margin is the only
-            air around a chevron; `gap-1.5` used to stack 6px a side on it. */}
-        <span className="flex items-center">{pathLabel}</span>
-      </ButtonGroupText>
+        {/* DISPLAY ONLY: a div, not a button, not a tab stop, no popover. The
+            attribute is fixed for the life of the chip. */}
+        <ButtonGroupText
+          /* Dropped while the path is collapsed: the ellipsis inside carries the
+             same sentence as a tooltip, and the two would stack. */
+          title={pathCollapsed ? undefined : pathText}
+          className="bg-background dark:bg-input/30 cursor-default gap-1.5"
+        >
+          {field.icon}
+          {/* Zero gap INSIDE the path, so the separator's own margin is the only
+              air around a chevron; `gap-1.5` used to stack 6px a side on it. */}
+          <span className="flex items-center">{pathLabel}</span>
+        </ButtonGroupText>
 
-      <FilterOperatorPopover
-        rule={rule}
-        field={field}
-        trigger={
-          <ButtonGroupText
-            asChild
-            className={cn(
-              "hover:bg-accent bg-background dark:bg-input/30 cursor-default",
-              /* The operator is connective tissue between the field and the
-                 value, so it reads quieter than either - unless it is still
-                 the prompt "Select condition", the one thing to act on. */
-              incomplete ? "text-foreground" : "text-muted-foreground"
-            )}
-            onPointerDown={() => focusSegment("operator")}
-          >
-            {/* ONE element that is both the group text and the trigger: an
-                extra wrapper here is the direct child the group would fuse. */}
-            <button type="button">{operatorLabel}</button>
-          </ButtonGroupText>
-        }
-      />
-
-      {/* No condition, no value: `getFilterArity(undefined)` defaults to "one",
-          so testing the operator alone renders a stray value segment. */}
-      {hasValue ? (
-        <FilterValuePopover
+        <FilterOperatorPopover
           rule={rule}
           field={field}
-          operator={operator}
           trigger={
             <ButtonGroupText
               asChild
-              /* Named explicitly rather than by its contents: avatars or a
-                 "+2" badge, and "plus two" says nothing about two people. It
-                 grows to the whole list when the editor cannot be opened,
-                 since locked it must carry what a press no longer reveals. */
-              aria-label={locked ? valueFullText : valueText}
-              /* The pointer's route to the same thing, and only when there is
-                 more to say than the segment already says. */
-              title={valueFullText === valueText ? undefined : valueFullText}
               className={cn(
-                "hover:bg-accent bg-background dark:bg-input/30 cursor-default",
-                valueEmpty && "text-muted-foreground"
+                "bg-background dark:bg-input/30",
+                CHIP_SEGMENT_INTERACTIVE,
+                /* The operator is connective tissue between the field and the
+                   value, so it reads quieter than either - unless it is still
+                   the prompt "Select condition", the one thing to act on. */
+                incomplete ? "text-foreground" : "text-muted-foreground"
               )}
-              onPointerDown={() => focusSegment("value")}
+              onPointerDown={() => focusSegment("operator")}
             >
-              {/* One element, for the reason on the operator segment. */}
-              <button type="button">{valueLabel}</button>
+              {/* ONE element that is both the group text and the trigger: an
+                  extra wrapper here is the direct child the group would fuse. */}
+              <button type="button">{operatorLabel}</button>
             </ButtonGroupText>
           }
         />
-      ) : null}
 
-      <DropdownMenu
-        open={menuOpen}
-        onOpenChange={(next) => {
-          if (next && locked) return
-          setMenuOpen(next)
-        }}
-      >
-        <DropdownMenuTrigger
-          asChild
-          disabled={actions.disabled}
-          {...filterReadOnlyProps(actions)}
+        {/* No condition, no value: `getFilterArity(undefined)` defaults to "one",
+            so testing the operator alone renders a stray value segment. */}
+        {hasValue ? (
+          <FilterValuePopover
+            rule={rule}
+            field={field}
+            operator={operator}
+            trigger={
+              <ButtonGroupText
+                asChild
+                /* Named explicitly rather than by its contents: avatars or a
+                   "+2" badge, and "plus two" says nothing about two people. It
+                   grows to the whole list when the editor cannot be opened,
+                   since locked it must carry what a press no longer reveals. */
+                aria-label={locked ? valueFullText : valueText}
+                /* The pointer's route to the same thing, and only when there is
+                   more to say than the segment already says. */
+                title={valueFullText === valueText ? undefined : valueFullText}
+                className={cn(
+                  "bg-background dark:bg-input/30",
+                  CHIP_SEGMENT_INTERACTIVE,
+                  valueEmpty && "text-muted-foreground"
+                )}
+                onPointerDown={() => focusSegment("value")}
+              >
+                {/* One element, for the reason on the operator segment. */}
+                <button type="button">{valueLabel}</button>
+              </ButtonGroupText>
+            }
+          />
+        ) : null}
+
+        <DropdownMenu
+          open={menuOpen}
+          onOpenChange={(next) => {
+            if (next && locked) return
+            if (next) {
+              const chip = chipRef.current?.getBoundingClientRect()
+              const kebab = menuTriggerRef.current?.getBoundingClientRect()
+              setMenuAlignOffset(chip && kebab ? chip.left - kebab.left : 0)
+            }
+            setMenuOpen(next)
+          }}
         >
-          <Button
-            variant="outline"
-            size={sizes.icon}
-            /* The same surface the three text segments force. Styles whose
-               outline button is transparent in dark (sera, luma, rhea) left
-               the kebab as a notch in an otherwise filled pill. */
-            className="bg-background dark:bg-input/30"
-            aria-label={actions.labels.chipMenu(field.label)}
-            onPointerDown={() => focusSegment("menu")}
+          <DropdownMenuTrigger
+            asChild
+            disabled={actions.disabled}
+            {...filterReadOnlyProps(actions)}
           >
-            <EllipsisVerticalIcon />
-          </Button>
-        </DropdownMenuTrigger>
-        {/* The SAME sizing the builder's menus use, from one constant: a menu
-            that cuts "Convert to group" in one chrome is one defect twice. */}
-        <DropdownMenuContent
-          align="end"
-          className={cn(FILTER_MENU_CLASS, actions.menuClassName)}
-        >
-          <FilterRuleMenuItems ruleId={rule.id} />
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </ButtonGroup>
+            <Button
+              ref={menuTriggerRef}
+              variant="outline"
+              size={sizes.icon}
+              /* The same surface the three text segments force. Styles whose
+                 outline button is transparent in dark (sera, luma, rhea) left
+                 the kebab as a notch in an otherwise filled pill. */
+              className={cn("bg-background dark:bg-input/30", CHIP_SEGMENT_INTERACTIVE)}
+              aria-label={actions.labels.chipMenu(field.label)}
+              onPointerDown={() => focusSegment("menu")}
+            >
+              <EllipsisVerticalIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          {/* The SAME sizing the builder's menus use, from one constant: a menu
+              that cuts "Convert to group" in one chrome is one defect twice. */}
+          {/* At the chip's start like the condition and value menus. A Radix
+              dropdown has no anchor of its own, so the offset from the kebab
+              back to the chip's left edge is measured as it opens. */}
+          <DropdownMenuContent
+            align="start"
+            alignOffset={menuAlignOffset}
+            className={cn(FILTER_MENU_CLASS, actions.menuClassName)}
+          >
+            <FilterRuleMenuItems ruleId={rule.id} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </ButtonGroup>
+    </FilterChipAnchorContext.Provider>
   )
 }
 

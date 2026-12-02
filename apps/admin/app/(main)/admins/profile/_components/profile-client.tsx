@@ -3,7 +3,7 @@
 import * as React from "react"
 import { BadgeCheck, Eye, EyeOff, KeyRound, Lock, UserRound } from "lucide-react"
 import { Button } from "@repo/ui/components/ui/button"
-import { InlineLoader } from "@repo/ui/components/ui/inline-loader"
+import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { Input } from "@repo/ui/components/ui/input"
 import { Label } from "@repo/ui/components/ui/label"
 import { Page } from "@repo/ui/components/ui/page"

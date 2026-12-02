@@ -14,12 +14,12 @@ import {
 } from "@/actions/shell.action"
 import { BoliEmpty } from "@/components/empty/boli-empty"
 import { AdminAccessProvider } from "@/context/admin-access-context"
-import { ADMIN_RAIL_COOKIE, adminModulesFor, moduleForPath, railModules, ROUTES, type AdminPermissions } from "@/lib/navigation"
+import { activeRailId, ADMIN_RAIL_COOKIE, adminModulesFor, moduleForPath, railModules, ROUTES, type AdminPermissions } from "@/lib/navigation"
 
 /**
  * The console shell: the shared AppShell in its PRODUCT RAIL mode, exactly as apps/main (plan/admin/jawaf/admin-v1.md
- * "Shell and look"): the 56px icon rail holds the admin MODULES (People, Money, Jawaf, Communications, System; the
- * Boli mark -> Home), it widens over the page on hover; beside it the open module's sidebar. Collapsing (the sidebar's
+ * "Shell and look"): the 56px icon rail holds Home and the admin MODULES (People, Money, Jawaf, Communications, System; the
+ * Boli mark -> Home too), it widens over the page on hover; beside it the open module's sidebar. Collapsing (the sidebar's
  * button or Cmd/Ctrl+\, cookie ADMIN_RAIL_COOKIE read by the server layout) turns the sidebar into the 64px icon rail.
  * No workspaces (no switcher) and no credits card - the foot is the bell and the account row (name + chevron, the menu
  * opening above it). Home, Profile and the 403 page have no sidebar.
@@ -46,7 +46,6 @@ export function AdminShell({ admin, initialPinned, initialRailWidth, children }:
     const modules = React.useMemo(() => adminModulesFor(admin), [admin])
     const rail = React.useMemo(() => railModules(modules), [modules])
     const current = moduleForPath(pathname, modules)
-    const currentId = current?.id ?? null
     // Rebuilt only when the module changes (`current` is the same object from the memoised list while the path stays
     // inside one module), so the sidebar keeps its state across pages.
     const sidebar = React.useMemo<ShellSidebar | null>(() => (current ? { title: current.label, href: current.href } : null), [current])
@@ -98,7 +97,8 @@ export function AdminShell({ admin, initialPinned, initialRailWidth, children }:
                 nav={current?.sidebar ?? []}
                 productRail={{
                     products: rail,
-                    activeProductId: currentId,
+                    // Home lights up on /home (no module claims it, so it has no sidebar).
+                    activeProductId: activeRailId(pathname, modules),
                     sidebar,
                     productsLabel: "Modules",
                     phoneMenuLabel: "Modules",

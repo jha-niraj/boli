@@ -145,7 +145,7 @@ export function FilesTab({ botId, limits, initialFiles, storageReady, canEdit, o
 
             {list.length ? (
                 <div className={cn(JAWAF_CARD, "overflow-hidden")}>
-                    <ScrollArea orientation="vertical" viewportClassName="max-h-[44rem]">
+                    <ScrollArea orientation="vertical" viewportClassName="max-h-[48rem]">
                         <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
                             {list.map((f) => (
                                 <li key={f.id} className="flex min-w-0 items-center gap-3 px-4 py-3">

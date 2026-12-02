@@ -192,7 +192,7 @@ export function MembersView({ initialData }: { initialData: MembersData }) {
                 <section className="flex min-w-0 flex-col gap-2">
                     <h2 className="text-base font-semibold text-neutral-900 dark:text-white">People ({data.members.length})</h2>
                     <div className={CARD}>
-                        <ScrollArea orientation="vertical" className="min-w-0" viewportClassName="max-h-[44rem]">
+                        <ScrollArea orientation="vertical" className="min-w-0" viewportClassName="max-h-[48rem]">
                             <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
                                 {data.members.map((m) => (
                                     <div

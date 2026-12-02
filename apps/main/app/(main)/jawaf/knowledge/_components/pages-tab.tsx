@@ -152,7 +152,7 @@ export function PagesTab({ botId, website, limits, initialPages, initialSources,
                 </div>
             ) : (
                 <div className={cn(JAWAF_CARD, "overflow-hidden")}>
-                    <ScrollArea orientation="both" viewportClassName="max-h-[44rem]">
+                    <ScrollArea orientation="both" viewportClassName="max-h-[48rem]">
                         <Table scroller="parent" className="min-w-[46rem]">
                             <TableHeader sticky>
                                 <TableRow>

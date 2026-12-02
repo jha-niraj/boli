@@ -58,7 +58,7 @@ export function ActivityClient({ initial }: { initial: AdminActivityReport }) {
             <section className="flex min-w-0 flex-col gap-2">
                 <h2 className="text-base font-semibold text-neutral-900 dark:text-white">By admin</h2>
                 <div className={TABLE_CARD}>
-                    <ScrollArea orientation="both" viewportClassName="max-h-[44rem]">
+                    <ScrollArea orientation="both" viewportClassName="max-h-[48rem]">
                         <div className={`min-w-[720px] ${TABLE_EDGES}`}>
                             <Table scroller="parent">
                                 <TableHeader sticky>

@@ -3,7 +3,7 @@
 import { forwardRef, useRef, useState } from "react"
 import { ArrowUp, Mic, Square, X } from "lucide-react"
 import { Button } from "@repo/ui/components/ui/button"
-import { InlineLoader } from "@repo/ui/components/ui/inline-loader"
+import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { Textarea } from "@repo/ui/components/ui/textarea"
 import { cn } from "@repo/ui/lib/utils"
 import { JAWAF_PUBLIC_QUESTION_CHARS } from "@/schemas/jawaf-public"

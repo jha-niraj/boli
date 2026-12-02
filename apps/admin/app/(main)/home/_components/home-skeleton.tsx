@@ -9,7 +9,7 @@ export const HOME_TITLE = "Home"
 export const HOME_DESCRIPTION = "How Boli is doing, and what needs you"
 export const HOME_CARD = "flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
 
-/** Home's loading state: the glow, the header, the band, Needs attention + Recent activity, then the two charts. */
+/** Home's loading state: the glow, the header, the band, Needs attention + Recent activity, then the six charts. */
 export function HomeSkeleton() {
     return (
         <SkyGlow>
@@ -26,9 +26,10 @@ export function HomeSkeleton() {
                         </div>
                     ))}
                 </div>
+                {/* Sign-ups, credits spent, Kura chats, Jawaf answers, Jawaf conversations, then speed (its chart plus
+                    the ratings under it, so taller). An admin who reads everything sees all six. */}
                 <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-                    <ChartCardSkeleton height={220} />
-                    <ChartCardSkeleton height={220} />
+                    {[220, 220, 220, 220, 220, 300].map((h, i) => <ChartCardSkeleton key={i} height={h} />)}
                 </div>
             </PageSkeleton>
         </SkyGlow>

@@ -13,7 +13,7 @@ import { cn } from "@repo/ui/lib/utils"
 export const TABLE_CARD = "min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
 export const TABLE_EDGES = "[&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
 
-export function TableCard({ minWidth, maxHeight = "max-h-[44rem]", className, children }: {
+export function TableCard({ minWidth, maxHeight = "max-h-[48rem]", className, children }: {
     minWidth: string
     /** The viewport's ceiling (about 10 rows by default). */
     maxHeight?: string

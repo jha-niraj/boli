@@ -6,7 +6,7 @@ import { Archive, ArrowRight, FilePen, Megaphone, Plus, Search, Send, Trash2 } f
 import { Badge } from "@repo/ui/components/ui/badge"
 import { Button } from "@repo/ui/components/ui/button"
 import { ConfirmPopover } from "@repo/ui/components/ui/confirm-popover"
-import { InlineLoader } from "@repo/ui/components/ui/inline-loader"
+import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { Input } from "@repo/ui/components/ui/input"
 import { Label } from "@repo/ui/components/ui/label"
 import { Page } from "@repo/ui/components/ui/page"
@@ -153,7 +153,7 @@ export function AnnouncementsClient({ initial, initialTab, initialOpen }: { init
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by title" aria-label="Search announcements" className="pl-9" />
             </div>
             <div className={TABLE_CARD}>
-                <ScrollArea orientation="both" viewportClassName="max-h-[44rem]">
+                <ScrollArea orientation="both" viewportClassName="max-h-[48rem]">
                     <div className={`min-w-[760px] ${TABLE_EDGES}`}>
                         <Table scroller="parent">
                             <TableHeader sticky>

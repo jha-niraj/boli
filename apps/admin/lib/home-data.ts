@@ -1,8 +1,8 @@
 import { getInboxAttention } from "@/lib/inbox"
 import "server-only"
 
-import { and, count, db, desc, eq, gte, inArray, lt, lte, or, sql, sum } from "@repo/db"
-import { creditLedger, inferenceRequest, jawafBot, jawafJob, jawafMessage, jawafProspect, payment, user } from "@repo/db/schema"
+import { and, count, db, desc, eq, gte, inArray, isNotNull, lt, lte, or, sql, sum } from "@repo/db"
+import { aiMessages, creditLedger, inferenceRequest, jawafBot, jawafConversation, jawafJob, jawafMessage, jawafProspect, payment, user } from "@repo/db/schema"
 import { adminCan, type AdminPermissions } from "./permissions"
 
 /**
@@ -29,6 +29,46 @@ export interface HomeDay {
     kuraMicro: number
     apiMicro: number
     jawafMicro: number
+}
+
+/**
+ * Kura and Jawaf activity per Nepal day, oldest first, zero days included. A count with none that day is a real 0; a
+ * median with no request that day is null (a gap - no data is not a zero speed).
+ */
+export interface ActivityDay {
+    /** YYYY-MM-DD, Nepal time */
+    day: string
+    /** Messages people sent to Kura (user-role ai_message rows). */
+    kuraMessages: number
+    /** Distinct people who sent Kura a message. */
+    kuraPeople: number
+    /** Jawaf replies that answered from the bot's knowledge. */
+    jawafAnswered: number
+    /** Jawaf replies that found nothing (the contact card was shown). */
+    jawafNotFound: number
+    /** Jawaf conversations started. */
+    jawafConversations: number
+    /** Of those, the ones where the visitor left a contact. */
+    jawafContacts: number
+    /** Median latency of successful Kura and API requests, ms. */
+    inferenceP50Ms: number | null
+    /** Median latency of Jawaf replies, ms. */
+    jawafP50Ms: number | null
+}
+
+/** Thumbs on replies in the chart window. Both 0 = nobody rated anything (shown as "no ratings yet", never 0%). */
+export interface RatingCounts {
+    up: number
+    down: number
+}
+
+export interface HomeActivity {
+    days: ActivityDay[]
+    /** null = this admin cannot read that product (its series and charts are left out). */
+    kuraRatings: RatingCounts | null
+    jawafRatings: RatingCounts | null
+    hasKura: boolean
+    hasJawaf: boolean
 }
 
 export interface WaitingPayment {
@@ -70,6 +110,8 @@ export interface HomeData {
     pilotRequests: number | null
     /** Sign-ups and credits spent per Nepal day, oldest first, zero days included (a day with none is a real 0). */
     days: HomeDay[] | null
+    /** Kura (people permission) and Jawaf (jawaf permission) activity, last HOME_CHART_DAYS Nepal days. null = neither. */
+    activity: HomeActivity | null
     generatedAt: string
 }
 
@@ -89,7 +131,7 @@ function nepalDayKeys(n: number, now: Date): string[] {
     return Array.from({ length: n }, (_, i) => new Date(today - (n - 1 - i) * DAY).toISOString().slice(0, 10))
 }
 
-const nepalDay = (col: typeof user.createdAt | typeof inferenceRequest.createdAt | typeof jawafMessage.createdAt) => sql<string>`to_char(${col} + interval '5 hours 45 minutes', 'YYYY-MM-DD')`
+const nepalDay = (col: typeof user.createdAt | typeof inferenceRequest.createdAt | typeof jawafMessage.createdAt | typeof aiMessages.createdAt | typeof jawafConversation.startedAt) => sql<string>`to_char(${col} + interval '5 hours 45 minutes', 'YYYY-MM-DD')`
 
 export async function loadHomeData(admin: { role: string; permissions: AdminPermissions }): Promise<HomeData> {
     const now = new Date()
@@ -111,6 +153,19 @@ export async function loadHomeData(admin: { role: string; permissions: AdminPerm
                 select ${jawafMessage.workspaceId} as ws from ${jawafMessage} where ${jawafMessage.createdAt} >= ${since30.toISOString()} and ${jawafMessage.role} = 'assistant'
             ) as active`),
             db.select({ day: nepalDay(user.createdAt), n: count() }).from(user).where(gte(user.createdAt, chartFrom)).groupBy(sql`1`),
+            // Kura per day: messages people sent and how many people sent them.
+            db.select({ day: nepalDay(aiMessages.createdAt), messages: count(), people: sql<number>`count(distinct ${aiMessages.userId})::int` })
+                .from(aiMessages).where(and(gte(aiMessages.createdAt, chartFrom), eq(aiMessages.role, "user"))).groupBy(sql`1`),
+            // Model speed per day: the median of successful Kura and API requests.
+            db.select({ day: nepalDay(inferenceRequest.createdAt), p50: sql<number | null>`percentile_cont(0.5) within group (order by ${inferenceRequest.latencyMs})` })
+                .from(inferenceRequest)
+                .where(and(gte(inferenceRequest.createdAt, chartFrom), eq(inferenceRequest.status, "ok"), isNotNull(inferenceRequest.latencyMs)))
+                .groupBy(sql`1`),
+            // Kura thumbs in the window (assistant rows: 1 helpful, -1 not helpful).
+            db.select({
+                up: sql<number>`count(*) filter (where ${aiMessages.rating} = 1)::int`,
+                down: sql<number>`count(*) filter (where ${aiMessages.rating} = -1)::int`,
+            }).from(aiMessages).where(and(gte(aiMessages.createdAt, chartFrom), eq(aiMessages.role, "assistant"), isNotNull(aiMessages.rating))),
         ])
         : null
 
@@ -149,6 +204,25 @@ export async function loadHomeData(admin: { role: string; permissions: AdminPerm
             db.select({ stage: jawafProspect.stage, n: count() }).from(jawafProspect).groupBy(jawafProspect.stage),
             db.select({ n: count() }).from(jawafProspect)
                 .where(and(lte(jawafProspect.nextStepAt, now), inArray(jawafProspect.stage, ["sent", "met", "pilot"]))),
+            // Replies per day: answered vs not found (null `answered` = credits / offline / error, left out), the
+            // median reply time, in one scan.
+            db.select({
+                day: nepalDay(jawafMessage.createdAt),
+                answered: sql<number>`count(*) filter (where ${jawafMessage.answered} = true)::int`,
+                notFound: sql<number>`count(*) filter (where ${jawafMessage.answered} = false)::int`,
+                p50: sql<number | null>`percentile_cont(0.5) within group (order by ${jawafMessage.latencyMs})`,
+            }).from(jawafMessage).where(and(gte(jawafMessage.createdAt, chartFrom), eq(jawafMessage.role, "assistant"))).groupBy(sql`1`),
+            // Conversations started per day and how many left a contact.
+            db.select({
+                day: nepalDay(jawafConversation.startedAt),
+                started: count(),
+                contacts: sql<number>`count(*) filter (where ${jawafConversation.contactCaptured})::int`,
+            }).from(jawafConversation).where(gte(jawafConversation.startedAt, chartFrom)).groupBy(sql`1`),
+            // Jawaf thumbs in the window.
+            db.select({
+                up: sql<number>`count(*) filter (where ${jawafMessage.rating} = 1)::int`,
+                down: sql<number>`count(*) filter (where ${jawafMessage.rating} = -1)::int`,
+            }).from(jawafMessage).where(and(gte(jawafMessage.createdAt, chartFrom), eq(jawafMessage.role, "assistant"), isNotNull(jawafMessage.rating))),
         ])
         : null
 
@@ -169,6 +243,33 @@ export async function loadHomeData(admin: { role: string; permissions: AdminPerm
         }
         for (const r of money?.[4] ?? []) { const d = map.get(r.day); if (d) d.jawafMicro = Number(r.micro ?? 0) }
         days = [...map.values()]
+    }
+
+    let activity: HomeActivity | null = null
+    if (people || jawaf) {
+        const map = new Map<string, ActivityDay>(nepalDayKeys(HOME_CHART_DAYS, now).map((day) => [day, {
+            day, kuraMessages: 0, kuraPeople: 0, jawafAnswered: 0, jawafNotFound: 0, jawafConversations: 0, jawafContacts: 0,
+            inferenceP50Ms: null, jawafP50Ms: null,
+        }]))
+        const ms = (v: number | string | null) => (v === null ? null : Math.round(Number(v)))
+        for (const r of people?.[3] ?? []) { const d = map.get(r.day); if (d) { d.kuraMessages = Number(r.messages); d.kuraPeople = Number(r.people) } }
+        for (const r of people?.[4] ?? []) { const d = map.get(r.day); if (d) d.inferenceP50Ms = ms(r.p50) }
+        for (const r of jawaf?.[6] ?? []) {
+            const d = map.get(r.day)
+            if (!d) continue
+            d.jawafAnswered = Number(r.answered)
+            d.jawafNotFound = Number(r.notFound)
+            d.jawafP50Ms = ms(r.p50)
+        }
+        for (const r of jawaf?.[7] ?? []) { const d = map.get(r.day); if (d) { d.jawafConversations = Number(r.started); d.jawafContacts = Number(r.contacts) } }
+        const ratings = (row: { up: number; down: number } | undefined): RatingCounts => ({ up: Number(row?.up ?? 0), down: Number(row?.down ?? 0) })
+        activity = {
+            days: [...map.values()],
+            kuraRatings: people ? ratings(people[5][0]) : null,
+            jawafRatings: jawaf ? ratings(jawaf[8][0]) : null,
+            hasKura: !!people,
+            hasJawaf: !!jawaf,
+        }
     }
 
     return {
@@ -198,6 +299,7 @@ export async function loadHomeData(admin: { role: string; permissions: AdminPerm
             : null,
         pilotRequests,
         days,
+        activity,
         generatedAt: now.toISOString(),
     }
 }

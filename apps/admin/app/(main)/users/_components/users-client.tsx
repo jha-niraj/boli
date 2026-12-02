@@ -3,7 +3,7 @@
 import * as React from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useTable, type ColumnDef } from "@tanstack/react-table"
-import { Columns3, ListFilter, MailCheck, Search, UserCheck, UserPlus, Users } from "lucide-react"
+import { Columns3, ListFilter, MailCheck, Search, Shield, UserCheck, UserPlus, Users } from "lucide-react"
 import {
     DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures,
 } from "@repo/ui/components/reui/data-grid/data-grid"
@@ -22,27 +22,43 @@ import { Page } from "@repo/ui/components/ui/page"
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/ui/popover"
 import { StatBand } from "@repo/ui/components/ui/stat-band"
 import { useDebounce } from "@repo/ui/hooks/use-debounce"
+import { useUrlTab } from "@repo/ui/hooks/use-url-tab"
 import { cn } from "@repo/ui/lib/utils"
 import { getUsers, getUserStats } from "@/actions/user.action"
-import type { UserListPage, UserRow, UserStats } from "@/types/admin"
-import { formatDate, PersonAvatar, Pill } from "../../admins/_components/admin-bits"
+import type { AdminUser, UserListPage, UserRow, UserStats } from "@/types/admin"
+import { ADMIN_KEYS, formatDate, PersonAvatar, Pill } from "../../admins/_components/admin-bits"
+import { AdminTeamTable, fetchTeam, teamStatItems } from "../../admins/_components/admin-team-table"
 import { UserSheet } from "./user-sheet"
-import { UsersSkeleton } from "./users-skeleton"
+import { PEOPLE_DESCRIPTION, PEOPLE_TITLE, UsersSkeleton } from "./users-skeleton"
 import { EMPTY_USER_QUERY, resolveUserFilters, USER_FILTER_FIELDS, USER_KEYS, USERS_PAGE_SIZE } from "./users-query"
 import { TABLE_CARD, TABLE_EDGES } from "@/components/table-card"
 
-/** Row height and header height the bounded grid is sized from (a list ceiling of about 12 rows). */
-const ROW_H = 52
-const HEAD_H = 41
-const MAX_H = 640
+/** Row height and header height the bounded grid is sized from (a list ceiling of 48rem, about 14 rows). */
+const ROW_H = 56 // measured: rows draw 56px (avatar + two lines), header 43px
+const HEAD_H = 43
+const MAX_H = HEAD_H + 14 * ROW_H // 14 rows visible, then the table scrolls
+
+const TABS = ["users", "admins"] as const
+type Tab = (typeof TABS)[number]
 
 /**
+ * People, two header tabs synced to `?tab=`: Users and Platform admins (`?tab=admins`, the shared AdminTeamTable; only
+ * for an admin who can read admin management - the Admins page keeps the team plus invitations).
+ *
  * Users - a server-paginated list on the ReUI DataGrid (sortable headers, column picker, the actions column pinned
  * to the end) inside a bounded scroll area, with ReUI Filters chips in the toolbar. Search stays outside the filters;
  * on a phone the chips move into one "Filters" button. Search and chips go to the server action; sorting sorts the
  * page that is loaded. A row opens the keep-open user sheet.
  */
-export function UsersClient({ initialList, initialStats }: { initialList?: UserListPage; initialStats?: UserStats }) {
+export function UsersClient({ initialList, initialStats, initialTeam, canTeam, initialTab }: {
+    initialList?: UserListPage
+    initialStats?: UserStats
+    initialTeam?: AdminUser[]
+    canTeam: boolean
+    initialTab?: string | string[]
+}) {
+    const [urlTab, setTab] = useUrlTab(TABS, initialTab, "users")
+    const tab: Tab = canTeam ? urlTab : "users"
     const [page, setPage] = React.useState(1)
     const [search, setSearch] = React.useState("")
     const debounced = useDebounce(search.trim(), 300)
@@ -75,6 +91,7 @@ export function UsersClient({ initialList, initialStats }: { initialList?: UserL
         },
         initialData: initialStats,
     })
+    const team = useQuery({ queryKey: ADMIN_KEYS.team, queryFn: fetchTeam, initialData: initialTeam, enabled: canTeam })
 
     const rows = React.useMemo(() => list.data?.items ?? [], [list.data])
 
@@ -164,7 +181,9 @@ export function UsersClient({ initialList, initialStats }: { initialList?: UserL
         initialState: { columnPinning: { start: [], end: ["actions"] } },
     })
 
-    if (!list.data && list.isPending) return <UsersSkeleton />
+    const skeletonTabs = canTeam ? 2 : 0
+    if (tab === "users" && !list.data && list.isPending) return <UsersSkeleton tabs={skeletonTabs} />
+    if (tab === "admins" && team.isPending) return <UsersSkeleton tab="admins" tabs={skeletonTabs} />
 
     const total = list.data?.total ?? 0
     const pages = list.data?.pages ?? 1
@@ -179,104 +198,123 @@ export function UsersClient({ initialList, initialStats }: { initialList?: UserL
 
     return (
         <Page
-            title="Users"
-            description="Everyone with an account. Press a row to see the details."
+            title={PEOPLE_TITLE}
+            description={PEOPLE_DESCRIPTION}
             icon={<Users />}
+            tabs={canTeam ? [
+                { value: "users", label: "Users", icon: <Users /> },
+                { value: "admins", label: "Platform admins", icon: <Shield /> },
+            ] : undefined}
+            tab={tab}
+            onTabChange={(v) => setTab(v as Tab)}
         >
-            <StatBand
-                items={[
-                    { icon: Users, label: "Users", value: s ? s.total.toLocaleString("en-US") : "-", hint: "all time" },
-                    { icon: UserCheck, label: "Active", value: s ? s.active.toLocaleString("en-US") : "-", hint: s ? `of ${s.total.toLocaleString("en-US")}` : undefined },
-                    { icon: MailCheck, label: "Email verified", value: s ? s.verified.toLocaleString("en-US") : "-", progress: s && s.total > 0 ? Math.round((s.verified / s.total) * 100) : undefined },
-                    { icon: UserPlus, label: "New", value: s ? s.newLast30.toLocaleString("en-US") : "-", hint: "last 30 days" },
-                ]}
-            />
+            {tab === "admins" ? (
+                <>
+                    <StatBand items={teamStatItems(team.data ?? [])} />
+                    {team.isError && !team.data ? (
+                        <p className="text-sm text-neutral-600 dark:text-neutral-400">Could not load the admins. Reload the page to try again.</p>
+                    ) : (
+                        <AdminTeamTable admins={team.data ?? []} />
+                    )}
+                </>
+            ) : (
+                <>
+                    <StatBand
+                        items={[
+                            { icon: Users, label: "Users", value: s ? s.total.toLocaleString("en-US") : "-", hint: "all time" },
+                            { icon: UserCheck, label: "Active", value: s ? s.active.toLocaleString("en-US") : "-", hint: s ? `of ${s.total.toLocaleString("en-US")}` : undefined },
+                            { icon: MailCheck, label: "Email verified", value: s ? s.verified.toLocaleString("en-US") : "-", progress: s && s.total > 0 ? Math.round((s.verified / s.total) * 100) : undefined },
+                            { icon: UserPlus, label: "New", value: s ? s.newLast30.toLocaleString("en-US") : "-", hint: "last 30 days" },
+                        ]}
+                    />
 
-            <DataGrid
-                table={table}
-                recordCount={total}
-                onRowClick={(r: UserRow) => { setSelected(r); setSheetOpen(true) }}
-                emptyMessage={filtering ? "No users match these filters." : "No users yet."}
-                tableLayout={{
-                    headerSticky: true,
-                    headerBackground: true,
-                    columnsPinnable: true,
-                    columnsVisibility: true,
-                    width: "fixed",
-                }}
-            >
-                <div className="flex min-w-0 flex-col gap-3">
-                    {/* Toolbar: search, then filters, then the column picker. One row on a phone: search + one menu. */}
-                    <div className="flex min-w-0 items-center gap-2">
-                        <div className="relative min-w-0 flex-1 sm:max-w-xs">
-                            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-                            <Input
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search name or email"
-                                aria-label="Search users"
-                                className="h-9 rounded-xl pl-9"
+                    <DataGrid
+                        table={table}
+                        recordCount={total}
+                        onRowClick={(r: UserRow) => { setSelected(r); setSheetOpen(true) }}
+                        emptyMessage={filtering ? "No users match these filters." : "No users yet."}
+                        tableLayout={{
+                            headerSticky: true,
+                            headerBackground: true,
+                            columnsPinnable: true,
+                            columnsVisibility: true,
+                            width: "fixed",
+                        }}
+                    >
+                        <div className="flex min-w-0 flex-col gap-3">
+                            {/* Toolbar: search, then filters, then the column picker. One row on a phone: search + one menu. */}
+                            <div className="flex min-w-0 items-center gap-2">
+                                <div className="relative min-w-0 flex-1 sm:max-w-xs">
+                                    <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+                                    <Input
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search name or email"
+                                        aria-label="Search users"
+                                        className="h-9 rounded-xl pl-9"
+                                    />
+                                </div>
+                                <div className="hidden min-w-0 flex-1 sm:block">{filtersBar}</div>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" size="sm" className="cursor-pointer gap-1.5 rounded-xl sm:hidden" aria-label="Filters">
+                                            <ListFilter className="h-4 w-4" />
+                                            {chipCount > 0 ? <span className="tabular-nums">{chipCount}</span> : null}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent align="end" className="w-[min(92vw,22rem)]">
+                                        <p className="mb-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">Filters</p>
+                                        {filtersBar}
+                                    </PopoverContent>
+                                </Popover>
+                                <DataGridColumnVisibility
+                                    table={table}
+                                    trigger={(
+                                        <Button variant="outline" size="sm" className="shrink-0 cursor-pointer gap-1.5 rounded-xl" aria-label="Columns">
+                                            <Columns3 className="h-4 w-4" />
+                                            <span className="hidden md:inline">Columns</span>
+                                        </Button>
+                                    )}
+                                />
+                            </div>
+
+                            {rows.length === 0 && !list.isFetching ? (
+                                <BoliEmpty
+                                    kind={filtering ? "search" : "usage"}
+                                    framed
+                                    title={filtering ? "No users match" : "No users yet"}
+                                    description={filtering ? "Change the search or remove a filter." : "People who sign up show here."}
+                                />
+                            ) : (
+                                // The whole grid keeps an open user sheet open: a press on another row swaps it.
+                                <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", list.isPlaceholderData && "opacity-60")}>
+                                    <DataGridContainer className={`${TABLE_CARD} ${TABLE_EDGES}`}>
+                                        <DataGridScrollArea style={{ height }}>
+                                            <DataGridTable />
+                                        </DataGridScrollArea>
+                                    </DataGridContainer>
+                                </div>
+                            )}
+
+                            <ListPagination
+                                page={page}
+                                totalPages={pages}
+                                totalItems={total}
+                                itemNoun="users"
+                                onPageChange={setPage}
+                                disabled={list.isFetching}
                             />
                         </div>
-                        <div className="hidden min-w-0 flex-1 sm:block">{filtersBar}</div>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" size="sm" className="cursor-pointer gap-1.5 rounded-xl sm:hidden" aria-label="Filters">
-                                    <ListFilter className="h-4 w-4" />
-                                    {chipCount > 0 ? <span className="tabular-nums">{chipCount}</span> : null}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent align="end" className="w-[min(92vw,22rem)]">
-                                <p className="mb-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">Filters</p>
-                                {filtersBar}
-                            </PopoverContent>
-                        </Popover>
-                        <DataGridColumnVisibility
-                            table={table}
-                            trigger={(
-                                <Button variant="outline" size="sm" className="shrink-0 cursor-pointer gap-1.5 rounded-xl" aria-label="Columns">
-                                    <Columns3 className="h-4 w-4" />
-                                    <span className="hidden md:inline">Columns</span>
-                                </Button>
-                            )}
-                        />
-                    </div>
+                    </DataGrid>
 
-                    {rows.length === 0 && !list.isFetching ? (
-                        <BoliEmpty
-                            kind={filtering ? "search" : "usage"}
-                            framed
-                            title={filtering ? "No users match" : "No users yet"}
-                            description={filtering ? "Change the search or remove a filter." : "People who sign up show here."}
-                        />
-                    ) : (
-                        // The whole grid keeps an open user sheet open: a press on another row swaps it.
-                        <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", list.isPlaceholderData && "opacity-60")}>
-                            <DataGridContainer className={`${TABLE_CARD} ${TABLE_EDGES}`}>
-                                <DataGridScrollArea style={{ height }}>
-                                    <DataGridTable />
-                                </DataGridScrollArea>
-                            </DataGridContainer>
-                        </div>
-                    )}
-
-                    <ListPagination
-                        page={page}
-                        totalPages={pages}
-                        totalItems={total}
-                        itemNoun="users"
-                        onPageChange={setPage}
-                        disabled={list.isFetching}
+                    <UserSheet
+                        row={selected}
+                        open={sheetOpen && !!selected}
+                        onOpenChange={setSheetOpen}
+                        onExitComplete={() => setSelected(null)}
                     />
-                </div>
-            </DataGrid>
-
-            <UserSheet
-                row={selected}
-                open={sheetOpen && !!selected}
-                onOpenChange={setSheetOpen}
-                onExitComplete={() => setSelected(null)}
-            />
+                </>
+            )}
         </Page>
     )
 }

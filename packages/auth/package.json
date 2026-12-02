@@ -24,6 +24,7 @@
 	},
 	"dependencies": {
 		"@repo/billing": "workspace:*",
+		"@repo/brand": "workspace:*",
 		"@repo/core": "workspace:*",
 		"@repo/crypto": "workspace:*",
 		"@repo/db": "workspace:*",

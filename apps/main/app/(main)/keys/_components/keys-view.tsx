@@ -115,7 +115,7 @@ export function KeysView({ initialData, openCreate }: { initialData: ApiKeyRow[]
                     />
                 ) : (
                     <section className="min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-                        <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[44rem]">
+                        <ScrollArea orientation="both" className="min-w-0" viewportClassName="max-h-[48rem]">
                             <div className="min-w-[46rem]">
                                 <Table scroller="parent">
                                     <TableHeader sticky>

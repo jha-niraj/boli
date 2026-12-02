@@ -101,7 +101,7 @@ export function PaymentsClient({ initialStatus, initialPayments }: { initialStat
                 <BoliEmpty kind={unfiltered ? "payments" : "search"} framed title="No payments" description={unfiltered ? "Payments people make show here." : "Change the search or a filter."} />
             ) : (
                 <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", payments.isPlaceholderData && "opacity-60")}>
-                    <TableCard minWidth="min-w-[820px]" maxHeight="max-h-[40rem]">
+                    <TableCard minWidth="min-w-[820px]">
                         <Table scroller="parent">
                             <TableHeader sticky>
                                 <TableRow>

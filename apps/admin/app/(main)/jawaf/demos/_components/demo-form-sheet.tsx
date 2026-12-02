@@ -7,7 +7,7 @@ import { JAWAF_BUSINESS_TYPES, JAWAF_SECTORS, jawafBusinessTypeOptions, jawafSec
 import { canonicalNepalCity, nepalCityOptions } from "@repo/core/geo/nepal"
 import { Button } from "@repo/ui/components/ui/button"
 import { ComboSelect } from "@repo/ui/components/ui/combo-select"
-import { InlineLoader } from "@repo/ui/components/ui/inline-loader"
+import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { InlineNote } from "@repo/ui/components/ui/inline-note"
 import { Input } from "@repo/ui/components/ui/input"
 import { Label } from "@repo/ui/components/ui/label"

@@ -2,7 +2,7 @@ import {
     Activity, BarChart3, Bot, CircleDollarSign, Coins, CreditCard, FileBarChart, HeartPulse, Inbox, KeyRound, Landmark, Lock, Megaphone,
     MessageSquare, Presentation, Radio, Settings, Shield, SlidersHorizontal, Users, UsersRound, Wallet,
 } from "lucide-react"
-import { JawafIcon } from "@repo/brand/product-icons"
+import { HomeIcon, JawafIcon } from "@repo/brand/product-icons"
 import type { ShellNavItem, ShellNavSection, ShellProduct } from "@repo/ui/lib/shell"
 import { activeProductId, isUnder } from "@repo/ui/lib/shell"
 import { adminCan, type AdminPermission, type AdminPermissions } from "./permissions"
@@ -212,9 +212,20 @@ export function adminModulesFor(admin: AdminLike): AdminModule[] {
     return out
 }
 
-/** The rail's entries (the shell's shape). */
+/** The rail's Home entry id. Home is not a module: no sidebar, every admin can open it. */
+export const RAIL_HOME_ID = "home"
+
+/** The rail's entries (the shell's shape): Home first, as in apps/main, then the modules this admin can open. */
 export function railModules(modules: AdminModule[]): ShellProduct[] {
-    return modules.map((m) => ({ id: m.id, label: m.label, icon: m.icon, href: m.href }))
+    return [
+        { id: RAIL_HOME_ID, label: "Home", icon: HomeIcon, href: ROUTES.home },
+        ...modules.map((m) => ({ id: m.id, label: m.label, icon: m.icon, href: m.href })),
+    ]
+}
+
+/** The rail entry lit for a path: its module, else Home on /home (no module claims it), else none (Profile, 403). */
+export function activeRailId(pathname: string, modules: AdminModule[]): string | null {
+    return moduleForPath(pathname, modules)?.id ?? (isUnder(pathname, ROUTES.home) ? RAIL_HOME_ID : null)
 }
 
 /** The module a path belongs to, or null for Home, Profile and the 403 page (the rail alone, no sidebar). */

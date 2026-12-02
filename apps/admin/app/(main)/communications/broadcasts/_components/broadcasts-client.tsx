@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, FilePen, FlaskConical, Mail, Plus, Radio, Save, Search, Send, Trash2 } from "lucide-react"
 import { Button } from "@repo/ui/components/ui/button"
 import { ConfirmPopover } from "@repo/ui/components/ui/confirm-popover"
-import { InlineLoader } from "@repo/ui/components/ui/inline-loader"
+import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { InlineNote } from "@repo/ui/components/ui/inline-note"
 import { Input } from "@repo/ui/components/ui/input"
 import { Label } from "@repo/ui/components/ui/label"
@@ -139,7 +139,7 @@ export function BroadcastsClient({ initial, initialTab, initialOpen }: { initial
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by subject" aria-label="Search broadcasts" className="pl-9" />
             </div>
             <div className={TABLE_CARD}>
-                <ScrollArea orientation="both" viewportClassName="max-h-[44rem]">
+                <ScrollArea orientation="both" viewportClassName="max-h-[48rem]">
                     <div className={`min-w-[760px] ${TABLE_EDGES}`}>
                         <Table scroller="parent">
                             <TableHeader sticky>

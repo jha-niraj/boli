@@ -90,7 +90,7 @@ export function FinancialClient({ initial }: { initial: FinancialReport }) {
                     <p className="truncate text-xs text-neutral-600 dark:text-neutral-400">The latest 50 webhook events from the payment provider</p>
                 </div>
                 <div className={TABLE_CARD}>
-                    <ScrollArea orientation="both" viewportClassName="max-h-[44rem]">
+                    <ScrollArea orientation="both" viewportClassName="max-h-[48rem]">
                         <div className={`min-w-[720px] ${TABLE_EDGES}`}>
                             <Table scroller="parent">
                                 <TableHeader sticky>

@@ -56,7 +56,7 @@ export function AccessClient({ initialTeam }: { initialTeam?: AdminUser[] }) {
             {admins.length === 0 ? (
                 <BoliEmpty kind="keys" framed title="No admins yet" description="Invite admins from the Admins page." />
             ) : (
-                <ScrollArea orientation="both" className={TABLE_CARD} viewportClassName="max-h-[40rem]">
+                <ScrollArea orientation="both" className={TABLE_CARD} viewportClassName="max-h-[48rem]">
                     <div className={`min-w-[56rem] ${TABLE_EDGES}`}>
                         <Table scroller="parent">
                             <TableHeader sticky>

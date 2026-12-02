@@ -42,7 +42,7 @@ export function NotesTab({ botId, initialNotes, canEdit, command }: { botId: str
         <div className="flex min-w-0 flex-col gap-3">
             {list.length ? (
                 <div className={cn(JAWAF_CARD, "overflow-hidden")}>
-                    <ScrollArea orientation="vertical" viewportClassName="max-h-[44rem]">
+                    <ScrollArea orientation="vertical" viewportClassName="max-h-[48rem]">
                         <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
                             {list.map((n) => (
                                 <li

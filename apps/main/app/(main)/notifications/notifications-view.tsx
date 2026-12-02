@@ -146,7 +146,7 @@ export function NotificationsView({ initialParams, initialData, initialError }: 
                 ) : (
                     <>
                         <div className={cn("min-w-0 rounded-2xl border border-neutral-200 bg-white transition-opacity dark:border-neutral-800 dark:bg-neutral-900", query.isPlaceholderData && "opacity-60")}>
-                            <ScrollArea orientation="vertical" viewportClassName="max-h-[44rem]">
+                            <ScrollArea orientation="vertical" viewportClassName="max-h-[48rem]">
                                 <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
                                     {data.items.map((n) => (
                                         <NotificationItem key={n.id} n={n} onOpen={() => void onMarkOne(n)} onMarkRead={() => void onMarkOne(n)} onDelete={() => onDelete(n)} />

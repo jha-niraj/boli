@@ -227,7 +227,7 @@ export function InboxView({ initialTab = "messages", initialStats, initialMessag
                         />
                     ) : (
                         <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", messages.isPlaceholderData && "opacity-60")}>
-                            <ScrollArea orientation="both" viewportClassName="max-h-[40rem]" className={TABLE_CARD}>
+                            <ScrollArea orientation="both" viewportClassName="max-h-[48rem]" className={TABLE_CARD}>
                                 <div className="min-w-[860px]">
                                     <Table scroller="parent">
                                         <TableHeader sticky>
@@ -301,7 +301,7 @@ export function InboxView({ initialTab = "messages", initialStats, initialMessag
                         />
                     ) : (
                         <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", feedback.isPlaceholderData && "opacity-60")}>
-                            <ScrollArea orientation="both" viewportClassName="max-h-[40rem]" className={TABLE_CARD}>
+                            <ScrollArea orientation="both" viewportClassName="max-h-[48rem]" className={TABLE_CARD}>
                                 <div className="min-w-[860px]">
                                     <Table scroller="parent">
                                         <TableHeader sticky>

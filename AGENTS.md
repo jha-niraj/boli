@@ -279,8 +279,8 @@ binding, or the row's tick poll + hourly cron. Exact shared limits are boli-jobs
 - `ScrollArea` from `@repo/ui`, never native `overflow-y-auto`. Never `h-screen` or `h-full` (Radix ScrollArea's
   `display: table` box breaks percentage heights) or a hand-rolled `calc(100vh - ...)`: use `--app-page-h` and flex
   (`flex-1 min-h-0 min-w-0`). `min-w-0` wherever `truncate` is used.
-- **Every list has a ceiling**: content height up to a rem max (`viewportClassName="max-h-[44rem]"`, about 10 rows),
-  then it scrolls inside. Never screen-bound. The max height goes on the VIEWPORT (on the Root it clips without
+- **Every list has a ceiling**: content height up to a rem max (`viewportClassName="max-h-[48rem]"`, about 14 rows),
+  then it scrolls inside (owner, 2026-12-03: 10 to 15 rows visible at once). Never screen-bound. The max height goes on the VIEWPORT (on the Root it clips without
   scrolling). Pagination sits OUTSIDE the ScrollArea; its buttons disable, never hide.
 - Tables: wrap in `<ScrollArea orientation="horizontal">` with a `min-w-[...]` inner element; sticky header row; a
   row-action column pins to the END (`pin="end"`), never the first column. Never `overflow-x-auto`.

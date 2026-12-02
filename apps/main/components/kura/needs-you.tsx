@@ -92,9 +92,18 @@ function Row({ item }: { item: NeedsYouItem }) {
             <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" />
         </>
     )
-    const cls = 'h-auto w-full min-w-0 cursor-pointer justify-start gap-2 rounded-lg px-2 py-2 text-left font-normal'
-    if (item.href) return <Button asChild variant="ghost" className={cls}><AppLink href={item.href}>{inner}</AppLink></Button>
-    return <div className="flex min-w-0 items-center gap-2 px-2 py-2">{inner}</div>
+    // A list row, not a Button: Boli's pill rule rounds every button fully, which made the hover a capsule hugging the text.
+    if (item.href) {
+        return (
+            <AppLink
+                href={item.href}
+                className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 dark:hover:bg-neutral-800/70"
+            >
+                {inner}
+            </AppLink>
+        )
+    }
+    return <div className="flex min-w-0 items-center gap-3 px-3 py-2.5">{inner}</div>
 }
 
 export function NeedsYouSkeleton() {

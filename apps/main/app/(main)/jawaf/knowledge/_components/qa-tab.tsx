@@ -70,7 +70,7 @@ export function QaTab({ botId, initialQa, canEdit, command }: { botId: string; i
                         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search questions and answers" aria-label="Search questions" className="h-9 pl-8 text-sm" />
                     </div>
                     <div className={cn(JAWAF_CARD, "overflow-hidden")}>
-                        <ScrollArea orientation="vertical" viewportClassName="max-h-[44rem]">
+                        <ScrollArea orientation="vertical" viewportClassName="max-h-[48rem]">
                             <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
                                 {shown.map((x) => (
                                     <li

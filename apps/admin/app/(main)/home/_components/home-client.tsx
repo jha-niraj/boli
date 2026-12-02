@@ -20,7 +20,7 @@ import { BoliEmpty } from "@/components/empty/boli-empty"
 import { DashDhaka } from "@/components/empty/dhaka-band"
 import type { HomeData } from "@/lib/home-data"
 import { ROUTES } from "@/lib/navigation"
-import { signupsHint, SignupsChart, SpendChart } from "./home-charts"
+import { JawafAnswersChart, JawafConversationsChart, KuraActivityChart, signupsHint, SignupsChart, SpeedChart, SpendChart } from "./home-charts"
 import { HOME_CARD, HOME_DESCRIPTION, HOME_TITLE } from "./home-skeleton"
 
 export interface HomeOverview {
@@ -34,7 +34,8 @@ const KEY = ["home", "overview"] as const
 
 /**
  * The console Home (plan/admin/jawaf/admin-v1.md "Admin Home"): the sky glow header, one StatBand, Needs attention and
- * Recent admin activity (Dhaka-edged cards), then sign-ups and credits spent per Nepal day. Every part this admin
+ * Recent admin activity (Dhaka-edged cards), then one grid of charts per Nepal day: sign-ups, credits spent, Kura chats,
+ * Jawaf answers, Jawaf conversations, model speed and ratings. Every part this admin
  * cannot read is left out - never drawn as a zero.
  */
 export function HomeClient({ initial, canAudit, firstName }: { initial: HomeOverview; canAudit: boolean; firstName: string }) {
@@ -48,7 +49,7 @@ export function HomeClient({ initial, canAudit, firstName }: { initial: HomeOver
             return { data: h.data, recent: r ? r.data?.logs ?? [] : null }
         },
     })
-    const { people, money, jawaf, days } = data.data
+    const { people, money, jawaf, days, activity } = data.data
 
     const band: StatBandItem[] = []
     if (people) {
@@ -63,6 +64,33 @@ export function HomeClient({ initial, canAudit, firstName }: { initial: HomeOver
             value: jawaf.demosByStage ? stageLine(jawaf.demosByStage) : "Not set up yet",
             hint: `${fmtNumber(jawaf.demoBots)} demo ${jawaf.demoBots === 1 ? "bot" : "bots"}`,
             href: ROUTES.jawafDemos,
+        })
+    }
+
+    // One grid of chart panels, each only when this admin can read its source: sign-ups and spend, then Kura and Jawaf
+    // activity, then model speed with the ratings. All 30 Nepal days.
+    const charts: { key: string; title: string; hint: string; href?: string; chart: ReactNode }[] = []
+    if (days && people) charts.push({ key: "signups", title: "Sign-ups per day", hint: signupsHint(days), href: ROUTES.analytics, chart: <SignupsChart days={days} /> })
+    if (days && money) charts.push({ key: "spend", title: "Credits spent per day", hint: "Last 30 days, by product", chart: <SpendChart days={days} /> })
+    if (activity?.hasKura) {
+        charts.push({ key: "kura", title: "Kura chats per day", hint: "Messages sent and people who chatted, last 30 days", chart: <KuraActivityChart days={activity.days} /> })
+    }
+    if (activity?.hasJawaf) {
+        charts.push({ key: "jawaf-answers", title: "Jawaf answers per day", hint: "Answered vs not found, last 30 days", href: ROUTES.jawafBots, chart: <JawafAnswersChart days={activity.days} /> })
+        charts.push({ key: "jawaf-conversations", title: "Jawaf conversations per day", hint: "Started, and how many left a contact, last 30 days", chart: <JawafConversationsChart days={activity.days} /> })
+    }
+    if (activity) {
+        charts.push({
+            key: "speed", title: "Model speed and ratings", hint: "Median reply time per day and thumbs, last 30 days",
+            chart: (
+                <SpeedChart
+                    days={activity.days}
+                    kuraRatings={activity.kuraRatings}
+                    jawafRatings={activity.jawafRatings}
+                    showKura={activity.hasKura}
+                    showJawaf={activity.hasJawaf}
+                />
+            ),
         })
     }
 
@@ -81,18 +109,20 @@ export function HomeClient({ initial, canAudit, firstName }: { initial: HomeOver
                     {data.recent ? <RecentActivity logs={data.recent} /> : null}
                 </div>
 
-                {days ? (
+                {charts.length > 0 ? (
                     <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-                        {people ? (
-                            <ChartPanel title="Sign-ups per day" hint={signupsHint(days)} href={ROUTES.analytics}>
-                                <SignupsChart days={days} />
+                        {charts.map((c, i) => (
+                            <ChartPanel
+                                key={c.key}
+                                title={c.title}
+                                hint={c.hint}
+                                href={c.href}
+                                // An odd last panel takes the full row instead of leaving a hole beside it.
+                                className={i === charts.length - 1 && charts.length % 2 === 1 ? "lg:col-span-2" : undefined}
+                            >
+                                {c.chart}
                             </ChartPanel>
-                        ) : null}
-                        {money ? (
-                            <ChartPanel title="Credits spent per day" hint="Last 30 days, by product" className={people ? undefined : "lg:col-span-2"}>
-                                <SpendChart days={days} />
-                            </ChartPanel>
-                        ) : null}
+                        ))}
                     </div>
                 ) : null}
             </Page>

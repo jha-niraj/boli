@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Copy, MailPlus, Shield, ShieldCheck, Timer, Trash2, UserPlus, Users } from "lucide-react"
+import { Copy, MailPlus, Shield, Timer, Trash2, UserPlus, Users } from "lucide-react"
 import { Button } from "@repo/ui/components/ui/button"
 import { ConfirmPopover } from "@repo/ui/components/ui/confirm-popover"
 import { BoliEmpty } from "@/components/empty/boli-empty"
@@ -13,24 +13,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@repo/ui/components/ui/toast"
 import { useUrlTab } from "@repo/ui/hooks/use-url-tab"
 import { cn } from "@repo/ui/lib/utils"
-import { getAdminUsers, getPendingInvitations, revokeInvitation } from "@/actions/admin.action"
+import { getPendingInvitations, revokeInvitation } from "@/actions/admin.action"
 import { useAdminAccess } from "@/context/admin-access-context"
 import { formatAdminRole } from "@/lib/permissions"
 import type { AdminInvitationRow, AdminUser } from "@/types/admin"
-import { ADMIN_KEYS, formatDate, PersonAvatar, Pill, StatusDot } from "./admin-bits"
-import { AdminSheet } from "./admin-sheet"
+import { AdminTeamTable, fetchTeam, teamStatItems } from "./admin-team-table"
+import { ADMIN_KEYS, formatDate, Pill } from "./admin-bits"
 import { InviteSheet } from "./invite-sheet"
 import { TeamSkeleton } from "./team-skeleton"
 import { TABLE_CARD, TABLE_EDGES } from "@/components/table-card"
 
 const TABS = ["team", "invitations"] as const
 type Tab = (typeof TABS)[number]
-
-async function fetchTeam(): Promise<AdminUser[]> {
-    const r = await getAdminUsers()
-    if (!r.success) throw new Error(r.error ?? "Could not load the team")
-    return r.data ?? []
-}
 
 async function fetchInvitations(): Promise<AdminInvitationRow[]> {
     const r = await getPendingInvitations()
@@ -51,8 +45,6 @@ export function TeamClient({ initialTeam, initialInvitations, initialTab }: {
     const { isSuperAdmin } = useAdminAccess()
     const [tab, setTab] = useUrlTab(TABS, initialTab, "team")
     const [inviteOpen, setInviteOpen] = React.useState(false)
-    const [selectedId, setSelectedId] = React.useState<string | null>(null)
-    const [sheetOpen, setSheetOpen] = React.useState(false)
 
     const team = useQuery({ queryKey: ADMIN_KEYS.team, queryFn: fetchTeam, initialData: initialTeam })
     const invites = useQuery({ queryKey: ADMIN_KEYS.invitations, queryFn: fetchInvitations, initialData: initialInvitations })
@@ -73,7 +65,6 @@ export function TeamClient({ initialTeam, initialInvitations, initialTab }: {
 
     const admins = team.data ?? []
     const pending = invites.data ?? []
-    const selected = admins.find((a) => a.id === selectedId) ?? null
     const now = Date.now()
     const expiringSoon = pending.filter((p) => new Date(p.expiresAt).getTime() - now < 2 * 24 * 60 * 60 * 1000).length
 
@@ -105,67 +96,17 @@ export function TeamClient({ initialTeam, initialInvitations, initialTab }: {
         >
             <StatBand
                 items={[
-                    { icon: Users, label: "Admins", value: admins.length },
-                    { icon: ShieldCheck, label: "Active", value: admins.filter((a) => a.status === "ACTIVE").length, hint: `of ${admins.length}` },
-                    { icon: Shield, label: "Super admins", value: admins.filter((a) => a.adminRole === "SUPER_ADMIN").length },
+                    ...teamStatItems(admins).slice(0, 3),
                     { icon: Timer, label: "Pending invitations", value: pending.length, hint: expiringSoon ? `${expiringSoon} expire within 2 days` : undefined, tone: expiringSoon ? "amber" : undefined },
                 ]}
             />
 
             {tab === "team" ? (
-                admins.length === 0 ? (
-                    <BoliEmpty kind="keys" framed title="No admins yet" description="Invite someone to help run the console." />
-                ) : (
-                    <ScrollArea orientation="both" className={TABLE_CARD} viewportClassName="max-h-[40rem]">
-                        <div className={`min-w-[44rem] ${TABLE_EDGES}`}>
-                            <Table scroller="parent">
-                                <TableHeader sticky>
-                                    <TableRow>
-                                        <TableHead>Admin</TableHead>
-                                        <TableHead>Role</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead>Last sign-in</TableHead>
-                                        <TableHead pin="end" className="w-24 text-right">Actions</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {admins.map((a) => (
-                                        <TableRow
-                                            key={a.id}
-                                            data-sheet-keep-open=""
-                                            data-state={sheetOpen && selectedId === a.id ? "selected" : undefined}
-                                            onClick={() => { setSelectedId(a.id); setSheetOpen(true) }}
-                                            className="cursor-pointer"
-                                        >
-                                            <TableCell>
-                                                <div className="flex min-w-0 items-center gap-3">
-                                                    <PersonAvatar name={a.name} email={a.email} image={a.image} />
-                                                    <div className="min-w-0">
-                                                        <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">{a.name || "No name"}</p>
-                                                        <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">{a.email}</p>
-                                                    </div>
-                                                </div>
-                                            </TableCell>
-                                            <TableCell><Pill>{formatAdminRole(a.adminRole)}</Pill></TableCell>
-                                            <TableCell><StatusDot status={a.status} /></TableCell>
-                                            <TableCell className="text-neutral-600 dark:text-neutral-400">{a.lastLoginAt ? formatDate(a.lastLoginAt, true) : "Never"}</TableCell>
-                                            <TableCell pin="end" className="text-right">
-                                                <Button size="sm" variant="outline" className="cursor-pointer rounded-xl" data-sheet-keep-open=""
-                                                    onClick={(e) => { e.stopPropagation(); setSelectedId(a.id); setSheetOpen(true) }}>
-                                                    Manage
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </ScrollArea>
-                )
+                <AdminTeamTable admins={admins} />
             ) : pending.length === 0 ? (
                 <BoliEmpty kind="notifications" framed title="No pending invitations" description="Invitations you send show here until they are used." />
             ) : (
-                <ScrollArea orientation="both" className={TABLE_CARD} viewportClassName="max-h-[40rem]">
+                <ScrollArea orientation="both" className={TABLE_CARD} viewportClassName="max-h-[48rem]">
                     <div className={`min-w-[44rem] ${TABLE_EDGES}`}>
                         <Table scroller="parent">
                             <TableHeader sticky>
@@ -218,12 +159,6 @@ export function TeamClient({ initialTeam, initialInvitations, initialTab }: {
                 </ScrollArea>
             )}
 
-            <AdminSheet
-                admin={selected}
-                open={sheetOpen && !!selected}
-                onOpenChange={setSheetOpen}
-                onExitComplete={() => setSelectedId(null)}
-            />
             <InviteSheet open={inviteOpen} onOpenChange={setInviteOpen} />
         </Page>
     )
