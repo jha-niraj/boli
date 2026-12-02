@@ -32,12 +32,45 @@ const APPS: Record<string, { next: boolean; memory?: number; before?: string[] }
     web: { next: true },
 };
 
-const [target, which] = process.argv.slice(2) as [Target, string];
-if (!target || !(target in ENV_FILE) || !which || !(which === 'all' || which in APPS)) {
-    console.error(`Usage: pnpm deploy:<staging|prod> <${Object.keys(APPS).join('|')}|all>`);
+/*
+ * WHAT TO DEPLOY (same words as gurukul's script):
+ *   pnpm deploy:staging all                      every app, in deploy order
+ *   pnpm deploy:staging next                     only the Next.js apps (admin, main, web)
+ *   pnpm deploy:staging main web                 just these (any order - they run in deploy order)
+ *   pnpm deploy:staging all --skip jobs          everything except these (`--skip jobs,web` works too)
+ *   ... --dry-run                                print what would deploy, then stop
+ */
+const USAGE = `Usage: pnpm deploy:<staging|prod> <all | next | app ...> [--skip app ...] [--dry-run]
+  apps: ${Object.keys(APPS).join(', ')}
+  e.g.  pnpm deploy:staging all
+        pnpm deploy:staging next
+        pnpm deploy:staging main --dry-run`;
+const target = process.argv[2] as Target;
+const args = process.argv.slice(3);
+const dryRun = args.includes('--dry-run');
+const words = args.filter((w) => w !== '--dry-run').flatMap((w) => w.split(',')).map((w) => w.trim()).filter(Boolean);
+const skipAt = words.indexOf('--skip');
+const picks = skipAt === -1 ? words : words.slice(0, skipAt);
+const skips = skipAt === -1 ? [] : words.slice(skipAt + 1);
+const unknown = [...picks, ...skips].filter((w) => w !== 'all' && w !== 'next' && !(w in APPS));
+if (!target || !(target in ENV_FILE) || picks.length === 0 || unknown.length || (skipAt !== -1 && skips.length === 0)) {
+    if (unknown.length) console.error(`Not an app: ${unknown.join(', ')}\n`);
+    console.error(USAGE);
     process.exit(1);
 }
-const chosen = which === 'all' ? Object.keys(APPS) : [which];
+const wanted = new Set<string>(picks.filter((w) => w in APPS));
+for (const a of Object.keys(APPS)) {
+    if (picks.includes('all') || (picks.includes('next') && APPS[a]!.next)) wanted.add(a);
+}
+for (const a of skips) wanted.delete(a);
+// Always in APPS order (what others call goes first), whatever order they were typed in.
+const chosen = Object.keys(APPS).filter((a) => wanted.has(a));
+if (chosen.length === 0) {
+    console.error('Nothing left to deploy after --skip.');
+    process.exit(1);
+}
+console.log(`[deploy] ${target}: ${chosen.join(', ')}${skips.length ? ` (skipped: ${skips.join(', ')})` : ''}`);
+if (dryRun) process.exit(0);
 
 function run(cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): void {
     const r = spawnSync(cmd, args, { cwd, env, stdio: 'inherit' });

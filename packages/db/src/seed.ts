@@ -8,14 +8,16 @@
  * Run: pnpm db:seed (reads apps/main/.env.local)
  */
 
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { hashPassword } from '@repo/crypto/password'
 import { db } from './client'
 import * as schema from './schema/index'
 
-const EMAIL = process.env.SEED_ADMIN_EMAIL || 'superadmin@example.com'
+const DEFAULT_EMAIL = 'superadmin@example.com'
+const EMAIL = (process.env.SEED_ADMIN_EMAIL || DEFAULT_EMAIL).trim().toLowerCase()
 const PASSWORD = process.env.SEED_ADMIN_PASSWORD || randomBytes(9).toString('base64url')
-const USER_ID = 'seed-superadmin-001'
+// The first admin keeps its historical id; any other email gets its own stable id, so a second super admin can be seeded.
+const USER_ID = EMAIL === DEFAULT_EMAIL ? 'seed-superadmin-001' : `seed-admin-${createHash('sha256').update(EMAIL).digest('hex').slice(0, 12)}`
 
 async function seed() {
     console.log('Seeding super admin...')

@@ -8,8 +8,8 @@
 	 * account_id: pin it. Without one wrangler deploys to whichever account this machine is logged in to
 	 * (scripts/deploy.mts refuses to deploy until it is a real 32-hex id).
 	 */
-	"account_id": "__CLOUDFLARE_ACCOUNT_ID__",
-	"name": "basecode-main-staging",
+	"account_id": "417cf3c3e735583781415a8c30f5b3f8",
+	"name": "boli-main-staging",
 	"main": "worker.ts",
 	// "routes": [{ "pattern": "app-staging.example.com", "custom_domain": true }],
 	/*
@@ -21,37 +21,90 @@
 	"keep_names": false,
 	"compatibility_date": "2025-11-01",
 	// nodejs_compat is required by better-auth, the Neon driver and the AI SDK. Never remove it.
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
 	// Run next to the database (set to your Neon region), not next to the visitor: a page makes several queries.
-	"placement": { "region": "aws:ap-southeast-1" },
-	"assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+	"placement": {
+		"region": "aws:ap-southeast-1"
+	},
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
 	// JOBS: the boli-jobs Worker (apps/jobs) - Workflows for long jobs and the RateLimiter Durable Object, called as RPC
 	// only when JOBS_RUNNER=workflow (packages/jobs). Deploy boli-jobs first: a binding to a Worker that does not exist
 	// yet fails the deploy.
 	"services": [
-		{ "binding": "WORKER_SELF_REFERENCE", "service": "basecode-main-staging" },
-		{ "binding": "JOBS", "service": "boli-jobs-staging" }
+		{
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "boli-main-staging"
+		},
+		{
+			"binding": "JOBS",
+			"service": "boli-jobs-staging"
+		}
 	],
 	"r2_buckets": [
-		{ "bucket_name": "basecode-files", "binding": "FILES", "remote": true },
-		{ "bucket_name": "basecode-next-cache", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
+		{
+			"bucket_name": "boli-files-staging",
+			"binding": "FILES",
+			"remote": true
+		},
+		{
+			"bucket_name": "boli-next-cache-staging",
+			"binding": "NEXT_INC_CACHE_R2_BUCKET"
+		},
+		{
+			"bucket_name": "boli-files-staging",
+			"binding": "boli_files_staging",
+			"remote": true
+		},
+		{
+			"bucket_name": "boli-next-cache-staging",
+			"binding": "boli_next_cache_staging",
+			"remote": true
+		}
 	],
 	// Staging runs no crons: a staging job would email real people or charge real cards.
-	"triggers": { "crons": [] },
-	"observability": { "enabled": true, "head_sampling_rate": 1 },
+	"triggers": {
+		"crons": []
+	},
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1
+	},
 	"env": {
 		"prod": {
-			"name": "basecode-main",
+			"name": "boli-main",
 			// "routes": [{ "pattern": "app.example.com", "custom_domain": true }],
 			"services": [
-				{ "binding": "WORKER_SELF_REFERENCE", "service": "basecode-main" },
-				{ "binding": "JOBS", "service": "boli-jobs" }
+				{
+					"binding": "WORKER_SELF_REFERENCE",
+					"service": "boli-main"
+				},
+				{
+					"binding": "JOBS",
+					"service": "boli-jobs"
+				}
 			],
 			"r2_buckets": [
-				{ "bucket_name": "basecode-files-prod", "binding": "FILES", "remote": true },
-				{ "bucket_name": "basecode-next-cache-prod", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
+				{
+					"bucket_name": "boli-files",
+					"binding": "FILES",
+					"remote": true
+				},
+				{
+					"bucket_name": "boli-next-cache",
+					"binding": "NEXT_INC_CACHE_R2_BUCKET"
+				}
 			],
-			"triggers": { "crons": ["0 * * * *", "30 0 * * *"] }
+			"triggers": {
+				"crons": [
+					"0 * * * *",
+					"30 0 * * *"
+				]
+			}
 		}
 	}
 }

@@ -8,8 +8,8 @@
 	 * account_id: pin it. Without one wrangler deploys to whichever account this machine is logged in to
 	 * (scripts/deploy.mts refuses to deploy until it is a real 32-hex id).
 	 */
-	"account_id": "__CLOUDFLARE_ACCOUNT_ID__",
-	"name": "basecode-admin-staging",
+	"account_id": "417cf3c3e735583781415a8c30f5b3f8",
+	"name": "boli-admin-staging",
 	"main": "worker.ts",
 	// "routes": [{ "pattern": "admin-staging.example.com", "custom_domain": true }],
 	/*
@@ -29,27 +29,27 @@
 	// only when JOBS_RUNNER=workflow (packages/jobs). Deploy boli-jobs first: a binding to a Worker that does not exist
 	// yet fails the deploy.
 	"services": [
-		{ "binding": "WORKER_SELF_REFERENCE", "service": "basecode-admin-staging" },
+		{ "binding": "WORKER_SELF_REFERENCE", "service": "boli-admin-staging" },
 		{ "binding": "JOBS", "service": "boli-jobs-staging" }
 	],
 	"r2_buckets": [
-		{ "bucket_name": "basecode-files", "binding": "FILES", "remote": true },
-		{ "bucket_name": "basecode-next-cache", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
+		{ "bucket_name": "boli-files-staging", "binding": "FILES", "remote": true },
+		{ "bucket_name": "boli-next-cache-staging", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
 	],
 	// Staging runs no crons: a staging job would email real people or charge real cards.
 	"triggers": { "crons": [] },
 	"observability": { "enabled": true, "head_sampling_rate": 1 },
 	"env": {
 		"prod": {
-			"name": "basecode-admin",
+			"name": "boli-admin",
 			// "routes": [{ "pattern": "admin.example.com", "custom_domain": true }],
 			"services": [
-				{ "binding": "WORKER_SELF_REFERENCE", "service": "basecode-admin" },
+				{ "binding": "WORKER_SELF_REFERENCE", "service": "boli-admin" },
 				{ "binding": "JOBS", "service": "boli-jobs" }
 			],
 			"r2_buckets": [
-				{ "bucket_name": "basecode-files-prod", "binding": "FILES", "remote": true },
-				{ "bucket_name": "basecode-next-cache-prod", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
+				{ "bucket_name": "boli-files", "binding": "FILES", "remote": true },
+				{ "bucket_name": "boli-next-cache", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
 			],
 			"triggers": { "crons": [] }
 		}

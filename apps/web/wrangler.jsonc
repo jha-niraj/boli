@@ -7,7 +7,7 @@
 	 *
 	 * account_id: pin it (same account as apps/main/wrangler.jsonc).
 	 */
-	"account_id": "__CLOUDFLARE_ACCOUNT_ID__",
+	"account_id": "417cf3c3e735583781415a8c30f5b3f8",
 	"name": "boli-web-staging",
 	// OpenNext generates the Worker at .open-next/worker.js during `opennextjs-cloudflare build`. No custom worker.ts:
 	// the site has no sign-out fast path, no crons and no Durable Objects.
@@ -30,7 +30,7 @@
 	"assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
 	"r2_buckets": [
 		// OpenNext incremental cache; the binding name is required by r2IncrementalCache. Shared bucket with apps/main.
-		{ "bucket_name": "basecode-next-cache", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
+		{ "bucket_name": "boli-next-cache-staging", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
 	],
 	// The cache bucket is shared with apps/main: this prefix keeps the site's entries apart.
 	"vars": { "NEXT_INC_CACHE_R2_PREFIX": "boli-web-cache" },
@@ -42,7 +42,7 @@
 			"name": "boli-web",
 			// "routes": [{ "pattern": "bolihq.com", "custom_domain": true }, { "pattern": "www.bolihq.com", "custom_domain": true }],
 			"r2_buckets": [
-				{ "bucket_name": "basecode-next-cache-prod", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
+				{ "bucket_name": "boli-next-cache", "binding": "NEXT_INC_CACHE_R2_BUCKET" }
 			],
 			"vars": { "NEXT_INC_CACHE_R2_PREFIX": "boli-web-cache" },
 			"triggers": { "crons": [] }
