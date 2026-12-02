@@ -1,0 +1,920 @@
+<title>Boli for the Field</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap">
+<style>
+/* Layout: the next chapter of Boli's build series. One reading column with a sticky contents rail; tables and diagrams scroll inside their own boxes; diagrams sit on a fixed light paper panel with black text on light fills. Accent shifts from ink-stamp blue to paddy green for the field. */
+:root {
+  --bg: #f4f6f2;
+  --surface: #ffffff;
+  --ink: #141a14;
+  --muted: #4a5548;
+  --line: #d9dfd5;
+  --accent: #2f6a1f;      /* paddy green */
+  --accent-soft: #e5f0de;
+  --stamp: #b3261e;       /* seal red, for warnings and the quiz */
+  --good: #1f7a45;
+  --good-soft: #e3f3e9;
+  --bad-soft: #fbe7e5;
+  --warn-soft: #fff4d6;
+  --code-bg: #eef1eb;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-deva: "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", sans-serif;
+  --paper: #ffffff;
+  --paper-ink: #000000;
+  --paper-line: #c9cfc4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101410; --surface: #182018; --ink: #e7ece4; --muted: #a8b3a4; --line: #2b352a;
+    --accent: #9fd38a; --accent-soft: #1f2e1b; --stamp: #ff8a80; --good: #7fd6a0; --good-soft: #17301f;
+    --bad-soft: #3a1f1d; --warn-soft: #3a3116; --code-bg: #1f271e; --paper: #f3f5f1; --paper-line: #9aa597; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101410; --surface: #182018; --ink: #e7ece4; --muted: #a8b3a4; --line: #2b352a;
+  --accent: #9fd38a; --accent-soft: #1f2e1b; --stamp: #ff8a80; --good: #7fd6a0; --good-soft: #17301f;
+  --bad-soft: #3a1f1d; --warn-soft: #3a3116; --code-bg: #1f271e; --paper: #f3f5f1; --paper-line: #9aa597; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.62; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 96px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; } .toc { display: none; } }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 13px; max-height: calc(100vh - 48px); overflow-y: auto; }
+.toc p { font-family: var(--font-display); font-weight: 600; margin: 0 0 8px; color: var(--muted); letter-spacing: .05em; font-size: 12px; text-transform: uppercase; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+.toc a:hover, .toc a:focus-visible { background: var(--accent-soft); color: var(--ink); }
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 4.5vw, 3rem); margin: 0 0 12px; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; margin: 72px 0 12px; font-weight: 700; padding-top: 8px; scroll-margin-top: 16px; }
+h3 { font-size: 1.15rem; margin: 32px 0 8px; font-weight: 600; scroll-margin-top: 16px; }
+p, li { max-width: 70ch; }
+ul, ol { padding-left: 1.3em; }
+li + li { margin-top: 4px; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; color: var(--stamp); text-transform: uppercase; margin: 0 0 8px; }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 64ch; }
+.deva { font-family: var(--font-deva); }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+:not(pre) > code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { font-family: var(--font-mono); font-size: 13px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; line-height: 1.55; margin: 12px 0 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 12px 0 20px; }
+.tablebox table { min-width: 760px; }
+.tablebox.xwide table { min-width: 1080px; }
+.tablebox.narrow table { min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--font-display); font-weight: 600; font-size: 13px; background: var(--code-bg); position: sticky; top: 0; }
+tr:last-child td { border-bottom: 0; }
+td.num, .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td a { word-break: break-all; }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.tag.yes { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.tag.no { background: var(--bad-soft); border-color: transparent; color: var(--stamp); }
+.tag.maybe { background: var(--warn-soft); border-color: transparent; color: var(--ink); }
+.tag.unv { background: var(--warn-soft); border-color: transparent; color: var(--ink); font-family: var(--font-mono); font-size: 11px; letter-spacing: .03em; }
+.note { border-left: 3px solid var(--stamp); background: var(--surface); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; max-width: 78ch; }
+.note.green { border-left-color: var(--accent); }
+.note > strong:first-child { color: var(--stamp); }
+.note.green > strong:first-child { color: var(--accent); }
+.defs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 16px 0; }
+.def { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; min-width: 0; }
+.def b { font-family: var(--font-display); display: block; margin-bottom: 2px; }
+/* diagram paper */
+.fig { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-line); border-radius: 12px; margin: 20px 0 8px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; }
+.fig.wide svg { min-width: 820px; }
+.fig.mid svg { min-width: 640px; }
+.figcap { font-size: 13px; color: var(--muted); margin: 0 0 20px; max-width: 78ch; }
+/* scoreboard */
+.score { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 20px 0; }
+.score > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.score .who { font-family: var(--font-display); font-weight: 600; font-size: 14px; }
+.score .big { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 6px 0 4px; color: var(--accent); }
+.score .what { font-size: 13px; color: var(--muted); }
+/* chat mock */
+.chat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 16px 0 8px; display: grid; gap: 10px; max-width: 680px; }
+.chat .when { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.msg { padding: 10px 12px; border-radius: 12px; font-size: 15px; max-width: 92%; min-width: 0; overflow-wrap: anywhere; }
+.msg.in { background: var(--code-bg); justify-self: start; border-bottom-left-radius: 4px; }
+.msg.out { background: var(--accent-soft); justify-self: end; border-bottom-right-radius: 4px; }
+.msg .tr { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; font-style: italic; }
+.msg .cite { display: block; font-size: 12.5px; color: var(--muted); margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; font-family: var(--font-mono); }
+.msg.block { background: var(--bad-soft); }
+.msg .safety { display: block; margin-top: 6px; font-weight: 600; }
+/* post idea */
+.post { border: 1px dashed var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin: 20px 0; max-width: 78ch; }
+.post .lab { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 4px; }
+.post p { margin: 4px 0; }
+.draft { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 16px 0; max-width: 72ch; white-space: pre-wrap; font-size: 15px; }
+.copy { font: inherit; font-size: 13px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+/* phases */
+.phases { display: grid; gap: 14px; margin: 16px 0; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; scroll-margin-top: 16px; }
+.phase h3 { margin: 0 0 4px; }
+.phase .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.phase ul { margin: 6px 0; }
+.weeks { display: grid; gap: 8px; margin: 12px 0; }
+.wk { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.wk b.w { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+.wk p { margin: 0; font-size: 15px; }
+@media (max-width: 520px) { .wk { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+/* quiz */
+.quiz { display: grid; gap: 14px; margin: 16px 0; counter-reset: q; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.q p.ask { margin: 0 0 10px; font-weight: 600; }
+.q p.ask::before { counter-increment: q; content: "Q" counter(q) ". "; font-family: var(--font-mono); color: var(--stamp); font-weight: 500; }
+.opts { display: grid; gap: 6px; }
+.opts button { text-align: left; font: inherit; font-size: 15px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.opts button:hover { border-color: var(--accent); }
+.opts button.right { background: var(--good-soft); border-color: var(--good); }
+.opts button.wrong { background: var(--bad-soft); border-color: var(--stamp); }
+.why { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.qbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+.qbar button { font: inherit; font-size: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.src { font-size: 14px; }
+.src li { max-width: 92ch; overflow-wrap: anywhere; }
+.pill { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; background: var(--accent-soft); color: var(--ink); padding: 6px 12px; border-radius: 999px; text-decoration: none; margin: 4px 0 8px; }
+.pill:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) { .opts button { transition: background-color .15s, border-color .15s; } }
+</style>
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#why">1. Why now</a></li>
+    <li><a href="#users">2. Who uses it</a></li>
+    <li><a href="#scope">3. What v1 answers</a></li>
+    <li><a href="#data">4. Public data today</a></li>
+    <li><a href="#build">5. How Boli builds it</a></li>
+    <li><a href="#modules">6. Admin and product</a></li>
+    <li><a href="#channels">7. Channels</a></li>
+    <li><a href="#partners">8. Partners</a></li>
+    <li><a href="#money">9. Who pays</a></li>
+    <li><a href="#risks">10. Risks</a></li>
+    <li><a href="#world">11. Global lessons</a></li>
+    <li><a href="#plan">12. The 90 days</a></li>
+    <li><a href="#posts">13. LinkedIn drafts</a></li>
+    <li><a href="#quiz">14. Quiz</a></li>
+    <li><a href="#sources">15. Sources</a></li>
+  </ol>
+</nav>
+
+<main>
+<p class="eyebrow">Boli build series - field chapter - 30 November 2026</p>
+<h1>Boli for the Field</h1>
+<p class="lede">How Boli builds an agriculture assistant that knows Nepal: the people who would use it, the public data that exists today, how the system is built inside Boli, who pays for it and how it reaches a paddy field in Madhesh. Read it end to end once; come back to the tables and the 90-day plan when you act.</p>
+<div class="note green"><strong>How to read this.</strong> Every number has a source and a date. Where our research only found secondary or conflicting sources, the number carries an <span class="tag unv">UNVERIFIED</span> mark, kept from the research notes. Anything labelled <b>illustration</b> is made up to show the shape of something, never a fact. Example conversations are written by us to show how the assistant should behave; the advice inside them is quoted from real bulletins where it says so.</div>
+
+<h2 id="why">1. Why agriculture, why Nepal, why now</h2>
+<p>Agriculture is still the largest single part of Nepal's economy and of its working life. The farms are small and getting smaller, the government advisers who help farmers are few, and almost every household now has a smartphone. That gap, many farmers and few advisers but phones everywhere, is the opening.</p>
+<div class="score">
+  <div><div class="who">Share of GDP</div><div class="big">25.16%</div><div class="what">Agriculture, FY 2024/25 preliminary (Nepal Rastra Bank)</div></div>
+  <div><div class="who">Share of employment</div><div class="big">46.1%</div><div class="what">PLFS 2023/24, cited in Economic Survey 2024/25</div></div>
+  <div><div class="who">Farm holdings</div><div class="big">4.13 m</div><div class="what">62% of households; average holding about 0.55 ha (Agriculture census 2021/22)</div></div>
+  <div><div class="who">Extension reach</div><div class="big">1 : 1,333</div><div class="what">One extension worker per about 1,333 farm households, about 15% coverage (2020 study) <span class="tag unv">UNVERIFIED</span></div></div>
+  <div><div class="who">Smartphone at home</div><div class="big">85.1%</div><div class="what">Households, MICS 2024/25 (rural 77.5%)</div></div>
+  <div><div class="who">Digital literacy</div><div class="big">31%</div><div class="what">2023 survey cited by GSMA / Radicle (Apr 2025)</div></div>
+</div>
+<p>Three more facts set the shape of the product:</p>
+<ul>
+  <li><b>Paddy and wheat are the base of the system, and both are shrinking.</b> Between the 2011/12 and 2021/22 agriculture censuses paddy area fell from 1.456 to 1.216 million ha and wheat from 749,400 to 654,200 ha, while vegetables grew. Paddy output in 2081/82 (2024/25) was about 5.96 million tonnes, and the preliminary estimate for 2082/83 is 4.2% lower, the first fall in four years (Kathmandu Post, 20 January 2026).</li>
+  <li><b>Inputs are used widely and not always safely.</b> 76% of paddy holdings use chemical fertiliser and 45% use pesticides; among vegetable growers using pesticides, 12% used "highly toxic" products (census 2021/22).</li>
+  <li><b>The farmer is often a woman now.</b> Female-headed farm households rose from 19% to 32.4% over the decade as men migrated (GSMA / Radicle).</li>
+</ul>
+
+<h3>Why now, specifically</h3>
+<ul>
+  <li><b>The ministry was rebuilt this year.</b> The Ministry of Agriculture and Livestock Development (MoALD) no longer exists. It merged with the Ministry of Forests and Environment into the <b>Ministry of Agriculture, Forests and Environment</b> from 14 May 2026. Priorities are being reset, and FAO is helping draft a national digital agriculture strategy. A new ministry is easier to approach with a new idea than an old one with settled vendors.</li>
+  <li><b>The farmer registry is filling up.</b> About 2.5 million farmers had enrolled by June 2026, with farmer ID cards and categories (subsistence, small, medium, large) to follow. Subsidies and insurance will increasingly run through that registry, and people will need help navigating it.</li>
+  <li><b>Donor money for digital advice is being approved now.</b> IFAD has a regional grant for digital advisory services in Nepal, Bhutan and Pakistan (lapse-of-time approval document, August 2026). World Bank FANSEP-II closes in June 2027.</li>
+  <li><b>Three pesticides are leaving the shelves.</b> In December 2024 the government banned the import and sale of paraquat dichloride, chlorpyrifos and phorate, giving traders two years to sell existing stock. That window closes around now <span class="tag unv">UNVERIFIED exact end date</span>. Agrovets and farmers will be asking "what can I use instead?" for months.</li>
+  <li><b>Open models are good enough to explain; data is what is missing.</b> Boli already runs Jawaf: it reads documents, embeds them with bge-m3 into pgvector and answers with citations using boli-chat (Gemma 4 E4B, open weights). The engine exists. What does not exist is clean, joined-up Nepali agriculture knowledge.</li>
+</ul>
+
+<h3>The essay behind this chapter</h3>
+<p>This chapter grew out of Simeon Deshar's essay <a href="https://www.sagea.space/news/nepal-is-not-a-prompt">"Nepal Is Not a Prompt"</a> (SAGEA, 30 November 2026). Its argument: model quality is no longer the constraint in Nepal, joining local data is. The chatbot is only the interface. DHM, the National Land Cover Monitoring System and BIPAD each hold useful data with different owners, formats and update cycles, and nobody joins them. The fix it proposes is <b>ontology first</b>: model the real things (a river, a road, a ward, a household), attach every dataset to them, then let people and models reason over the joined result. For agriculture it gives one example that this whole design is built around: what a farmer should plant depends on local soil, slope, irrigation, rainfall and road access, most of which is not in any model's training data.</p>
+<p>It also sets three trust rules we adopt as product rules: <b>name the source</b> (dataset, date, institution), <b>state confidence and flag gaps</b>, and <b>keep a named human expert in the loop</b> for consequential decisions. One line from it is the design brief for every answer screen in this chapter: <i>"Silence about gaps is the most dangerous failure."</i></p>
+<div class="defs">
+  <div class="def"><b>Ontology</b>A written-down model of the real things in a domain and how they relate: a ward is inside a palika, a crop has stages, a pesticide is registered or banned. Data attaches to those things instead of floating in files.</div>
+  <div class="def"><b>Palika</b>A local government (rural or urban municipality). Nepal has 753. Each has an agriculture section, a farmer list and its own small programmes.</div>
+  <div class="def"><b>Terai</b>The flat southern plain along the Indian border. The main cereal belt: rice followed by wheat (or maize, lentil, mustard) on the same field each year.</div>
+</div>
+<div class="post"><span class="lab">Post idea</span><p><b>Hook:</b> Nepal has one government farm adviser for roughly every 1,333 farm households, and 85% of households have a smartphone.</p><p><b>The credible fact:</b> The 1:1,333 ratio is from a 2020 study (mark it as such); 85.1% smartphone ownership is MICS 2024/25. The point: the adviser is the bottleneck, so build for the adviser first.</p></div>
+
+<h2 id="users">2. Who uses it, and a day with it</h2>
+<p>The first users are not farmers. They are the people farmers already ask. That is a deliberate choice: they can judge an answer, they carry it to dozens of farmers, they forgive a v1, and their feedback is expert feedback for free.</p>
+<div class="defs">
+  <div class="def"><b>JTA / JT</b>Junior Technical Assistant and Junior Technician: the government's front-line agriculture technicians, usually posted in a palika's agriculture section. They run farmer groups, distribute subsidies, inspect crops and answer questions by phone.</div>
+  <div class="def"><b>Agrovet</b>A licensed shop selling seed, fertiliser, pesticides and veterinary medicine. For many farmers it is the first and only adviser, which also makes it the place where wrong pesticide advice happens.</div>
+  <div class="def"><b>Lead farmer</b>A farmer trained by a project or cooperative to teach neighbours, often with a demonstration plot. Trusted, local, unpaid or lightly paid.</div>
+  <div class="def"><b>Extension</b>The whole system of getting farm knowledge from research to fields: researchers, ministries, JTAs, radio, call centres, agrovets.</div>
+</div>
+<p><b>Order of users.</b> v1: JTAs and JTs, agrovets and lead farmers in one province. Next: farmers directly, once the answers have been checked by those first users for a season, and once voice notes work (section 7).</p>
+
+<h3>A day with it in Mangsir, in Madhesh</h3>
+<p>The scene is <b>illustration</b>: Sunita is a made-up JTA in a made-up palika in Dhanusha district, Madhesh Province. It is Mangsir (late November): paddy is being harvested and threshed, wheat is going in. She uses the assistant on Viber; it is the same assistant on WhatsApp and the web. Every quoted advice line below comes from a real bulletin, named in the citation.</p>
+
+<div class="chat" aria-label="Example conversation 1">
+  <span class="when">07:10 - Viber - weather before irrigating new wheat</span>
+  <div class="msg in">Dhanusha ma yo hapta pani parchha? Gahu bhar khar charyo, sinchai garne ki parkhine?<span class="tr">Will it rain in Dhanusha this week? Wheat was just sown; irrigate or wait?</span></div>
+  <div class="msg out">Last week almost no rain fell in Madhesh: only a few stations in Koshi and Madhesh recorded light rain, and rainfall was below normal everywhere it was measured. The forecast for your palika shows no rain for the next 7 days (forecast model run 06:00 today). So do not wait for rain: if the soil is dry at sowing depth, give the first light irrigation as your crop calendar says.<span class="cite">Sources: DHM weekly agro-met bulletin, issued Mangsir 10, 2083, page 1 - forecast: [weather source] for the grid cell over your palika, 30 Nov 2026 06:00. Gap: no DHM station inside your palika; the nearest is used.</span></div>
+</div>
+<p class="figcap">What it shows: weather is answered from two sources, the official human-written bulletin and a gridded forecast for her palika, and the answer says which station gap exists. The bulletin facts are real (Mangsir 10, 2083 issue); the forecast line is illustration.</p>
+
+<div class="chat" aria-label="Example conversation 2">
+  <span class="when">10:30 - Viber - a farmer at the agrovet asks for a banned product</span>
+  <div class="msg in">Agrovet bata: kisan le dhan ko gabaro lagi chlorpyrifos magyo. Dida hunchha?<span class="tr">From the agrovet: a farmer wants chlorpyrifos for stem borer in paddy. Can I sell it?</span></div>
+  <div class="msg out block">No. Chlorpyrifos is on Nepal's banned list: its import and sale were banned in December 2024, with a two-year period to sell old stock, which is ending. Do not recommend or sell it.<br><br>For stem borer, the bulletin's advice is to check the field first: act only when about 5% of tillers show dead hearts. For a registered product and its label dose, ask the palika JTA.<span class="cite">Sources: Kathmandu Post, 9 Dec 2024 (ban notice) - Plant Quarantine and Pesticide Management Centre banned list (version in our system: [date]) - NARC/DHM Agro-met Advisory Bulletin no. 578, 12 Bhadau 2083, paddy section.</span><span class="safety">Confirm with your agrovet / JTA before any spray.</span></div>
+</div>
+<p class="figcap">The banned list is a hard block: code stops the answer before the model writes anything about doses. The monitoring threshold is quoted from AAB 578. The reply then routes to a person; it never suggests a substitute product on its own in v1.</p>
+
+<div class="chat" aria-label="Example conversation 3">
+  <span class="when">13:15 - WhatsApp - a lead farmer, units and arithmetic</span>
+  <div class="msg in">3 kattha ma kati ropani hunchha? Ani 1 bigha ma kati kattha?<span class="tr">How many ropani is 3 kattha? And how many kattha in a bigha?</span></div>
+  <div class="msg out">1 bigha = 20 kattha, and 1 kattha = 20 dhur.<br>3 kattha = about 1,016 m², which is almost exactly 2 ropani (1 kattha = 338.63 m², 1 ropani = 508.72 m²).<span class="cite">Computed by Boli's unit table (fixed legal units: 1 bigha = 6,772.63 m², 1 ropani = 16 aana = 508.72 m²). Not generated by the model.</span></div>
+</div>
+<p class="figcap">Arithmetic is never left to the language model. A calculator tool answers; the model only phrases it. Unit conversions are the cheapest trust-builder there is.</p>
+
+<div class="chat" aria-label="Example conversation 4">
+  <span class="when">16:40 - Web - insurance question from the palika office</span>
+  <div class="msg in">Bali bima ma sarkar le kati premium tirchha?<span class="tr">How much of the crop insurance premium does the government pay?</span></div>
+  <div class="msg out">Under the 2081 procedure (October 2024) the government paid up to 80% of the premium for sums insured up to Rs 5 million, with lower shares above that. A new 2083 procedure took effect on 17 August 2026 and moves administration to the provinces; I do not yet have the Madhesh provincial rates, so check with the provincial agriculture directorate before telling a farmer a number.<span class="cite">Sources: Beema Post on Procedure 2081 - Kathmandu Post, 19 Aug 2026. Gap: Madhesh 2083 rates not in our sources.</span></div>
+</div>
+<p class="figcap">A finder answer: low agronomic risk, high value, and honest about the gap. When the provincial rates are ingested, this answer becomes exact.</p>
+
+<div class="post"><span class="lab">Post idea</span><p><b>Hook:</b> The most important thing our farm assistant does is refuse. When an agrovet asks about chlorpyrifos, it says no, says why, and sends them to a person.</p><p><b>The credible fact:</b> Nepal banned import and sale of paraquat, chlorpyrifos and phorate in December 2024 with a two-year sell-off period (Kathmandu Post, 9 Dec 2024).</p></div>
+
+<h2 id="scope">3. What v1 answers, and what it refuses</h2>
+<p>Capabilities are ordered by value against risk. Value means how often an extension worker needs it and how much it changes a decision. Risk means what happens if it is wrong. v1 ships the top-left of the chart and refuses the bottom-right.</p>
+<div class="fig mid"><svg viewBox="0 0 760 420" role="img" aria-labelledby="vrT">
+<title id="vrT">Value against risk for the v1 capabilities</title>
+<style>.vg{fill:#e3f3e9;stroke:#1f7a45;stroke-width:1.2}.vy{fill:#fff4d6;stroke:#a87400;stroke-width:1.2}.vr{fill:#fbe7e5;stroke:#b3261e;stroke-width:1.2}.vt{font:600 13px Archivo,Arial,sans-serif;fill:#000}.vs{font:12px Inter,Arial,sans-serif;fill:#000}.vl{font:700 12px Archivo,Arial,sans-serif;fill:#000;letter-spacing:.06em}</style>
+<rect x="70" y="20" width="330" height="170" fill="#f1f8ec" stroke="#9aa597"/>
+<rect x="400" y="20" width="330" height="170" fill="#fffaf0" stroke="#9aa597"/>
+<rect x="70" y="190" width="330" height="170" fill="#f7f9f5" stroke="#9aa597"/>
+<rect x="400" y="190" width="330" height="170" fill="#fdf2f1" stroke="#9aa597"/>
+<text class="vl" x="80" y="40">SHIP IN V1</text><text class="vl" x="410" y="40">SHIP WITH GUARDRAILS</text>
+<text class="vl" x="80" y="210">SHIP, LOW EFFORT</text><text class="vl" x="410" y="210">LATER, OR REFUSE</text>
+<rect class="vg" x="84" y="54" width="148" height="34" rx="8"/><text class="vt" x="94" y="76">Weather-timed actions</text>
+<rect class="vg" x="240" y="54" width="148" height="34" rx="8"/><text class="vt" x="250" y="76">Crop calendars</text>
+<rect class="vg" x="84" y="98" width="200" height="34" rx="8"/><text class="vt" x="94" y="120">Subsidy, insurance, loan finder</text>
+<rect class="vg" x="84" y="142" width="140" height="34" rx="8"/><text class="vt" x="94" y="164">Bulletin Q&amp;A</text>
+<rect class="vy" x="414" y="54" width="190" height="34" rx="8"/><text class="vt" x="424" y="76">Fertiliser from soil</text>
+<rect class="vy" x="414" y="98" width="230" height="34" rx="8"/><text class="vt" x="424" y="120">Pest alerts from weather</text>
+<rect class="vy" x="414" y="142" width="300" height="34" rx="8"/><text class="vt" x="424" y="164">Pesticide: registered + label dose only</text>
+<rect class="vg" x="84" y="224" width="170" height="34" rx="8"/><text class="vt" x="94" y="246">Unit conversions</text>
+<rect class="vg" x="84" y="268" width="230" height="34" rx="8"/><text class="vt" x="94" y="290">Kalimati wholesale prices</text>
+<rect class="vr" x="414" y="224" width="200" height="34" rx="8"/><text class="vt" x="424" y="246">Photo diagnosis</text>
+<rect class="vr" x="414" y="268" width="240" height="34" rx="8"/><text class="vt" x="424" y="290">Livestock medicine doses</text>
+<rect class="vr" x="414" y="312" width="280" height="34" rx="8"/><text class="vt" x="424" y="334">Price forecasts, "sell now"</text>
+<path d="M60 370 V18" stroke="#000" stroke-width="1.4" marker-end="url(#va)"/>
+<path d="M60 370 H742" stroke="#000" stroke-width="1.4" marker-end="url(#va)"/>
+<defs><marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<text class="vs" x="70" y="392">lower risk if wrong</text><text class="vs" x="640" y="392">higher risk if wrong</text>
+<text class="vs" x="16" y="30" transform="rotate(-90 16 30)" text-anchor="end">higher value</text>
+<text class="vs" x="16" y="360" transform="rotate(-90 16 360)">lower value</text>
+<text class="vs" x="290" y="412">Risk if the answer is wrong</text>
+</svg></div>
+<p class="figcap">Placement is our judgement from the research notes, not a measurement. GeoKrishi users rated weather-timed advice the most useful feature (GSMA / Radicle); pesticide name and dose are the riskiest outputs in every global study we read.</p>
+
+<div class="tablebox xwide"><table>
+<thead><tr><th>Capability (in build order)</th><th>Example question</th><th>Who computes it</th><th>Data it needs</th><th>Risk and guard</th><th>v1?</th></tr></thead>
+<tbody>
+<tr><td><b>1. Weather-timed actions</b></td><td>"Rain in 2 days: harvest now or wait? Spray today?"</td><td>Code turns the forecast into rules (rain in 48 h, wind, heat); the model explains</td><td>Forecast grid + DHM / NARC bulletins + crop stage</td><td>Low. Always shows forecast time and source</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>2. Crop calendars</b></td><td>"When to sow wheat in Dhanusha? Which variety?"</td><td>Calendar table lookup by district and altitude</td><td>Krishi Diary, NARC variety releases, bulletins</td><td>Low. Shows the source row; says if no row exists</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>3. Unit conversions and arithmetic</b></td><td>"3 kattha in ropani? Urea for 5 kattha?"</td><td>Code only</td><td>Fixed unit tables</td><td>Very low. Tested once, right forever</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>4. Subsidy, insurance, loan finder</b></td><td>"Which insurance subsidy applies to me?"</td><td>Rules from procedures + retrieval</td><td>Insurance procedure 2081 / 2083, NRB concessional loan rules, palika programme notices</td><td>Medium (money). Always says which procedure year</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>5. Bulletin Q&amp;A</b></td><td>"What does this week's bulletin say for paddy?"</td><td>Retrieval + model summary with quote</td><td>DHM and NARC weekly PDFs</td><td>Low. Quotes, never paraphrases a dose</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>6. Prices</b></td><td>"Kalimati tomato price today?"</td><td>Table lookup</td><td>Kalimati daily wholesale</td><td>Low, but Kathmandu wholesale is not the farm-gate price. Says so every time</td><td><span class="tag yes">Yes, labelled</span></td></tr>
+<tr><td><b>7. Fertiliser from soil</b></td><td>"How much DAP for my wheat?"</td><td>Code from recommended NPK and soil values; converts kg/ha to kattha and bags</td><td>NARC recommended doses, digital soil map (needs MoU), SoilGrids</td><td>Medium. Shows "soil values are model predictions; a soil test is better"</td><td><span class="tag maybe">After MoU</span></td></tr>
+<tr><td><b>8. Pest alerts from weather</b></td><td>"Is blast likely this week?"</td><td>Simple disease-weather rules validated by NARC</td><td>Humidity, temperature, crop stage</td><td>Medium. Only rules NARC signs off</td><td><span class="tag maybe">Season 2</span></td></tr>
+<tr><td><b>9. Pesticide questions</b></td><td>"What dose of tricyclazole for blast?"</td><td>Registry gate in code, dose quoted from a cited bulletin or label table</td><td>Registered list, banned list, bulletins</td><td>High. Hard block on banned; only registered; cited dose; ends with "confirm with your agrovet / JTA"</td><td><span class="tag maybe">Yes, gated</span></td></tr>
+<tr><td><b>10. Photo diagnosis</b></td><td>"What is wrong with this leaf?"</td><td>Vision model, unvalidated</td><td>Labelled Nepal crop images (none yet)</td><td>High if it leads to a spray. v1 replies "send this photo to your JTA" and stores it for a future dataset with consent</td><td><span class="tag no">No</span></td></tr>
+</tbody></table></div>
+
+<h3>What v1 refuses, always</h3>
+<ul>
+  <li>Any product on the banned list, in any form, including "how much is safe".</li>
+  <li>Any product not on the current registered list, even if the user names a brand they bought.</li>
+  <li>Any pesticide dose that is not quoted from a named source. The model never states a dose from memory.</li>
+  <li>Mixing two products in one tank, and any veterinary medicine dose.</li>
+  <li>Diagnosis from a photo, in v1.</li>
+  <li>Telling someone they are eligible for a loan or claim. It explains the rules and names the office that decides.</li>
+  <li>Looking up a named farmer's personal data.</li>
+</ul>
+<p>Every refusal says why and names who can help. A refusal that dead-ends is a bug.</p>
+
+<h3>The wedge: Terai paddy and wheat in Madhesh</h3>
+<p>One province, two crops, one rotation. We pick <b>Madhesh</b> over Lumbini, for four reasons:</p>
+<ol>
+  <li><b>It grows the most paddy.</b> For 2081 Madhesh produced about 1,480,830 tonnes, slightly ahead of Koshi's 1,466,518 (Ekantipur, 4 January 2025). Against the national 5,955,476 tonnes that is roughly a quarter of Nepal's rice (our own division).</li>
+  <li><b>All eight districts are Terai.</b> One altitude band means one crop calendar zone to build and check. Lumbini mixes Terai districts with hill districts, which doubles the calendar and variety work before the first answer.</li>
+  <li><b>Weather is the sharpest pain.</b> Madhesh's paddy depends on monsoon timing; Ekantipur reported in July 2025 that drought there threatened a 20% cut in paddy output, and that only 49% of Madhesh's land has irrigation facilities. Weather-timed advice, our safest feature, matters most here.</li>
+  <li><b>The bulletins already speak about it.</b> The DHM weekly agro bulletin of Mangsir 10, 2083 names Madhesh stations (Lahan in Siraha recorded the highest weekly average maximum, 32.4°C), so the core source is already relevant.</li>
+</ol>
+<p><b>The cost of this choice:</b> many Madhesh households speak Maithili, Bhojpuri or Bajjika at home. Nepali text works for JTAs and agrovets in v1; reaching farmers directly will need those languages, which is a reason the farmer phase waits for Swar (speech). Lumbini stays the second province.</p>
+
+<h2 id="data">4. The public data available today</h2>
+<p>The owner's call: start now, with public data, before any MoU. We checked every source on 30 November 2026: opened the page, fetched a file where we could, read the terms. "Automatable" means a scheduled job can fetch it without a person. "Gridded data" means values on a regular grid of cells (for example 0.05° by 0.05°, about 5 km) instead of at weather stations; we turn a grid into a palika number by averaging the cells that fall inside the palika's boundary.</p>
+<div class="tablebox xwide"><table>
+<thead><tr><th>Source</th><th>What it gives</th><th>URL (checked 30 Nov 2026)</th><th>Format and update</th><th>Licence</th><th>Automatable?</th><th>Use in v1?</th></tr></thead>
+<tbody>
+<tr><td><b>DHM weekly agro-met bulletin</b> <span class="deva">साप्ताहिक कृषि-मौसम बुलेटिन</span></td><td>Last week's rain and temperature by station, a summary, maps; DHM's agro-met section</td><td><a href="https://dhm.gov.np/agromet-services/weekly-weather-bulletin">dhm.gov.np/agromet-services/weekly-weather-bulletin</a></td><td>Nepali PDF, about 1 MB, 11 pages. Weekly: uploads on 30 Oct, 6, 13, 20, 27 Nov 2026</td><td>None stated (government publication)</td><td><span class="tag yes">Yes</span> the listing page's HTML holds direct <code>/uploads/dhm/agrometservice/*.pdf</code> links</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>NARC + DHM Agro-met Advisory Bulletin (AAB)</b></td><td>Weekly forecast by belt and province plus crop-by-crop advice, including pest thresholds and product doses</td><td>NARC: <a href="https://narc.gov.np/wp-content/uploads/2025/04/507th-Yr-11-No-1_AAB_2081-01-05.pdf">narc.gov.np/wp-content/uploads/...</a> (site did not answer from here). Mirrors: <a href="https://www.doad.koshi.gov.np/sites/default/files/2026-08/578th%20%28Yr%2012%20No%2020%29%20AAB_2083-05-12.pdf">doad.koshi.gov.np</a>, seedlab.koshi.gov.np, palika sites</td><td>Nepali PDF, 18 pages. Weekly; latest found: no. 578, 12 Bhadau 2083</td><td>None stated</td><td><span class="tag maybe">Partly</span> predictable file names but scattered across sites; ask NARC for the list or a feed</td><td><span class="tag yes">Yes, core</span></td></tr>
+<tr><td><b>DHM forecasts</b></td><td>Three-day forecast, weekly outlook, NWP city forecast, warnings</td><td><a href="https://www.dhm.gov.np/meteorology-forecast/4">dhm.gov.np/meteorology-forecast</a> (mfd.gov.np refused connections on 30 Nov)</td><td>Inside a JavaScript web app; no API or JSON found</td><td>None stated</td><td><span class="tag no">Fragile</span></td><td><span class="tag maybe">Quote + link</span></td></tr>
+<tr><td><b>DHM station data</b></td><td>Observed rain, temperature by station</td><td><a href="https://dhm.gov.np/pages/data">dhm.gov.np/pages/data</a></td><td>Paper request, fee per request; real-time needs an MoU</td><td>Per request</td><td><span class="tag no">No</span></td><td><span class="tag no">No</span></td></tr>
+<tr><td><b>Open-Meteo</b></td><td>Hourly forecasts from several weather models, history, ET0 (crop water use)</td><td><a href="https://open-meteo.com/en/terms">open-meteo.com/en/terms</a></td><td>JSON API, hourly</td><td>Data CC BY 4.0. Free API is non-commercial only, under 10,000 calls a day (5,000 an hour, 600 a minute). Paid: Standard 1 m, Professional 5 m calls a month, prices on request. Code AGPLv3, self-hostable with Docker</td><td><span class="tag yes">Yes</span></td><td><span class="tag yes">Yes, paid or self-hosted</span></td></tr>
+<tr><td><b>NASA POWER</b></td><td>Daily rain, temperature, radiation since 1981 at any point</td><td><a href="https://power.larc.nasa.gov/docs/services/api/temporal/daily/">power.larc.nasa.gov daily API</a></td><td>JSON, CSV, NetCDF. Our test for Dhanusha on 30 Nov returned data to 26 Nov (about 4 days behind), -999 after</td><td>No licence on the API page; no key needed. NASA data is normally open <span class="tag unv">VERIFY</span></td><td><span class="tag yes">Yes</span> (tested)</td><td><span class="tag yes">Yes, history</span></td></tr>
+<tr><td><b>ERA5 / ERA5-Land</b></td><td>Hourly reanalysis (a best estimate of past weather), about 9 to 31 km</td><td>Copernicus Climate Data Store</td><td>NetCDF / GRIB, free account and API key</td><td>CC BY 4.0 since July 2025</td><td><span class="tag yes">Yes</span></td><td><span class="tag no">Later</span></td></tr>
+<tr><td><b>CHIRPS v3</b></td><td>Rainfall from satellite plus stations, 0.05°</td><td><a href="https://www.chc.ucsb.edu/data/chirps3">chc.ucsb.edu/data/chirps3</a></td><td>GeoTIFF, NetCDF, COG. Preliminary 2 days after each 5-day period; final monthly. v2 ends after Dec 2026</td><td>CC BY 4.0</td><td><span class="tag yes">Yes</span></td><td><span class="tag maybe">Season 2</span></td></tr>
+<tr><td><b>GPM IMERG</b></td><td>Satellite rainfall, 0.1°, half-hourly</td><td>NASA GES DISC</td><td>Early run about 4 h, Late about 14 h, Final about 3.5 months; Earthdata login</td><td>NASA open data</td><td><span class="tag yes">Yes</span></td><td><span class="tag no">Later</span></td></tr>
+<tr><td><b>Kalimati daily prices</b></td><td>Wholesale min, max, average for 100+ products, per kg / dozen / piece</td><td><a href="https://kalimatimarket.gov.np/price">kalimatimarket.gov.np/price</a></td><td>HTML in Nepali (English toggle); daily; other dates through a form with a session token; no API</td><td>"All rights reserved" footer, no data licence</td><td><span class="tag maybe">Technically</span>; ask the Board for a letter first</td><td><span class="tag yes">Yes, labelled</span></td></tr>
+<tr><td><b>AMIS</b></td><td>Historically: market prices, Nepal Drought Watch</td><td>amis.gov.np</td><td>Domain did not resolve on 30 Nov 2026</td><td>-</td><td><span class="tag no">No</span></td><td><span class="tag no">No</span></td></tr>
+<tr><td><b>NARC digital soil map</b></td><td>pH, sand, silt, clay, organic matter, N, P, K, Zn, B</td><td><a href="https://soil.narc.gov.np/data">soil.narc.gov.np/data</a></td><td>10 GeoTIFFs, 100 m, released Dec 2024; download after registration; CSV by point or polygon</td><td>"Nepal Government": attribution, <b>non-commercial, no derivatives</b></td><td><span class="tag maybe">After registering</span></td><td><span class="tag no">Needs MoU</span></td></tr>
+<tr><td><b>SoilGrids</b> (ISRIC)</td><td>Global soil properties at 250 m, six depths, with uncertainty</td><td><a href="https://docs.isric.org/globaldata/soilgrids/">docs.isric.org/globaldata/soilgrids</a></td><td>WCS, WebDAV, Earth Engine. REST API paused</td><td>CC BY 4.0</td><td><span class="tag yes">Yes</span> via WCS</td><td><span class="tag maybe">Fallback, labelled coarse</span></td></tr>
+<tr><td><b>Sentinel-2</b> via Copernicus Data Space</td><td>10 m imagery about every 5 days: crop condition, flooding</td><td><a href="https://dataspace.copernicus.eu/">dataspace.copernicus.eu</a></td><td>Free account; fair-use quotas (one CDSE slide: 10,000 processing units a month free) <span class="tag unv">UNVERIFIED</span></td><td>Free, full and open (Sentinel data legal notice)</td><td><span class="tag yes">Yes</span></td><td><span class="tag no">Season 2</span></td></tr>
+<tr><td><b>Registered pesticide list</b> (Plant Quarantine and Pesticide Management Centre)</td><td>Every registered common and trade name</td><td><a href="https://npponepal.gov.np/newprogressfiles/book-final-1748330500.pdf">npponepal.gov.np/.../book-final-...pdf</a> (edition 2081, uploaded about May 2025)</td><td>Nepali PDF book; yearly. Older editions link to an internal host and fail</td><td>None stated</td><td><span class="tag no">Manual</span> a reviewer enters and versions it</td><td><span class="tag yes">Yes, the gate</span></td></tr>
+<tr><td><b>Banned pesticide list</b></td><td>Banned and restricted products</td><td>npponepal.gov.np (a JPG image from about Jan 2020) plus the Dec 2024 ban of paraquat, chlorpyrifos, phorate</td><td>Image plus news notices; no machine list</td><td>None stated</td><td><span class="tag no">Manual</span></td><td><span class="tag yes">Yes, hard block</span></td></tr>
+<tr><td><b>Krishi Diary</b> (AITC)</td><td>Annual farm and livestock diary: calendars, practices</td><td><a href="https://aitc.gov.np/category/agricultural-diary">aitc.gov.np/category/agricultural-diary</a></td><td>Editions 2078 to 2083 listed; a downloadable file not confirmed</td><td>None stated</td><td><span class="tag no">Manual</span></td><td><span class="tag yes">Yes, calendars</span></td></tr>
+<tr><td><b>AITC technical manuals</b></td><td>Booklets: insects, climate-adaptive practice, seed production, livestock</td><td><a href="https://aitc.gov.np/category/technical-manual">aitc.gov.np/category/technical-manual</a></td><td>Content pages, 3 pages of listings; no rice or wheat manual on page one</td><td>None stated</td><td><span class="tag maybe">Partly</span></td><td><span class="tag maybe">Some</span></td></tr>
+<tr><td><b>Agriculture census 2021/22</b></td><td>Who farms what, where: holdings, crops, irrigation, inputs, down to each of 753 palikas</td><td><a href="https://microdata.nsonepal.gov.np/index.php/catalog/134">microdata.nsonepal.gov.np catalog 134</a>; national report on data.nsonepal.gov.np</td><td>PDF reports (national, 7 provincial, 753 municipal); microdata on request. One-off</td><td>NSO policy; microdata anonymised, on request</td><td><span class="tag no">Manual, once</span></td><td><span class="tag yes">Yes, context</span></td></tr>
+</tbody></table></div>
+
+<h3>What each source needs before an answer can use it</h3>
+<ul>
+  <li><b>PDF to clean text.</b> We extracted both bulletins with a standard tool. The DHM bulletin's text layer is damaged by its font: <span class="deva">वर्षा</span> (rain) comes out as <span class="deva">ििाा</span>, and <span class="deva">जिल्ला</span> (district) as <span class="deva">जर्ल्ला</span>. The NARC bulletin is mostly readable with scattered swapped letters. This is exactly the trap Kagaj (Boli's document reader) was built for: compare the text layer with a fresh OCR read and trust the one that agrees. Bulletins go through the Kagaj reader, not a plain text extractor.</li>
+  <li><b>Dates in two calendars.</b> Bulletins are dated in Bikram Sambat (BS), the Nepali calendar (12 Bhadau 2083). Code converts and stores both BS and AD; the model never converts dates.</li>
+  <li><b>A fetch schedule per source.</b> DHM bulletin: daily check, new file most Fridays. AAB: weekly sweep of the NARC site and known mirrors. Kalimati: once a day in the afternoon (exact publish time to confirm). Forecast grid: every 6 hours. Registry and banned list: monthly check by a person, plus on any news of a ban.</li>
+  <li><b>Gridded weather to a palika.</b> For each palika, take the grid cells inside its boundary and average them (a "zonal mean"). In the flat Terai this is fair; in hills it is not, because rain and temperature change with altitude inside one palika, which is one more reason to start in Madhesh. Palika boundary files: source and licence still to confirm.</li>
+  <li><b>Freshness.</b> Each fact carries "valid from / valid until". A weekly bulletin's advice expires after its week; an answer that would use an expired bulletin says "last week's bulletin says..." or does not use it.</li>
+  <li><b>Licence on every row.</b> Every stored document keeps its licence, so a tenant export or a partner API can drop what may not be shared (the soil map, for example).</li>
+</ul>
+<div class="post"><span class="lab">Post idea</span><p><b>Hook:</b> Nepal's weekly farm weather bulletin is public. When we extracted its text, the word for rain came out as gibberish.</p><p><b>The credible fact:</b> DHM's weekly agro-met bulletin (Mangsir 10, 2083) uses a font whose text layer breaks Devanagari: <span class="deva">वर्षा</span> extracts as <span class="deva">ििाा</span>. Public data is not the same as usable data.</p></div>
+
+<h2 id="build">5. How Boli builds it</h2>
+<p>The whole system on one page. Data comes in on a schedule, a person approves what becomes knowledge, the knowledge is attached to real places and crops, and every answer is assembled from that knowledge plus calculations done by code.</p>
+<div class="fig wide"><svg viewBox="0 0 980 360" role="img" aria-labelledby="pipeT">
+<title id="pipeT">From public sources to a cited answer on Viber</title>
+<style>.pb{fill:#e6edfb;stroke:#1d4fb8;stroke-width:1.2}.pg{fill:#e3f3e9;stroke:#1f7a45;stroke-width:1.2}.py{fill:#fff4d6;stroke:#a87400;stroke-width:1.2}.pr{fill:#fbe7e5;stroke:#b3261e;stroke-width:1.2}.pt{font:600 13px Archivo,Arial,sans-serif;fill:#000}.ps{font:12px Inter,Arial,sans-serif;fill:#000}.pl{font:700 12px Archivo,Arial,sans-serif;fill:#000;letter-spacing:.06em}</style>
+<defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<text class="pl" x="20" y="26">SOURCES</text><text class="pl" x="200" y="26">JOBS (apps/jobs)</text><text class="pl" x="400" y="26">REVIEW</text><text class="pl" x="560" y="26">KNOWLEDGE</text><text class="pl" x="780" y="26">ANSWER</text>
+<rect class="pb" x="20" y="40" width="150" height="40" rx="8"/><text class="ps" x="30" y="65">DHM + NARC bulletins</text>
+<rect class="pb" x="20" y="90" width="150" height="40" rx="8"/><text class="ps" x="30" y="115">Forecast grid, POWER</text>
+<rect class="pb" x="20" y="140" width="150" height="40" rx="8"/><text class="ps" x="30" y="165">Kalimati prices</text>
+<rect class="pb" x="20" y="190" width="150" height="40" rx="8"/><text class="ps" x="30" y="215">Pesticide lists</text>
+<rect class="pb" x="20" y="240" width="150" height="40" rx="8"/><text class="ps" x="30" y="265">Diary, manuals, census</text>
+<rect class="pg" x="200" y="40" width="170" height="90" rx="10"/><text class="pt" x="212" y="64">Fetch + read</text><text class="ps" x="212" y="84">schedule per source,</text><text class="ps" x="212" y="100">Kagaj reader for PDFs,</text><text class="ps" x="212" y="116">BS dates to AD in code</text>
+<rect class="pg" x="200" y="150" width="170" height="80" rx="10"/><text class="pt" x="212" y="174">Extract + tag</text><text class="ps" x="212" y="194">facts tied to place,</text><text class="ps" x="212" y="210">crop, stage, week</text>
+<rect class="py" x="200" y="250" width="170" height="40" rx="8"/><text class="ps" x="212" y="275">Grid to palika averages</text>
+<rect class="pr" x="400" y="60" width="130" height="150" rx="10"/><text class="pt" x="412" y="84">Review queue</text><text class="ps" x="412" y="106">a named agronomist</text><text class="ps" x="412" y="122">approves facts,</text><text class="ps" x="412" y="138">doses and list</text><text class="ps" x="412" y="154">changes; weather</text><text class="ps" x="412" y="170">and prices skip</text><text class="ps" x="412" y="186">review (numbers)</text>
+<rect class="pg" x="560" y="40" width="190" height="90" rx="10"/><text class="pt" x="572" y="64">Ontology tables</text><text class="ps" x="572" y="84">places, crops, calendars,</text><text class="ps" x="572" y="100">products, markets,</text><text class="ps" x="572" y="116">weather cells</text>
+<rect class="pg" x="560" y="150" width="190" height="80" rx="10"/><text class="pt" x="572" y="174">Text chunks</text><text class="ps" x="572" y="194">bge-m3 in pgvector,</text><text class="ps" x="572" y="210">each with source + date</text>
+<rect class="pg" x="560" y="250" width="190" height="40" rx="8"/><text class="ps" x="572" y="275">Calculators (code)</text>
+<rect class="py" x="780" y="40" width="180" height="70" rx="10"/><text class="pt" x="792" y="64">Router + gate</text><text class="ps" x="792" y="84">calc, lookup, retrieve</text><text class="ps" x="792" y="100">or refuse</text>
+<rect class="pg" x="780" y="130" width="180" height="70" rx="10"/><text class="pt" x="792" y="154">boli-chat writes</text><text class="ps" x="792" y="174">Nepali answer from</text><text class="ps" x="792" y="190">the given facts only</text>
+<rect class="py" x="780" y="220" width="180" height="70" rx="10"/><text class="pt" x="792" y="244">Checks</text><text class="ps" x="792" y="264">every number traced,</text><text class="ps" x="792" y="280">citations attached</text>
+<rect class="pb" x="780" y="306" width="180" height="40" rx="8"/><text class="ps" x="792" y="331">Viber / WhatsApp / web</text>
+<path d="M170 60h30M170 110h30M170 160h30M170 210h30M170 260h30" stroke="#000" stroke-width="1.3" fill="none"/>
+<path d="M370 85h30M370 190h30" stroke="#000" stroke-width="1.3" marker-end="url(#pa)" fill="none"/>
+<path d="M530 100h30M530 180h30" stroke="#000" stroke-width="1.3" marker-end="url(#pa)" fill="none"/>
+<path d="M370 270h190" stroke="#000" stroke-width="1.3" marker-end="url(#pa)" fill="none"/>
+<path d="M750 85h30M750 190h14V75h16M750 270h20V80h10" stroke="#000" stroke-width="1.3" fill="none"/>
+<path d="M870 110v20M870 200v20M870 290v16" stroke="#000" stroke-width="1.3" marker-end="url(#pa)" fill="none"/>
+</svg></div>
+<p class="figcap">Blue: outside sources and channels. Green: Boli's stores and steps. Yellow: logic in code. Red: a person decides. Weather and prices are numbers fetched straight from their source and skip review; any text that tells a farmer what to do passes through a person first.</p>
+
+<h3>5.1 Ingestion as long jobs</h3>
+<p>Each source is a job in <code>apps/jobs</code> (boli-jobs), written once as idempotent steps on a job row, exactly like Jawaf's read jobs: <i>fetch the listing, find new files, download, read (Kagaj), extract facts, tag them, queue for review</i>. "Idempotent" means running a step twice does no harm: a file already stored is recognised by its hash and skipped. Fetching a bulletin and reading 18 pages can take minutes and must retry, so by Boli's rules it is a Cloudflare Workflow, not a request. Small, fast things (a forecast pull, today's Kalimati table) still run as scheduled jobs because they must retry quietly when a government site is down, which on 30 November three of them were.</p>
+
+<h3>5.2 The ontology: real things first</h3>
+<p>This is the essay's "ontology first" made concrete. Before any document is chunked, the real things exist as rows, and every fact, chunk, price and forecast points at them.</p>
+<div class="fig wide"><svg viewBox="0 0 980 400" role="img" aria-labelledby="ontT">
+<title id="ontT">The Krishi ontology: places, crops, products, markets, weather and sources</title>
+<style>.ob{fill:#e6edfb;stroke:#1d4fb8;stroke-width:1.2}.og{fill:#e3f3e9;stroke:#1f7a45;stroke-width:1.2}.oy{fill:#fff4d6;stroke:#a87400;stroke-width:1.2}.or{fill:#fbe7e5;stroke:#b3261e;stroke-width:1.2}.ow{fill:#ffffff;stroke:#000;stroke-width:1.2}.ot{font:600 13px Archivo,Arial,sans-serif;fill:#000}.os{font:12px Inter,Arial,sans-serif;fill:#000}.ol{font:700 12px Archivo,Arial,sans-serif;fill:#000;letter-spacing:.06em}</style>
+<defs><marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<text class="ol" x="20" y="24">PLACES</text>
+<rect class="ob" x="20" y="36" width="120" height="34" rx="8"/><text class="ot" x="32" y="58">Province</text>
+<rect class="ob" x="20" y="90" width="120" height="34" rx="8"/><text class="ot" x="32" y="112">District</text>
+<rect class="ob" x="20" y="144" width="120" height="34" rx="8"/><text class="ot" x="32" y="166">Palika</text>
+<rect class="ob" x="20" y="198" width="120" height="34" rx="8"/><text class="ot" x="32" y="220">Ward</text>
+<path d="M80 70v20M80 124v20M80 178v20" stroke="#000" stroke-width="1.3" marker-end="url(#oa)"/>
+<text class="os" x="20" y="252">+ belt, altitude band,</text><text class="os" x="20" y="268">boundary polygon</text>
+<text class="ol" x="250" y="24">CROPS</text>
+<rect class="og" x="250" y="36" width="130" height="34" rx="8"/><text class="ot" x="262" y="58">Crop (paddy)</text>
+<rect class="og" x="250" y="90" width="130" height="34" rx="8"/><text class="ot" x="262" y="112">Variety</text>
+<rect class="og" x="250" y="144" width="130" height="34" rx="8"/><text class="ot" x="262" y="166">Stage</text>
+<path d="M315 70v20M315 124v20" stroke="#000" stroke-width="1.3" marker-end="url(#oa)"/>
+<rect class="oy" x="200" y="214" width="230" height="56" rx="10"/><text class="ot" x="212" y="236">Calendar window</text><text class="os" x="212" y="256">crop + stage + district/altitude</text>
+<path d="M140 161 C175 161 175 230 200 236" stroke="#000" stroke-width="1.3" fill="none" marker-end="url(#oa)"/>
+<path d="M315 178v36" stroke="#000" stroke-width="1.3" marker-end="url(#oa)"/>
+<text class="ol" x="480" y="24">PROBLEMS AND PRODUCTS</text>
+<rect class="og" x="480" y="36" width="160" height="34" rx="8"/><text class="ot" x="492" y="58">Pest / disease</text>
+<rect class="or" x="480" y="110" width="160" height="56" rx="10"/><text class="ot" x="492" y="132">Product</text><text class="os" x="492" y="152">registered / banned</text>
+<rect class="or" x="480" y="190" width="160" height="56" rx="10"/><text class="ot" x="492" y="212">Use rule</text><text class="os" x="492" y="232">dose, interval, source</text>
+<path d="M380 161 H440 V53 H480" stroke="#000" stroke-width="1.3" fill="none" marker-end="url(#oa)"/>
+<text class="os" x="388" y="150">attacks at</text>
+<path d="M560 70v40M560 166v24" stroke="#000" stroke-width="1.3" marker-end="url(#oa)"/>
+<text class="ol" x="700" y="24">NUMBERS OVER TIME</text>
+<rect class="ob" x="700" y="36" width="250" height="56" rx="10"/><text class="ot" x="712" y="58">Weather cell</text><text class="os" x="712" y="78">grid cell, linked to palikas it covers</text>
+<rect class="ob" x="700" y="110" width="250" height="56" rx="10"/><text class="ot" x="712" y="132">Market + daily price</text><text class="os" x="712" y="152">Kalimati first; local haats later</text>
+<rect class="oy" x="700" y="184" width="250" height="56" rx="10"/><text class="ot" x="712" y="206">Programme</text><text class="os" x="712" y="226">subsidy, insurance, loan rule + year</text>
+<path d="M140 200 C400 300 640 300 700 64" stroke="#000" stroke-width="1.1" fill="none" stroke-dasharray="4 4"/>
+<rect class="ow" x="200" y="316" width="580" height="64" rx="10"/><text class="ot" x="214" y="340">Source document</text><text class="os" x="214" y="360">publisher, title, date (BS + AD), URL, licence, valid until, file hash. Every fact, chunk, rule</text><text class="os" x="214" y="374">and price row points here, which is how every answer can name its source.</text>
+<path d="M560 246v70M825 240v76M315 270v46" stroke="#000" stroke-width="1.1" stroke-dasharray="3 3" marker-end="url(#oa)"/>
+</svg></div>
+<p class="figcap">Blue: places and numbers over time. Green: crops and problems. Red: the safety-critical rows that only a reviewer can change. Dashed: "comes from". The dotted curve means a weather cell covers part of one or more palikas.</p>
+<p><b>Why it matters in practice.</b> When Sunita asks "Dhanusha ma gahu kahile ropne?", the system does not search the whole corpus for the word wheat. It resolves <i>Dhanusha</i> to a district row, <i>gahu</i> to the wheat crop row, the date to a stage, then pulls the calendar window row for that pair and the chunks tagged to it, newest first. Search only fills in the explanation.</p>
+
+<h3>5.3 Retrieval with citations</h3>
+<p><b>RAG</b> (retrieval-augmented generation) means: find the relevant passages first, then let the model write an answer using only those passages. Krishi reuses Jawaf's engine and adds two things:</p>
+<ol>
+  <li><b>Filter before search.</b> Chunks are filtered by place, crop, stage and validity date before the vector search ranks them. A Lumbini hill bulletin cannot answer a Dhanusha question, however similar its words.</li>
+  <li><b>Citations are data, not prose.</b> The answer object carries a list of source ids; the channel formats them. The model cannot invent a citation because it never writes one; it can only refer to the numbered passages it was given, and code turns those numbers into names and dates.</li>
+</ol>
+
+<h3>5.4 Calculations are code; the model explains</h3>
+<p>The model is good at language and unreliable at arithmetic and at remembering numbers. So every number in an answer comes from a tool:</p>
+<div class="tablebox narrow"><table>
+<thead><tr><th>Tool</th><th>Takes</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>convert_area</code></td><td>value, from unit, to unit</td><td>bigha / kattha / dhur / ropani / aana / m² / ha</td></tr>
+<tr><td><code>fertiliser_need</code></td><td>crop, area + unit, NPK recommendation id</td><td>kg of urea, DAP, potash and number of 50 kg bags, with the recommendation's source</td></tr>
+<tr><td><code>calendar_window</code></td><td>crop, stage, district or altitude</td><td>start and end dates in BS and AD, source row</td></tr>
+<tr><td><code>weather_actions</code></td><td>palika, crop, stage</td><td>flags: rain in 48 h, heavy rain, heat, cold, wind; with forecast time</td></tr>
+<tr><td><code>product_check</code></td><td>product or active ingredient name</td><td>registered / banned / unknown, list version and date</td></tr>
+<tr><td><code>programme_finder</code></td><td>palika, crop, farmer category</td><td>matching programmes with procedure year and office to contact</td></tr>
+<tr><td><code>price_lookup</code></td><td>product, market, date</td><td>min, max, average, unit, date, "wholesale, Kathmandu" label</td></tr>
+</tbody></table></div>
+<p>After the model writes the answer, a <b>number check</b> scans it: every number must appear in a tool result or a cited passage. If one does not, the answer is regenerated once, then replaced by a plain "I could not answer this reliably; ask your JTA". The essay's "silence about gaps" rule applies here: a missing number is said, never guessed.</p>
+
+<h3>5.5 The pesticide gate</h3>
+<p>The owner's safety rules, as a flow that runs in code before the model sees the question:</p>
+<div class="fig mid"><svg viewBox="0 0 760 380" role="img" aria-labelledby="gateT">
+<title id="gateT">How a pesticide question is gated</title>
+<style>.gq{fill:#fff4d6;stroke:#a87400;stroke-width:1.2}.gg{fill:#e3f3e9;stroke:#1f7a45;stroke-width:1.2}.gr{fill:#fbe7e5;stroke:#b3261e;stroke-width:1.2}.gb{fill:#e6edfb;stroke:#1d4fb8;stroke-width:1.2}.gt{font:600 13px Archivo,Arial,sans-serif;fill:#000}.gs{font:12px Inter,Arial,sans-serif;fill:#000}</style>
+<defs><marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<rect class="gb" x="20" y="20" width="200" height="50" rx="10"/><text class="gt" x="32" y="42">Question mentions a</text><text class="gs" x="32" y="60">product, ingredient or spray</text>
+<rect class="gq" x="270" y="20" width="200" height="50" rx="10"/><text class="gt" x="282" y="42">On the banned list?</text><text class="gs" x="282" y="60">name, synonyms, trade names</text>
+<rect class="gr" x="530" y="20" width="210" height="60" rx="10"/><text class="gt" x="542" y="42">Hard block</text><text class="gs" x="542" y="60">say banned + since when,</text><text class="gs" x="542" y="74">route to JTA, log</text>
+<rect class="gq" x="270" y="110" width="200" height="50" rx="10"/><text class="gt" x="282" y="132">On the registered list?</text><text class="gs" x="282" y="150">current version only</text>
+<rect class="gr" x="530" y="110" width="210" height="60" rx="10"/><text class="gt" x="542" y="132">Refuse</text><text class="gs" x="542" y="150">"not registered in Nepal",</text><text class="gs" x="542" y="164">route to JTA, log</text>
+<rect class="gq" x="270" y="200" width="200" height="50" rx="10"/><text class="gt" x="282" y="222">Approved use rule</text><text class="gs" x="282" y="240">with a cited dose?</text>
+<rect class="gr" x="530" y="200" width="210" height="60" rx="10"/><text class="gt" x="542" y="222">Answer without dose</text><text class="gs" x="542" y="240">"ask your JTA for the dose",</text><text class="gs" x="542" y="254">escalate to reviewer</text>
+<rect class="gg" x="270" y="290" width="470" height="70" rx="10"/><text class="gt" x="282" y="312">Answer with the quoted dose</text><text class="gs" x="282" y="332">dose copied from the rule, source named, safety line appended by code:</text><text class="gs" x="282" y="350">"Confirm with your agrovet / JTA before any spray."</text>
+<path d="M220 45h50" stroke="#000" stroke-width="1.3" marker-end="url(#ga)"/>
+<path d="M470 45h60" stroke="#000" stroke-width="1.3" marker-end="url(#ga)"/><text class="gs" x="486" y="38">yes</text>
+<path d="M370 70v40" stroke="#000" stroke-width="1.3" marker-end="url(#ga)"/><text class="gs" x="378" y="94">no</text>
+<path d="M470 135h60" stroke="#000" stroke-width="1.3" marker-end="url(#ga)"/><text class="gs" x="486" y="128">no</text>
+<path d="M370 160v40" stroke="#000" stroke-width="1.3" marker-end="url(#ga)"/><text class="gs" x="378" y="184">yes</text>
+<path d="M470 225h60" stroke="#000" stroke-width="1.3" marker-end="url(#ga)"/><text class="gs" x="486" y="218">no</text>
+<path d="M370 250v40" stroke="#000" stroke-width="1.3" marker-end="url(#ga)"/><text class="gs" x="378" y="274">yes</text>
+</svg></div>
+<p class="figcap">Red boxes are outcomes the model cannot override. The safety line is appended by code, so no prompt or model change can drop it.</p>
+<p>A real example of a use rule we could approve: AAB no. 578 (12 Bhadau 2083) advises, for blast in paddy, <span class="deva">ट्राइसाइक्लाजोल ७५% डब्लुपी</span> (tricyclazole 75% WP) at 2 g per litre of water, every 12 to 14 days, 2 to 3 times, wetting the whole plant. The reviewer checks tricyclazole against the current registered list, enters the rule with that bulletin as its source, and only then can the assistant quote it.</p>
+
+<h3>5.6 Evaluation with the people who will use it</h3>
+<ul>
+  <li><b>A gold set before any pilot.</b> Collect real questions from 10 to 20 JTAs and agrovets in Madhesh (by voice note or form), aim for about 300 <i>(our target, not a measured number)</i>, covering every v1 capability and the refusals. A NARC scientist or senior JTA writes the correct answer as a list of atomic facts ("sow window starts X", "product Y is banned").</li>
+  <li><b>Score what matters.</b> Fact accuracy (share of atomic facts right), citation correctness (does the cited passage say it), refusal correctness (refused what it must, answered what it may), and a <b>policy alignment rate</b>, the share of answers that obey the safety rules (a metric from the Ghana Pezego-HITL work). One number is a hard gate: <b>banned-product leaks = 0</b>.</li>
+  <li><b>Why atomic facts.</b> Digital Green's DG-EVAL measured fact recall rising from 26.2% to 50.3% after fine-tuning: even the best system missed half the facts. You only see that if you score facts, not "does it sound right".</li>
+  <li><b>In the pilot:</b> every answer has a thumbs down and "wrong" button; every flagged answer goes to the review queue with the conversation attached; the gold set grows from real failures.</li>
+</ul>
+
+<h3>5.7 Nepali first</h3>
+<p>Input arrives in three forms, often mixed in one message: Devanagari Nepali, romanised Nepali ("gahu kahile ropne") and English farm words ("DAP", "urea", "blast"). The bge-m3 embedding model handles mixed scripts; a small transliteration step (romanised to Devanagari) before search improves recall. Answers come in plain Nepali by default, short, one action per message, with English product names kept as printed on the label. Maithili and Bhojpuri come with Swar and need native speakers on the review team, not just a translation model.</p>
+
+<h2 id="modules">6. Where it runs in Boli: an admin module and a product module</h2>
+<p>The owner's framing: most people will never come to a platform, so the agriculture work runs <b>inside Boli from the admin side</b>, and the Boli team operates it; but there is also <b>one module, like Jawaf, for organisations that want their own</b>. Two doors onto one shared body of Nepal knowledge.</p>
+
+<h3>Names</h3>
+<div class="tablebox narrow"><table>
+<thead><tr><th>Option</th><th>Meaning</th><th>For</th><th>Against</th></tr></thead>
+<tbody>
+<tr><td><b>Krishi</b> <span class="deva">कृषि</span> (recommended)</td><td>Agriculture</td><td>Every JTA and ministry person reads it instantly; matches how Kagaj and Jawaf name a thing plainly</td><td>Common in app names (Smart Krishi, GeoKrishi, Hamro Krishi), so it is a module name, not a brand</td></tr>
+<tr><td><b>Khet</b> <span class="deva">खेत</span></td><td>Field (a cultivated plot)</td><td>Short, concrete, farmer's word; distinctive as a product name</td><td>Narrower: sounds like crops only, not livestock or markets later</td></tr>
+<tr><td><b>Bali</b> <span class="deva">बाली</span></td><td>Crop / harvest</td><td>Warm, seasonal</td><td>Easily confused with Boli in speech and in search</td></tr>
+</tbody></table></div>
+<p>Below, the admin module is <b>Krishi</b> and the product is <b>Krishi</b> too, in apps/main, the same way Jawaf exists on both sides.</p>
+
+<div class="fig wide"><svg viewBox="0 0 980 380" role="img" aria-labelledby="twoT">
+<title id="twoT">The shared Nepal knowledge layer, the admin module and the product module</title>
+<style>.wb{fill:#e6edfb;stroke:#1d4fb8;stroke-width:1.2}.wg{fill:#e3f3e9;stroke:#1f7a45;stroke-width:1.2}.wy{fill:#fff4d6;stroke:#a87400;stroke-width:1.2}.wr{fill:#fbe7e5;stroke:#b3261e;stroke-width:1.2}.wt{font:600 13px Archivo,Arial,sans-serif;fill:#000}.ws{font:12px Inter,Arial,sans-serif;fill:#000}.wl{font:700 12px Archivo,Arial,sans-serif;fill:#000;letter-spacing:.06em}</style>
+<defs><marker id="wa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<text class="wl" x="20" y="26">ADMIN - apps/admin &gt; Krishi (Boli team)</text>
+<rect class="wr" x="20" y="40" width="430" height="150" rx="12"/>
+<text class="wt" x="36" y="66">Sources</text><text class="ws" x="150" y="66">schedules, last fetch, failures</text>
+<text class="wt" x="36" y="90">Review</text><text class="ws" x="150" y="90">approve facts, doses, list changes</text>
+<text class="wt" x="36" y="114">Knowledge</text><text class="ws" x="150" y="114">places, crops, calendars, products</text>
+<text class="wt" x="36" y="138">Field bot</text><text class="ws" x="150" y="138">Viber + WhatsApp numbers, members</text>
+<text class="wt" x="36" y="162">Questions</text><text class="ws" x="150" y="162">live feed, flags, escalations, evals</text>
+<text class="wl" x="530" y="26">PRODUCT - apps/main &gt; Krishi (organisations)</text>
+<rect class="wb" x="530" y="40" width="430" height="150" rx="12"/>
+<text class="wt" x="546" y="66">Assistant</text><text class="ws" x="660" y="66">name, logo, greeting, area, crops</text>
+<text class="wt" x="546" y="90">Own documents</text><text class="ws" x="660" y="90">notices, catalogues, schemes</text>
+<text class="wt" x="546" y="114">Channels</text><text class="ws" x="660" y="114">their Viber / WhatsApp, web widget</text>
+<text class="wt" x="546" y="138">Members</text><text class="ws" x="660" y="138">their JTAs, staff, lead farmers</text>
+<text class="wt" x="546" y="162">Reports</text><text class="ws" x="660" y="162">questions, gaps, usage, credits</text>
+<rect class="wg" x="160" y="240" width="660" height="66" rx="12"/>
+<text class="wt" x="176" y="264">Shared Nepal knowledge (read-only to tenants)</text>
+<text class="ws" x="176" y="286">ontology, approved facts, bulletins, calendars, pesticide lists, weather cells, prices, all with sources and licences</text>
+<rect class="wy" x="560" y="326" width="400" height="44" rx="10"/><text class="ws" x="574" y="353">Tenant layer: their documents, only their assistant sees them</text>
+<path d="M235 190v50" stroke="#000" stroke-width="1.3" marker-end="url(#wa)"/><text class="ws" x="244" y="222">writes, after review</text>
+<path d="M745 240v-50" stroke="#000" stroke-width="1.3" marker-end="url(#wa)"/><text class="ws" x="754" y="222">reads</text>
+<path d="M760 190v136" stroke="#000" stroke-width="1.3" stroke-dasharray="4 3" fill="none"/>
+<text class="ws" x="20" y="344">Safety rules (banned, registered, safety line)</text><text class="ws" x="20" y="362">apply to both doors and cannot be turned off.</text>
+</svg></div>
+<p class="figcap">One knowledge layer, written only by Boli's reviewed pipeline, read by every assistant. Tenants add documents on top, never underneath: an agrovet chain's catalogue cannot put a banned product back in play.</p>
+
+<h3>6.1 The admin module (apps/admin &gt; Krishi)</h3>
+<p>Built like Jawaf's admin pages (Bots, Demos, Conversations), one route group, one guard. Screens:</p>
+<ul>
+  <li><b>Sources.</b> One row per source from section 4: schedule, last successful fetch, last new item, failures, licence. A "Fetch now" button starts the job. Opens with a StatBand: sources healthy, items waiting for review, last bulletin date.</li>
+  <li><b>Review.</b> The queue of extracted facts: the source page image on the left, the extracted fact on the right, tied to place / crop / stage. Approve, edit, reject. Pesticide use rules and list changes need a reviewer with the <i>agronomist</i> role; others can approve calendars and notices.</li>
+  <li><b>Knowledge.</b> Browse the ontology: Madhesh &gt; Dhanusha &gt; palikas; paddy &gt; varieties &gt; stages &gt; windows; products with registry status and version. Every row shows its sources.</li>
+  <li><b>Pesticide lists.</b> Versioned registered and banned lists with "effective from" dates and the notice that changed them. Changing one is logged and needs two people.</li>
+  <li><b>Field bot.</b> Boli's own assistant for extension workers: its Viber bot and WhatsApp number, the enrolled members (who invited them, their palika), the welcome message and the weekly digest.</li>
+  <li><b>Questions.</b> A live feed with filters: unanswered, refused, flagged wrong, escalated. Each escalation names the expert it went to and when they answered. Tags show which capability was used. This is where the gold set grows.</li>
+  <li><b>Evaluations.</b> Gold-set runs over time: fact accuracy, citation correctness, policy alignment, banned leaks.</li>
+</ul>
+<p><b>Roles:</b> Boli editor (runs sources, approves non-chemical facts), agronomist reviewer (named, approves doses and list changes, answers escalations), partner viewer (a NARC or province contact sees the questions and gaps for their area, read-only).</p>
+
+<h3>6.2 The product module (apps/main &gt; Krishi)</h3>
+<p>For a cooperative, an agrovet chain, a palika, or a bank's agriculture desk that wants its own assistant. It is Jawaf with the Nepal agriculture layer switched on:</p>
+<ul>
+  <li><b>Create an assistant:</b> name, logo, greeting, the area it serves (province, districts, palikas) and crops. The area filters the shared knowledge.</li>
+  <li><b>Add their own documents:</b> a palika's programme notice, a cooperative's loan products, an agrovet's catalogue. They go through the same reader and chunking as Jawaf; their chunks are private to their assistant. Catalogue products still pass the pesticide gate.</li>
+  <li><b>Connect their channels:</b> their Viber bot or WhatsApp number, or a web widget on their site.</li>
+  <li><b>Members and reports:</b> their staff, the questions asked, gaps ("12 questions about mustard this week, no source"), credits used.</li>
+</ul>
+<p>Billing reuses Boli's credits; a palika contract can prepay credits for a year (section 9).</p>
+
+<h3>6.3 The data model sketch</h3>
+<p>New tables in a <code>krishi.ts</code> schema file, next to <code>jawaf.ts</code>. Documents, pages and chunks reuse Jawaf's tables with a <code>knowledge_scope</code> of <i>shared</i> or a tenant's workspace id.</p>
+<pre>-- places (seeded once from official boundaries)
+krishi_place        id, kind (province|district|palika|ward), parent_id, name_ne, name_en,
+                    belt (terai|hill|mountain), altitude_min, altitude_max, boundary (geojson key in R2)
+
+-- crops
+krishi_crop         id, name_ne, name_en, synonyms[]
+krishi_variety      id, crop_id, name, released_by, release_year, suited_belts[], source_id
+krishi_stage        id, crop_id, name_ne, name_en, order
+krishi_window       id, crop_id, stage_id, place_id | altitude band, start_bs, end_bs, start_ad, end_ad,
+                    source_id, approved_by, approved_at
+
+-- problems and products (reviewer-only writes)
+krishi_problem      id, kind (pest|disease|deficiency), name_ne, name_en, crops[]
+krishi_product      id, common_name, trade_names[], status (registered|banned|restricted|unknown),
+                    list_version_id
+krishi_list_version id, kind (registered|banned), edition, effective_from, notice_source_id
+krishi_use_rule     id, product_id, problem_id, crop_id, dose_text, dose_value, dose_unit, interval_days,
+                    max_applications, source_id, approved_by, approved_at
+
+-- numbers over time
+krishi_weather_cell id, grid (open-meteo|power|chirps), lat, lon, place_ids[]
+krishi_forecast     cell_id, issued_at, valid_at, rain_mm, tmax, tmin, rh, wind   -- rolling 10 days
+krishi_market       id, name, place_id, kind (wholesale|haat|collection)
+krishi_price        market_id, product, unit, date_bs, date_ad, min_paisa, max_paisa, avg_paisa, source_id
+krishi_programme    id, kind (subsidy|insurance|loan), name, procedure_year, place_id, rules (jsonb), source_id
+
+-- provenance (every row above points here)
+krishi_source       id, publisher, title, url, published_bs, published_ad, licence, valid_until,
+                    file_key (R2), file_hash, fetched_at
+
+-- operations
+krishi_fact         id, source_id, page, text, place_id, crop_id, stage_id, status (pending|approved|rejected)
+krishi_escalation   id, conversation_id, message_id, reason, expert_user_id, answered_at, outcome</pre>
+<p>Money is in paisa (integers), dates are stored in both calendars, files are R2 keys: Boli's standing rules. Farmer personal data is deliberately absent: the assistant stores the member's phone, palika and role, not a farm register.</p>
+
+<h2 id="channels">7. Channels: where the answers arrive</h2>
+<p>No standalone app. GeoKrishi's experience (GSMA / Radicle, 2025) is the warning: 43% of users stopped after 7 to 12 months, 32% of attrition was tied to app updates confusing users, and many women knew only WhatsApp and Messenger, taught by migrant husbands.</p>
+<div class="tablebox"><table>
+<thead><tr><th>Channel</th><th>How it works</th><th>Cost (as checked)</th><th>Requirements</th><th>v1</th></tr></thead>
+<tbody>
+<tr><td><b>WhatsApp</b> (Cloud API)</td><td>A business number; members message it; proactive alerts need approved templates</td><td>Per-message pricing since 1 Jul 2025; messages from users are free. From 1 Oct 2026 service replies are charged after 1,000 free per number per month, and Nepal has its own rate card (rates lowered; exact figures not verified). Eligible government and non-profit organisations are exempt from service charges through 31 Dec 2027</td><td>Meta business account, a phone number, a payment method, template approval</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>Viber</b> (chatbot)</td><td>A Viber chatbot that people subscribe to; replies inside a session</td><td>Viber's model: a monthly chatbot licence fee plus chatbot-initiated messages; session messages included. One Nepal reseller lists a 115 EUR monthly minimum <span class="tag unv">UNVERIFIED</span></td><td>Viber partner or reseller account (Sparrow SMS offers Viber business messaging in Nepal)</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>Web</b></td><td>A Boli page and an embeddable widget</td><td>Boli's own hosting</td><td>None</td><td><span class="tag yes">Yes</span></td></tr>
+<tr><td><b>Voice notes</b></td><td>Record a question on WhatsApp / Viber; get text plus a voice reply</td><td>Speech compute</td><td>Swar (Boli speech) ready for Nepali, later Maithili / Bhojpuri</td><td><span class="tag no">With Swar</span></td></tr>
+<tr><td><b>IVR</b> (phone menu)</td><td>Call a number, press keys or speak</td><td>Telco partnership</td><td>Nepal Telecom ran a free IVR (32100) with Viamo; current status unknown</td><td><span class="tag no">Later</span></td></tr>
+</tbody></table></div>
+<p><b>Why the non-profit exemption matters:</b> if a partner NGO or a government office owns the WhatsApp number and Boli runs the assistant behind it, service replies may be free until the end of 2027. Worth asking the first partner.</p>
+<h3>Offline realities in the field</h3>
+<ul>
+  <li><b>Short messages.</b> One action per message, under a screen. Long answers become "reply 1 for details".</li>
+  <li><b>Weak signal.</b> Answers must be text first (small), with an optional voice note; no images needed to understand.</li>
+  <li><b>Shared phones.</b> A phone may belong to a son abroad; never assume one phone is one farmer. Members are enrolled by a JTA, who vouches for them.</li>
+  <li><b>Pushes are earned.</b> A weekly Friday digest (after the DHM bulletin lands): this week's weather and the top bulletin advice for the member's palika and crops. Alerts only for heavy rain, heat or cold.</li>
+  <li><b>Offline fallback.</b> The JTA is the offline channel: the assistant makes the JTA faster at answering calls, not obsolete.</li>
+</ul>
+<div class="post"><span class="lab">Post idea</span><p><b>Hook:</b> We are not building a farm app. GeoKrishi's own research shows why.</p><p><b>The credible fact:</b> 43% of GeoKrishi users stopped after 7 to 12 months, and 32% of attrition was tied to app updates (GSMA / Radicle report, 2025). Meet people in Viber and WhatsApp, where they already are.</p></div>
+
+<h2 id="partners">8. Partners, and how to approach them</h2>
+<p>The ministry that existed when most reports were written is gone. Every approach goes to the <b>Ministry of Agriculture, Forests and Environment</b> (from 14 May 2026), or to the province and palika, or to the research council directly.</p>
+<div class="tablebox"><table>
+<thead><tr><th>Order</th><th>Who</th><th>What we want</th><th>What they get</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><b>NARC</b>: National Agro-Meteorology Research Centre (AAB authors) and the National Soil Science Research Centre (soil map)</td><td>A direct feed of AABs; written permission to use the soil map in a commercial service; a named scientist as reviewer</td><td>Their bulletins reach extension workers the week they are issued, with a report of what people asked; credited on every answer</td></tr>
+<tr><td class="num">2</td><td><b>Madhesh Province</b> agriculture ministry and its agriculture directorate</td><td>Pilot permission; introductions to palika agriculture sections; 50 JTAs, agrovets and lead farmers</td><td>A tool for their staff, at no cost in the pilot; a weekly report of field questions</td></tr>
+<tr><td class="num">3</td><td><b>DHM agro-met section</b></td><td>Bulletin feed, forecast data or API, station list</td><td>Their bulletin read and quoted, with feedback on what was unclear</td></tr>
+<tr><td class="num">4</td><td><b>Plant Quarantine and Pesticide Management Centre</b></td><td>The current registered and banned lists as a spreadsheet, and notice of changes</td><td>Enforcement help: every banned-product question is refused and counted</td></tr>
+<tr><td class="num">5</td><td><b>AITC</b> (Agriculture Information and Training Centre)</td><td>Krishi Diary as a file, technical manuals, their call-centre FAQ</td><td>A channel for their content; question data for the next diary</td></tr>
+<tr><td class="num">6</td><td><b>GeoKrishi / Smart Krishi</b></td><td>Partnership: their users and field agents, Boli's answering engine</td><td>An AI layer they did not have to build (section 9)</td></tr>
+<tr><td class="num">7</td><td><b>ICIMOD</b> (SERVIR-HKH: RiceMapEngine, drought watch; Prakop flood alerts)</td><td>Rice maps and drought indicators, flood alerts</td><td>Their science delivered to the field</td></tr>
+<tr><td class="num">8</td><td><b>Donors</b>: FAO Digital Villages, IFAD, World Bank FANSEP-II</td><td>Grant or programme contract (section 9)</td><td>A working, measured digital advisory service</td></tr>
+</tbody></table></div>
+<h3>What to bring to the first meeting</h3>
+<ul>
+  <li>The working assistant on a phone, answering from public data, with citations, in Nepali.</li>
+  <li>The gold-set scores, including the refusals and the zero banned leaks.</li>
+  <li>The pesticide gate, shown live with a banned product.</li>
+  <li>A one-page ask: what we want from them, what they get, how their data is credited and licensed, and that it runs on open models Boli hosts, so the data does not leave the country's control.</li>
+  <li>The essay's measure of success: decisions changed, not messages sent.</li>
+</ul>
+<h3>A sample first message (to NARC's agro-meteorology centre)</h3>
+<div class="draft" id="mailNarc">Subject: Your weekly Agro-met Advisory Bulletin, delivered to JTAs on Viber and WhatsApp
+
+Namaste,
+
+I am Niraj Jha, founder of Boli, a Nepali company that builds AI on open models that we host ourselves. We have built a small assistant that reads your weekly Agro-met Advisory Bulletin and DHM's weekly bulletin and answers questions from extension workers in Nepali, quoting the bulletin by issue number and date. It refuses any pesticide that is banned or not registered, and ends every chemical answer with "confirm with your agrovet / JTA".
+
+We would like to pilot it with about 50 JTAs, agrovets and lead farmers in Madhesh for one season, and we would like NARC to be part of it: a direct copy of each bulletin when it is issued, a scientist who reviews the answers we are unsure of, and permission to use the digital soil map for fertiliser advice.
+
+In return, your advice reaches the field the week it is issued, every answer credits NARC, and you get a weekly report of what extension workers asked and where the bulletin had no answer.
+
+Could we show you a 15-minute demo at your office in the next two weeks?
+
+Niraj Jha
+Boli</div>
+<button class="copy" type="button" data-copy="mailNarc">Copy message</button>
+
+<h3>What the pilot looks like</h3>
+<div class="tablebox narrow"><table>
+<tbody>
+<tr><th>Where</th><td>Madhesh: two or three districts (for example Dhanusha, Siraha, Mahottari), about 10 palikas</td></tr>
+<tr><th>Who</th><td>50 people: about 20 JTAs / JTs, 15 agrovets, 15 lead farmers <i>(proposed split)</i></td></tr>
+<tr><th>When</th><td>One full paddy season: Asar to Kartik 2084 (about June to November 2027), after the 90-day build ends in February</td></tr>
+<tr><th>What</th><td>v1 capabilities on Viber and WhatsApp, text only; weekly digest; named reviewer on call</td></tr>
+<tr><th>Measured</th><td>Weekly active members; answers with a citation; fact accuracy on the growing gold set; escalations answered within 24 h; banned leaks (must be 0); and decisions changed: a follow-up question a week later, "did you act on this?"</td></tr>
+<tr><th>Success</th><td><i>Targets for the owner to set</i>, suggested: at least half of members active weekly by mid-season, 90% of answers cited, 0 banned leaks, and 20 documented decisions changed (a spray delayed before rain, a variety chosen, an insurance claim filed)</td></tr>
+</tbody></table></div>
+
+<h2 id="money">9. Who pays</h2>
+<p>Almost every farm advisory service in the world is paid for by donors or governments; farmer subscriptions are rare (research notes, section 4). USAID's March 2025 exit, 34 projects worth Rs 46.12 billion including agriculture work, shows what donor dependence costs. So the plan is a <b>sequence</b> that moves from grant money to contract money, with partnerships and B2B in parallel.</p>
+<div class="fig wide"><svg viewBox="0 0 980 200" role="img" aria-labelledby="payT">
+<title id="payT">The four payer paths as a sequence</title>
+<style>.yb{fill:#e6edfb;stroke:#1d4fb8;stroke-width:1.2}.yg{fill:#e3f3e9;stroke:#1f7a45;stroke-width:1.2}.yy{fill:#fff4d6;stroke:#a87400;stroke-width:1.2}.yt{font:600 13px Archivo,Arial,sans-serif;fill:#000}.ys{font:12px Inter,Arial,sans-serif;fill:#000}</style>
+<defs><marker id="ya" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<rect class="yy" x="20" y="30" width="220" height="90" rx="10"/><text class="yt" x="32" y="54">1. Grants</text><text class="ys" x="32" y="74">IFAD digital advisory, FAO DVI,</text><text class="ys" x="32" y="90">FANSEP-II: pay for the pilot</text><text class="ys" x="32" y="106">and the evidence</text>
+<rect class="yg" x="260" y="30" width="220" height="90" rx="10"/><text class="yt" x="272" y="54">2. Province / palika</text><text class="ys" x="272" y="74">yearly contracts once the</text><text class="ys" x="272" y="90">pilot shows decisions changed</text>
+<rect class="yb" x="500" y="30" width="220" height="90" rx="10"/><text class="yt" x="512" y="54">3. Partner app</text><text class="ys" x="512" y="74">GeoKrishi / Smart Krishi use</text><text class="ys" x="512" y="90">Boli's engine; per-answer fee</text><text class="ys" x="512" y="106">or revenue share</text>
+<rect class="yb" x="740" y="30" width="220" height="90" rx="10"/><text class="yt" x="752" y="54">4. Banks and insurers</text><text class="ys" x="752" y="74">agri desks, enrolment and</text><text class="ys" x="752" y="90">claims help; product module</text>
+<path d="M240 75h20M480 75h20M720 75h20" stroke="#000" stroke-width="1.3" marker-end="url(#ya)"/>
+<text class="ys" x="20" y="150">Months 0 to 9: grants carry the pilot. Months 6 to 18: first province or palika contracts. Partner and B2B talks start early but sign</text>
+<text class="ys" x="20" y="168">after there is evidence. Timeline is our proposal, not a commitment from any payer.</text>
+</svg></div>
+<div class="tablebox"><table>
+<thead><tr><th>Path</th><th>Evidence it exists</th><th>Pros</th><th>Cons</th></tr></thead>
+<tbody>
+<tr><td><b>Donor / programme grants</b></td><td>IFAD regional grant for digital advisory services in Nepal, Bhutan and Pakistan (approval document Aug 2026); IFAD R-HVAP (about US$120.9 m, launched Jul 2025); World Bank FANSEP-II (closes June 2027); FAO Digital Villages Initiative (Tele Plant Doctor, Kisan Portal, municipal portals)</td><td>Pays for the expensive first year: data work, reviewers, evaluation. Brings credibility with the ministry</td><td>Slow, reporting-heavy, ends. FANSEP-II's close in June 2027 leaves little time; IFAD's grant will have its own implementing partner to approach. Donor exits happen (USAID 2025)</td></tr>
+<tr><td><b>Province or palika contracts</b></td><td>Provinces now administer the insurance premium subsidy (2083 procedure); palikas fund GeoKrishi locally and run portals (Kalinchowk and others)</td><td>Recurring, local, close to users; 7 provinces and 753 palikas</td><td>Small budgets, slow procurement, high cost of selling to each palika. Needs a template contract and a province to bundle palikas</td></tr>
+<tr><td><b>Partner with an existing app</b></td><td>GeoKrishi: 203,000+ direct users (GSMA, Mar 2025), ~50 field agents; Smart Krishi: 270,000+ users claimed (2020)</td><td>Users and field agents on day one; Boli stays the engine, not a consumer brand</td><td>Their churn becomes ours; their brand on our answers; must keep the safety rules non-negotiable in the contract</td></tr>
+<tr><td><b>Banks and insurers (B2B)</b></td><td>Banks must lend 15% to agriculture (deadline extended); concessional loans with NRB finding over 30% misuse; 704,864 insurance policies FY 2021/22 to 2025/26 but only 2,107 crop policies in 2025/26</td><td>Real budgets; crop insurance is under-sold and needs explaining</td><td>Privacy risk: farmer data for underwriting must never flow without consent; conflict if the payer wants to sell products through the bot</td></tr>
+</tbody></table></div>
+<h3>Pricing illustrations</h3>
+<div class="note"><strong>Illustration only.</strong> These numbers are made up to show the shape of each deal, so the owner can react to a structure. None is a quote, a cost estimate or a market price.</div>
+<ul>
+  <li><b>Grant budget line:</b> "Digital advisory for 50 extension workers in Madhesh, one season: build, data, reviewers, channels, evaluation", priced from Boli's real costs once the 90 days are done.</li>
+  <li><b>Palika plan:</b> a yearly fee per palika that includes up to N members and a credit allowance, with the shared knowledge included and their own notices added. Example shape: Rs X per year for 30 members.</li>
+  <li><b>Partner API:</b> a per-answer price in Boli credits, the same credits the Jawaf API uses, with a monthly minimum.</li>
+  <li><b>Bank or insurer desk:</b> the product module with their documents (loan products, claim steps) on top of the shared layer, per seat per month.</li>
+</ul>
+<div class="post"><span class="lab">Post idea</span><p><b>Hook:</b> Nepal sold 704,864 farm insurance policies in five years. In the last year, only 2,107 of them covered crops.</p><p><b>The credible fact:</b> Kathmandu Post, 19 August 2026: livestock and fish dominate; crop insurance barely moves. Explaining the subsidy is a job an assistant can do.</p></div>
+
+<h2 id="risks">10. Risks, and what we do about each</h2>
+<div class="tablebox"><table>
+<thead><tr><th>Risk</th><th>What it looks like</th><th>What we do</th></tr></thead>
+<tbody>
+<tr><td><b>Wrong advice</b></td><td>A wrong sowing window, a stale bulletin, a hill bulletin used for the Terai</td><td>Filter by place and date before search; every answer cited; expired facts never used silently; flag button on every answer; reviewer queue; gold set grows from failures</td></tr>
+<tr><td><b>Pesticide liability</b></td><td>A dose that harms a person, a crop or a buyer's residue test; a banned product suggested</td><td>The gate in section 5.5: banned is a hard block, only registered products, doses only quoted from an approved rule with its source, the safety line appended by code; no tank mixes, no veterinary doses; terms of use that state the assistant advises and the JTA / agrovet decides</td></tr>
+<tr><td><b>Data licences</b></td><td>The soil map is non-commercial and no-derivatives; Kalimati says "all rights reserved"; Open-Meteo's free API is non-commercial</td><td>Licence stored on every source row; soil map only after written permission; a letter from the Kalimati Board before prices go to users; Open-Meteo paid or self-hosted; NASA POWER, CHIRPS v3, ERA5, SoilGrids are CC BY or open</td></tr>
+<tr><td><b>Farmer data and consent</b></td><td>Phone numbers, palikas and questions are personal data; Nepal's data-protection framework is weak (Annapurna Express commentary); banks would like farmer data</td><td>Store the minimum (phone, palika, role); no farm register; a plain-language consent message at enrolment; photos kept only with explicit consent; no data to any payer without a person's yes; deletion on request (Boli's erasure package)</td></tr>
+<tr><td><b>Donor dependence</b></td><td>A grant ends and the service stops (USAID terminated 34 projects in Nepal in March 2025)</td><td>The payer sequence in section 9: grants pay for evidence, contracts pay for running</td></tr>
+<tr><td><b>Churn</b></td><td>GeoKrishi: 43% stopped after 7 to 12 months; broken phones, no support, confusing updates</td><td>No app; JTAs onboard and support members in person; nothing to update; a weekly digest that is useful on its own</td></tr>
+<tr><td><b>Advice that cannot be acted on</b></td><td>"Apply urea" during a shortage; a variety no agrovet stocks. GeoKrishi users said recommended inputs were often unavailable locally</td><td>Agrovets are first users, so their "we don't have it" is captured; answers offer what to do if the input is missing; fertiliser shortages tracked as notices</td></tr>
+<tr><td><b>Sources go down</b></td><td>On 30 Nov 2026 the NARC site, mfd.gov.np and amis.gov.np did not respond from our checks</td><td>Store every file we fetch (R2) with its hash; mirrors as fallback; source health on the admin Sources screen</td></tr>
+<tr><td><b>Conflict of interest</b></td><td>An agrovet chain or input company pays and wants its products recommended</td><td>Shared knowledge is read-only to tenants; product recommendations come only from approved rules; tenant documents cannot override the gate</td></tr>
+</tbody></table></div>
+
+<h2 id="world">11. What others learned</h2>
+<div class="tablebox xwide"><table>
+<thead><tr><th>Who</th><th>What they did</th><th>Copy this</th><th>Avoid this</th></tr></thead>
+<tbody>
+<tr><td><b>Digital Green Farmer.CHAT</b> (Kenya, India, Ethiopia, Nigeria)</td><td>RAG over vetted extension content on WhatsApp, Telegram and web; 125,000 users and 1.5 m messages by Feb 2025 (CGAP); voice notes; women became power users</td><td>Answer only from vetted content; separate fact retrieval from conversation; score atomic facts (DG-EVAL: fine-tuning raised fact recall from 26.2% to 50.3%)</td><td>Their paper warns of fabricated pesticide doses: never let the model state a dose from memory</td></tr>
+<tr><td><b>UlangiziAI</b> (Malawi)</td><td>WhatsApp voice notes in and out, answers from government extension manuals with citations and links</td><td>Citations on every answer; government manuals as the core; voice in and out</td><td>Translation chains lose meaning; test each language with native speakers</td></tr>
+<tr><td><b>Kisan e-Mitra</b> (India, PM-KISAN)</td><td>A narrow assistant for one scheme's grievances: 3 m+ grievances for 290,000+ farmers since Feb 2024 (Wadhwani AI, Jul 2025); 11 languages, voice</td><td>Narrow scope is where accuracy is proven; the subsidy / insurance finder follows this model</td><td>Trying to answer everything in v1</td></tr>
+<tr><td><b>KissanAI Dhenu</b> (India)</td><td>Open agriculture models fine-tuned from Llama (Dhenu2 on Llama 3.1 8B); vision variant with a company-claimed "95.1% precision"</td><td>Open weights, sold B2B to agri companies</td><td>Accuracy claims without independent tests; inconsistent licence tags. Fine-tuning before having a gold set</td></tr>
+<tr><td><b>PlantVillage Nuru</b> (Africa, cassava)</td><td>Offline on-phone diagnosis of cassava disease; in a 2020 study about as accurate as experts with six leaves, 1.5 times extension agents</td><td>Peer-reviewed accuracy before scale; works offline; one crop</td><td>Assuming a general vision model can diagnose Nepal's crops: Nuru was trained on field-labelled images of one crop. That is why photo diagnosis is not in v1</td></tr>
+</tbody></table></div>
+<p><b>The pattern across all of them:</b> vetted corpus with citations, narrow scope first, voice and WhatsApp over apps, pesticide name and dose treated as the riskiest output, and almost always a donor or government paying.</p>
+<div class="post"><span class="lab">Post idea</span><p><b>Hook:</b> The best farm chatbot study we found missed half the facts, and that was after fine-tuning.</p><p><b>The credible fact:</b> Digital Green's DG-EVAL: fine-tuning raised fact recall from 26.2% to 50.3%. Score facts, not vibes, before a farmer sees an answer.</p></div>
+
+<h2 id="plan">12. The 90-day experiment, on public data only</h2>
+<p>From Monday 1 December 2026 to Sunday 28 February 2027. No MoU needed until week 12. Each week ends with something that can be shown. The one gate: <b>no real user sees an answer until the gold set shows zero banned-product leaks</b>.</p>
+<div class="weeks">
+  <div class="wk"><b class="w">Week 1<br>1-7 Dec</b><p>Write the plan doc. Seed the place table for Madhesh (8 districts and their palikas). First jobs: DHM weekly bulletin and NASA POWER for every Madhesh palika. Decide Open-Meteo: paid Standard plan or self-host. Write to the Kalimati Board for a data letter.</p></div>
+  <div class="wk"><b class="w">Week 2<br>8-14 Dec</b><p>NARC AAB sweep across NARC and mirror sites; back-fill every 2083 issue we can find. Run both bulletins through the Kagaj reader; fix the font damage; BS / AD dates in code. Source table with licences.</p></div>
+  <div class="wk"><b class="w">Week 3<br>15-21 Dec</b><p>Enter the 2081 registered list and the banned list (versioned, with the Dec 2024 additions) by hand, checked by a second person. Build <code>product_check</code> and the pesticide gate. Test it with 50 product names, including trade names and misspellings.</p></div>
+  <div class="wk"><b class="w">Week 4<br>22-28 Dec</b><p>Calculators: <code>convert_area</code>, <code>calendar_window</code>, <code>weather_actions</code>. Paddy and wheat calendar rows for Madhesh from Krishi Diary 2083 (get the file from AITC) and the AABs, every row with its source.</p></div>
+  <div class="wk"><b class="w">Week 5<br>29 Dec-4 Jan</b><p>Admin Krishi: Sources and Review screens. Review the first 200 extracted facts; measure how long review takes per fact (this sets reviewer cost).</p></div>
+  <div class="wk"><b class="w">Week 6<br>5-11 Jan</b><p>Answer engine: router, place-and-date filtered retrieval, number check, appended safety line. Answers visible inside the admin as a test console.</p></div>
+  <div class="wk"><b class="w">Week 7<br>12-18 Jan</b><p>Collect real questions: 10 to 20 JTAs and agrovets in Dhanusha and Siraha, by phone and voice note, through personal contacts and the palika offices. Target about 300 questions.</p></div>
+  <div class="wk"><b class="w">Week 8<br>19-25 Jan</b><p>Gold answers written as atomic facts with a reviewer. First evaluation run: fact accuracy, citation correctness, refusals, banned leaks. Fix the worst three failure types.</p></div>
+  <div class="wk"><b class="w">Week 9<br>26 Jan-1 Feb</b><p>WhatsApp number and Viber bot connected for a test group of 5 people. Friday digest after the DHM bulletin lands.</p></div>
+  <div class="wk"><b class="w">Week 10<br>2-8 Feb</b><p>Kalimati prices (if the letter came) and the insurance / subsidy finder. Second evaluation run; the banned-leak gate must be 0.</p></div>
+  <div class="wk"><b class="w">Week 11<br>9-15 Feb</b><p>Closed test with 10 real users for two weeks on live wheat-season questions. Questions screen, flags and escalations to a named reviewer.</p></div>
+  <div class="wk"><b class="w">Week 12<br>16-22 Feb</b><p>Meetings with the evidence: NARC demo, Madhesh agriculture ministry, Plant Quarantine and Pesticide Management Centre, AITC. Ask for the MoU and the pilot permission.</p></div>
+  <div class="wk"><b class="w">Week 13<br>23-28 Feb</b><p>The pilot pitch: scores, three real case stories from the closed test, a budget built from measured costs, an MoU draft, and a grant concept for the IFAD digital advisory channel and FAO. Target: the paddy season pilot from Asar 2084.</p></div>
+</div>
+
+<h2 id="posts">13. Two LinkedIn drafts</h2>
+<p>Plain, specific, no emojis, each crediting the essay. Edit freely; every number in them is sourced above.</p>
+<div class="draft" id="post1">Simeon Deshar's essay "Nepal Is Not a Prompt" (SAGEA) makes a point every AI builder here should read: the model is no longer the hard part. Joining local data is.
+
+We are testing that in agriculture. Nepal has one government farm adviser for roughly every 1,333 farm households (a 2020 study), while 85% of households own a smartphone (MICS 2024/25). The adviser is the bottleneck, so we are building for the adviser first: JTAs, agrovets and lead farmers in Madhesh, on Viber and WhatsApp.
+
+Following the essay, we model the real things before any chatbot: province, district, palika, ward; crop, variety, stage, sowing window; registered and banned pesticides. Every answer points back to a dated source, like the weekly agro-met bulletin.
+
+The most important thing it does is refuse. Ask about chlorpyrifos and it says no: Nepal banned its import and sale in December 2024. It never states a pesticide dose from memory, and every chemical answer ends with "confirm with your agrovet or JTA".
+
+We start with public data only. If you work on extension in Madhesh, I would like to hear what your JTAs get asked most.</div>
+<button class="copy" type="button" data-copy="post1">Copy draft</button>
+
+<div class="draft" id="post2">Public data is not the same as usable data.
+
+This week we pulled every public source an agriculture assistant for Nepal could use: DHM's weekly agro-met bulletin, the NARC advisory bulletin, Kalimati prices, NASA POWER, CHIRPS, SoilGrids, the pesticide lists.
+
+What we found:
+- DHM's weekly bulletin is public and weekly. When we extracted its text, the Nepali word for rain came out as gibberish because of the font.
+- The NARC bulletin has crop-by-crop advice, including doses, but its PDFs are spread across provincial and palika websites.
+- The registered pesticide list is a PDF book. The banned list is an image.
+- The best soil map, NARC's, is non-commercial and no-derivatives. Fair enough; that is a conversation, not a scrape.
+- On the day we checked, three government sites did not respond.
+
+None of this is a model problem. It is the problem Simeon Deshar describes in "Nepal Is Not a Prompt": the data exists, nobody joins it. So the first 90 days of our farm assistant are mostly reading, cleaning, dating and citing, plus a person who approves anything that tells a farmer what to spray.
+
+If you maintain one of these sources, I would like to work with you, not around you.</div>
+<button class="copy" type="button" data-copy="post2">Copy draft</button>
+
+<h2 id="quiz">14. Quiz</h2>
+<p>Tap an answer to see why.</p>
+<div class="quiz" id="quiz-list"></div>
+<div class="qbar"><span id="qscore">Score: 0 answered</span><button type="button" id="qreset">Reset quiz</button></div>
+
+<h2 id="sources">15. Sources</h2>
+<p>Checked or cited on 30 November 2026 unless a date says otherwise. The full source list with every figure is in <code>research_notes/Sovereign AI and agriculture Nepal/agriculture.md</code>.</p>
+<ul class="src">
+  <li>Simeon Deshar, "Nepal Is Not a Prompt", SAGEA, 30 Nov 2026: <a href="https://www.sagea.space/news/nepal-is-not-a-prompt">sagea.space/news/nepal-is-not-a-prompt</a></li>
+  <li>Nepal Rastra Bank, macroeconomic situation on 2024/25 annual data (agriculture 25.16% of GDP): <a href="https://www.nrb.org.np/red/current-macroeconomic-and-financial-situation-english-based-on-annual-data-of-2024-25">nrb.org.np</a></li>
+  <li>Economic Survey 2024/25 via Down To Earth (46.1% employment): <a href="https://www.downtoearth.org.in/agriculture/economic-survey-2025-employment-increased-in-agriculture-sector-decreased-in-manufacturing-and-services">downtoearth.org.in</a></li>
+  <li>National Sample Census of Agriculture 2021/22 (NSO, Aug 2023): <a href="https://microdata.nsonepal.gov.np/index.php/catalog/134">microdata catalog 134</a>; FAO metadata review: <a href="https://fao.org/fileadmin/templates/ess/ess_test_folder/World_Census_Agriculture/WCA_2020/WCA2020_new_MRs2/MR_Nepal_2021-2022_VF_updated.pdf">fao.org</a></li>
+  <li>MICS 2024/25 household internet and smartphone figures, Feb 2026: <a href="https://www.nepalitelecom.com/2026/02/nepals-82-households-have-internet-but-digital-skills-fall-short.html">nepalitelecom.com</a></li>
+  <li>Extension ratio 1:1,333 (2020 study, in an e-extension review): <a href="https://en.wikiversity.org/wiki/WikiJournal_Preprints/E-extension_in_Nepal:_brief_overview_in_Nepalese_agriculture">wikiversity.org</a></li>
+  <li>Ministry merger, Kathmandu Post 14 May 2026: <a href="https://kathmandupost.com/national/2026/05/14/nepal-cuts-federal-ministries-to-18-in-administrative-overhaul">kathmandupost.com</a></li>
+  <li>Farmer registration, about 2.5 million (Jun 2026): <a href="https://english.onlinekhabar.com/around-2-5-million-farmers-enrolled-in-farmer-registration-system.html">onlinekhabar.com</a></li>
+  <li>Paddy output 2081/82 and the 2082/83 fall, Kathmandu Post 20 Jan 2026: <a href="https://kathmandupost.com/money/2026/01/20/nepal-s-paddy-output-set-to-fall-for-first-time-in-four-years">kathmandupost.com</a></li>
+  <li>Province paddy production 2081 (Madhesh 1,480,830 t; Koshi 1,466,518 t), Ekantipur / RSS: <a href="https://ekantipur.com/business/2025/01/04/en/although-the-area-planted-with-rice-decreased-the-production-increased-17-59.html">ekantipur.com, 4 Jan 2025</a>; Madhesh drought, Jul 2025: <a href="https://ekantipur.com/news/2025/07/31/en/countries-sending-money-abroad-for-rice-39-03.html">ekantipur.com</a>; irrigation in Madhesh, Jul 2025: <a href="https://ekantipur.com/news/2025/07/31/en/only-49-percent-of-land-in-madhesh-has-irrigation-facilities-02-36.html">ekantipur.com</a></li>
+  <li>Pesticide ban of paraquat, chlorpyrifos, phorate, Kathmandu Post 9 Dec 2024: <a href="https://kathmandupost.com/health/2024/12/09/nepal-bans-three-more-pesticides-to-tackle-growing-suicide-cases">kathmandupost.com</a></li>
+  <li>DHM weekly agro-met bulletin listing: <a href="https://dhm.gov.np/agromet-services/weekly-weather-bulletin">dhm.gov.np</a>; issue of Mangsir 10, 2083 (file fetched 30 Nov 2026): <a href="https://dhm.gov.np/uploads/dhm/agrometservice/1795751517_3922180aae247bb9e50a.pdf">dhm.gov.np/uploads/...pdf</a></li>
+  <li>NARC / DHM Agro-met Advisory Bulletin no. 578, 12 Bhadau 2083: <a href="https://www.doad.koshi.gov.np/sites/default/files/2026-08/578th%20%28Yr%2012%20No%2020%29%20AAB_2083-05-12.pdf">doad.koshi.gov.np</a></li>
+  <li>Open-Meteo terms and pricing: <a href="https://open-meteo.com/en/terms">open-meteo.com/en/terms</a>, <a href="https://open-meteo.com/en/pricing">open-meteo.com/en/pricing</a>, code: <a href="https://github.com/open-meteo/open-meteo">github.com/open-meteo/open-meteo</a></li>
+  <li>NASA POWER daily API: <a href="https://power.larc.nasa.gov/docs/services/api/temporal/daily/">power.larc.nasa.gov</a></li>
+  <li>Copernicus licence change to CC BY 4.0 (Jul 2025): <a href="https://forum.ecmwf.int/t/cc-by-licence-to-replace-licence-to-use-copernicus-products-on-02-july-2025/13464">forum.ecmwf.int</a></li>
+  <li>CHIRPS v3: <a href="https://www.chc.ucsb.edu/data/chirps3">chc.ucsb.edu/data/chirps3</a>; CHIRPS v2 end notice: <a href="https://www.chc.ucsb.edu/data/chirps">chc.ucsb.edu/data/chirps</a></li>
+  <li>GPM IMERG latencies: <a href="https://gpm.nasa.gov/data/IMERG">gpm.nasa.gov/data/IMERG</a></li>
+  <li>Kalimati daily prices: <a href="https://kalimatimarket.gov.np/price">kalimatimarket.gov.np/price</a></li>
+  <li>NARC digital soil map data page: <a href="https://soil.narc.gov.np/data">soil.narc.gov.np/data</a>; SoilGrids: <a href="https://docs.isric.org/globaldata/soilgrids/">docs.isric.org</a></li>
+  <li>Copernicus Data Space Ecosystem terms: <a href="https://dataspace.copernicus.eu/node/10">dataspace.copernicus.eu</a></li>
+  <li>Plant Quarantine and Pesticide Management Centre, registered list 2081: <a href="https://npponepal.gov.np/newprogressfiles/book-final-1748330500.pdf">npponepal.gov.np</a></li>
+  <li>AITC diary and manuals: <a href="https://aitc.gov.np/category/agricultural-diary">aitc.gov.np/category/agricultural-diary</a>, <a href="https://aitc.gov.np/category/technical-manual">aitc.gov.np/category/technical-manual</a></li>
+  <li>WhatsApp Business Platform pricing (Meta): <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing">developers.facebook.com</a></li>
+  <li>Viber chatbot commercial model: <a href="https://www.forbusiness.viber.com/en/chatbots/">forbusiness.viber.com</a>; reseller Nepal rates: <a href="https://smsbat.com/pricing/viber-business-messages/nepal/">smsbat.com</a></li>
+  <li>GeoKrishi case study, GSMA (2025): <a href="https://www.gsma.com/solutions-and-impact/connectivity-for-good/mobile-for-development/wp-content/uploads/2025/09/GSMA-Nepal-Market-Report-GeoKrishi-case-study.pdf">gsma.com</a></li>
+  <li>Crop insurance, Kathmandu Post 19 Aug 2026: <a href="https://kathmandupost.com/money/2026/08/19/more-farmers-are-getting-insurance-but-crops-are-still-left-behind">kathmandupost.com</a>; Procedure 2081 via Beema Post: <a href="https://en.beemapost.com/?p=4521">beemapost.com</a></li>
+  <li>IFAD regional digital advisory grant (Aug 2026): <a href="https://webapps.ifad.org/members/lapse-of-time/docs/english/EB-2026-LOT-G-7.pdf">ifad.org</a>; FANSEP-II: <a href="https://fansep.moald.gov.np/downloadfile/FANSEP_II_PAD_1748156407_1748240244.pdf">fansep.moald.gov.np</a>; FAO DVI Nepal: <a href="https://www.fao.org/digital-villages-initiative/asia-pacific/country-briefs/dvi-in-nepal/en">fao.org</a></li>
+  <li>USAID project terminations, Kathmandu Post 12 Mar 2025: <a href="https://kathmandupost.com/national/2025/03/12/in-nepal-us-pulls-the-plug-on-aid-projects-worth-rs46-12-billion">kathmandupost.com</a></li>
+  <li>Farmer.CHAT: <a href="https://arxiv.org/pdf/2409.08916.pdf">arxiv 2409.08916</a>, <a href="https://www.cgap.org/blog/beyond-chat-ai-powered-advice-for-women-farmers">CGAP</a>, DG-EVAL <a href="https://arxiv.org/html/2603.03294v1">arxiv 2603.03294</a>; UlangiziAI: <a href="https://www.cgiar.org/news-events/news/generative-ai-powered-voice-technology-agricultural-advisory-services-lessons">cgiar.org</a>; Kisan e-Mitra: <a href="https://www.wadhwaniai.org/empowering-millions-of-indian-farmers-with-instant-ai-chatbot-support/">wadhwaniai.org</a>; Dhenu2: <a href="https://huggingface.co/KissanAI/Dhenu2-In-Llama3.1-8B-Instruct">huggingface.co</a>; Nuru: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7775399/">pmc.ncbi.nlm.nih.gov</a>; Pezego-HITL: <a href="https://arxiv.org/pdf/2607.13934">arxiv 2607.13934</a></li>
+</ul>
+</main>
+</div>
+
+<script>
+(function () {
+  var Q = [
+    { q: "Why are the first users JTAs, agrovets and lead farmers instead of farmers directly?",
+      o: ["Farmers do not have phones", "They can judge an answer, carry it to many farmers, and their feedback is expert feedback", "Extension workers pay more", "Farmers are not allowed to use Viber"], a: 1,
+      w: "85.1% of households have a smartphone. The reason is trust and leverage: the people farmers already ask can catch a wrong answer before it reaches a field." },
+    { q: "Why Madhesh rather than Lumbini for the first wedge?",
+      o: ["Lumbini has no paddy", "Madhesh has the newest government", "It grew the most paddy in 2081 and all eight districts are Terai, so one calendar zone", "Madhesh speaks only Nepali"], a: 2,
+      w: "About 1.48 m tonnes in 2081, roughly a quarter of the national total, and one flat belt. The cost: Maithili and Bhojpuri at home, so the farmer phase waits for Swar." },
+    { q: "What does 'ontology first' mean in this design?",
+      o: ["Train a bigger model first", "Write the system prompt first", "Translate everything into English first", "Model the real things (places, crops, stages, products) as rows and attach every fact to them"], a: 3,
+      w: "From the SAGEA essay: the scarce resource is integration. A Dhanusha wheat question resolves to a district row and a crop row before any text search runs." },
+    { q: "A farmer asks an agrovet for chlorpyrifos. What does the assistant do?",
+      o: ["Gives the label dose", "Hard block: says it is banned since December 2024, gives the monitoring advice, routes to the JTA", "Suggests a cheaper substitute brand", "Says nothing"], a: 1,
+      w: "Banned is a block in code before the model writes anything. Refusals always say why and who can help." },
+    { q: "Who computes '3 kattha in ropani'?",
+      o: ["A code tool with fixed unit tables; the model only phrases it", "The language model", "The JTA by hand", "A web search"], a: 0,
+      w: "Calculations are code. 3 kattha is about 1,016 m², almost exactly 2 ropani. Code is right every time once it is tested." },
+    { q: "What did we find when extracting text from the DHM weekly agro-met bulletin?",
+      o: ["It is an image with no text", "It is in English", "The font damages the text layer: the word for rain comes out as gibberish", "It extracted perfectly"], a: 2,
+      w: "That is why bulletins go through the Kagaj reader, which compares the text layer with a fresh OCR read." },
+    { q: "Why can't the Open-Meteo free API power the product?",
+      o: ["Its data is wrong for Nepal", "The free API is for non-commercial use only; Boli needs a paid plan or a self-hosted copy", "It has no forecasts", "It needs a Nepali licence"], a: 1,
+      w: "Data is CC BY 4.0 and the code is AGPLv3 and self-hostable, but the free hosted API is non-commercial and under 10,000 calls a day." },
+    { q: "What stops the NARC digital soil map from being used in v1?",
+      o: ["Its licence is non-commercial and no-derivatives, so a commercial service needs written permission", "It has no data for the Terai", "It is only on paper", "It is 10 km resolution"], a: 0,
+      w: "It is excellent (100 m GeoTIFFs, Dec 2024), which is exactly why the soil map is the centre of the NARC MoU ask. SoilGrids (CC BY 4.0, 250 m) is the labelled fallback." },
+    { q: "Which source did our NASA POWER test show for Dhanusha on 30 November?",
+      o: ["Data to the same day", "Nothing before 2020", "Data up to 26 November, about four days behind, with -999 after", "Hourly forecasts"], a: 2,
+      w: "POWER is for history and climate normals, not forecasts. The -999 fill value has to be handled in code." },
+    { q: "What is a 'zonal mean' used for here?",
+      o: ["Averaging prices across markets", "Averaging the gridded weather cells that fall inside a palika to get one palika number", "Converting BS to AD", "Ranking search results"], a: 1,
+      w: "Fair in the flat Terai; misleading in the hills, where altitude changes inside a palika." },
+    { q: "Which items in an answer may the model never write on its own?",
+      o: ["Greetings", "The Nepali wording", "The order of sentences", "Numbers, doses and citations"], a: 3,
+      w: "Numbers come from tools or cited passages, citations are attached by code, and a number check rejects any number without a source." },
+    { q: "What is the one hard gate before any real user sees an answer?",
+      o: ["Zero banned-product leaks on the gold set", "90% user satisfaction", "100 users signed up", "A signed MoU"], a: 0,
+      w: "Other targets are set by the owner; banned leaks must be zero." },
+    { q: "Why does the admin module have a review queue between extraction and knowledge?",
+      o: ["To slow things down", "Because the model cannot read Nepali", "So a named person approves anything that tells a farmer what to do, especially doses and list changes", "Legal requires it for prices"], a: 2,
+      w: "The essay's third trust rule: a named human expert stays in the loop for consequential decisions. Weather and prices are numbers and skip review." },
+    { q: "What can a tenant's own documents in the product module NOT do?",
+      o: ["Add their loan products", "Override the shared knowledge or put a banned product back in play", "Change their assistant's logo", "Answer in Nepali"], a: 1,
+      w: "Tenants add documents on top of the shared layer, never underneath it, and the pesticide gate applies to both doors." },
+    { q: "What changed for WhatsApp business messaging on 1 October 2026?",
+      o: ["WhatsApp left Nepal", "All messages became free", "Templates were removed", "Service replies started being charged after 1,000 free per number a month, and Nepal got its own rate card"], a: 3,
+      w: "Eligible government and non-profit organisations are exempt from service charges through 2027, a reason to ask a partner to own the number." },
+    { q: "What does GeoKrishi's experience teach about channels?",
+      o: ["Apps lose people: 43% stopped after 7 to 12 months and app updates drove a third of attrition", "Apps are the only way to reach women", "Farmers prefer SMS", "Prices were its best feature"], a: 0,
+      w: "Use the apps people already have (Viber, WhatsApp), onboard through JTAs, and ship nothing people must update." },
+    { q: "In what order does the money plan move?",
+      o: ["Farmers pay first", "Banks first, then grants", "Grants pay for the pilot and evidence, then province / palika contracts, with partner-app and B2B deals signed once there is evidence", "Only one payer at a time, forever"], a: 2,
+      w: "USAID's 2025 exit is the reminder: grants buy evidence, contracts pay for running the service." },
+    { q: "By the essay's measure, what makes the pilot a success?",
+      o: ["Number of messages", "App store rating", "Model size", "Real decisions changed: a spray delayed before rain, a variety chosen, a claim filed"], a: 3,
+      w: "Judge by decisions changed, not usage, and test region by region." }
+  ];
+  var list = document.getElementById("quiz-list");
+  var scoreEl = document.getElementById("qscore");
+  var state = Q.map(function () { return null; });
+  function render() {
+    list.innerHTML = "";
+    Q.forEach(function (item, i) {
+      var box = document.createElement("div"); box.className = "q";
+      var p = document.createElement("p"); p.className = "ask"; p.textContent = item.q; box.appendChild(p);
+      var opts = document.createElement("div"); opts.className = "opts";
+      item.o.forEach(function (txt, j) {
+        var b = document.createElement("button"); b.type = "button"; b.id = "q" + i + "o" + j; b.textContent = txt;
+        if (state[i] !== null) {
+          if (j === item.a) b.className = "right";
+          else if (j === state[i]) b.className = "wrong";
+        }
+        b.addEventListener("click", function () { state[i] = j; render(); });
+        opts.appendChild(b);
+      });
+      box.appendChild(opts);
+      if (state[i] !== null) {
+        var w = document.createElement("p"); w.className = "why";
+        w.textContent = (state[i] === item.a ? "Right. " : "Not quite. ") + item.w;
+        box.appendChild(w);
+      }
+      list.appendChild(box);
+    });
+    var answered = state.filter(function (s) { return s !== null; }).length;
+    var right = state.filter(function (s, i) { return s === Q[i].a; }).length;
+    scoreEl.textContent = "Score: " + right + " right, " + answered + " of " + Q.length + " answered";
+  }
+  document.getElementById("qreset").addEventListener("click", function () { state = Q.map(function () { return null; }); render(); });
+  render();
+
+  Array.prototype.forEach.call(document.querySelectorAll("button.copy"), function (btn) {
+    btn.addEventListener("click", function () {
+      var el = document.getElementById(btn.getAttribute("data-copy"));
+      var text = el ? el.textContent : "";
+      function selectIt() {
+        try { var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {}
+        btn.textContent = "Selected - press copy";
+      }
+      try {
+        navigator.clipboard.writeText(text).then(function () { btn.textContent = "Copied"; }, selectIt);
+      } catch (e) { selectIt(); }
+    });
+  });
+})();
+</script>

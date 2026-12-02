@@ -1,0 +1,1234 @@
+<title>Boli Inside the Hospital</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap">
+<style>
+/* Layout: the next chapter of Boli's learning series. One reading column with a sticky contents rail; journey steps are cards with the same parts; diagrams sit on a fixed light paper panel with black text on light fills; LinkedIn post ideas are dashed slips after each major section. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --ink: #15171c;
+  --muted: #4a5060;
+  --line: #dce0e7;
+  --accent: #1d4fb8;
+  --accent-soft: #e6edfb;
+  --stamp: #b3261e;
+  --good: #1f7a45;
+  --good-soft: #e3f3e9;
+  --bad-soft: #fbe7e5;
+  --warn: #8a5a00;
+  --warn-soft: #fff4d6;
+  --code-bg: #eff1f5;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-deva: "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", sans-serif;
+  --paper: #ffffff;
+  --paper-ink: #000000;
+  --paper-line: #c9cdd6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --surface: #191c22; --ink: #e8eaef; --muted: #a9b0be; --line: #2c313b;
+    --accent: #8fb1ff; --accent-soft: #1d2740; --stamp: #ff8a80; --good: #7fd6a0; --good-soft: #17301f;
+    --bad-soft: #3a1f1d; --warn: #f0c060; --warn-soft: #33290f; --code-bg: #20242c; --paper: #f4f5f7; --paper-line: #9aa1ad; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --surface: #191c22; --ink: #e8eaef; --muted: #a9b0be; --line: #2c313b;
+  --accent: #8fb1ff; --accent-soft: #1d2740; --stamp: #ff8a80; --good: #7fd6a0; --good-soft: #17301f;
+  --bad-soft: #3a1f1d; --warn: #f0c060; --warn-soft: #33290f; --code-bg: #20242c; --paper: #f4f5f7; --paper-line: #9aa1ad; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.62; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 96px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; } .toc { display: none; } }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 13px; max-height: calc(100vh - 48px); overflow-y: auto; }
+.toc p { font-family: var(--font-display); font-weight: 600; margin: 0 0 8px; color: var(--muted); letter-spacing: .05em; font-size: 12px; text-transform: uppercase; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+.toc a:hover, .toc a:focus-visible { background: var(--accent-soft); color: var(--ink); }
+main { min-width: 0; }
+h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 4.5vw, 3rem); margin: 0 0 12px; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; margin: 72px 0 12px; font-weight: 700; padding-top: 8px; scroll-margin-top: 16px; }
+h3 { font-size: 1.15rem; margin: 32px 0 8px; font-weight: 600; scroll-margin-top: 16px; }
+h4 { font-size: 1rem; margin: 20px 0 6px; font-weight: 600; }
+p, li { max-width: 70ch; }
+ul, ol { padding-left: 1.3em; }
+li + li { margin-top: 4px; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; color: var(--stamp); text-transform: uppercase; margin: 0 0 8px; }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 64ch; }
+.deva { font-family: var(--font-deva); }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+:not(pre) > code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { font-family: var(--font-mono); font-size: 13px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; line-height: 1.55; margin: 12px 0 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 12px 0 20px; }
+.tablebox table { min-width: 760px; }
+.tablebox.narrow table { min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--font-display); font-weight: 600; font-size: 13px; background: var(--code-bg); }
+tr:last-child td { border-bottom: 0; }
+td.num, .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.tag.yes { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.tag.no { background: var(--bad-soft); border-color: transparent; color: var(--stamp); }
+.tag.maybe { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.tag.unv { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.note { border-left: 3px solid var(--stamp); background: var(--surface); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; max-width: 78ch; }
+.note.blue { border-left-color: var(--accent); }
+.note > strong:first-child { color: var(--stamp); }
+.note.blue > strong:first-child { color: var(--accent); }
+.defs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 16px 0; }
+.def { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.def b { font-family: var(--font-display); display: block; margin-bottom: 2px; }
+/* diagram paper: stays light in both themes, black text */
+.fig { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-line); border-radius: 12px; margin: 20px 0 8px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; }
+.fig.wide svg { min-width: 820px; }
+.fig.mid svg { min-width: 640px; }
+.figcap { font-size: 13px; color: var(--muted); margin: 0 0 20px; max-width: 78ch; }
+.fig .sb { fill: #e6edfb; stroke: #1d4fb8; stroke-width: 1.2; }
+.fig .sg { fill: #e3f3e9; stroke: #1f7a45; stroke-width: 1.2; }
+.fig .sy { fill: #fff4d6; stroke: #a87400; stroke-width: 1.2; }
+.fig .sw { fill: #ffffff; stroke: #000000; stroke-width: 1.2; }
+.fig .sn { fill: #eef0f3; stroke: #555b66; stroke-width: 1.2; }
+.fig .sx { fill: #fafbfc; stroke: #000000; stroke-width: 1.3; stroke-dasharray: 7 5; }
+.fig .st { font: 600 13px Archivo, Arial, sans-serif; fill: #000000; }
+.fig .ss { font: 12px Inter, Arial, sans-serif; fill: #000000; }
+.fig .sl { font: 700 12px Archivo, Arial, sans-serif; fill: #000000; letter-spacing: .06em; }
+.fig .ln { stroke: #000000; stroke-width: 1.4; fill: none; }
+.fig .ld { stroke: #000000; stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+/* scoreboard */
+.score { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 20px 0; }
+.score > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.score .who { font-family: var(--font-display); font-weight: 600; font-size: 14px; }
+.score .big { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 6px 0 4px; }
+.score .what { font-size: 13px; color: var(--muted); }
+/* journey cards */
+.phases { display: grid; gap: 18px; margin: 16px 0; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; scroll-margin-top: 16px; }
+.phase h3 { margin: 0 0 4px; font-size: 1.2rem; }
+.phase .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.phase ul, .phase ol { margin: 6px 0; }
+.phase .done { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+/* post idea slips */
+.post { border: 1.5px dashed var(--accent); background: var(--surface); border-radius: 10px; padding: 12px 16px; margin: 24px 0 8px; max-width: 78ch; font-size: 15px; }
+.post .lab { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 4px; }
+.post p { margin: 4px 0; }
+.post .fact { font-size: 13px; color: var(--muted); }
+/* sample letters and the proposal page */
+.letter { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 12px 0 18px; max-width: 72ch; font-size: 15px; }
+.letter .hd { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.letter p { margin: 0 0 10px; }
+.sheet { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-line); border-radius: 6px; padding: 24px 26px; margin: 16px 0 20px; max-width: 74ch; font-size: 14.5px; box-shadow: 0 1px 0 var(--paper-line); }
+.sheet h4 { margin: 0 0 2px; font-size: 1.15rem; color: #000; }
+.sheet .sub { font-size: 13px; color: #3c414c; margin: 0 0 14px; }
+.sheet h5 { font-family: var(--font-display); font-size: 13px; letter-spacing: .05em; text-transform: uppercase; margin: 14px 0 4px; color: #000; }
+.sheet p, .sheet li { margin: 0 0 4px; color: #000; }
+.sheet ul { margin: 0 0 6px; }
+.sheet .ill { font-size: 12px; color: #6a3f00; background: #fff4d6; padding: 1px 6px; border-radius: 4px; }
+/* product mock */
+.mock { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; margin: 16px 0 6px; max-width: 760px; }
+.mock .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 14px; background: var(--code-bg); font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.mock .body { padding: 14px; display: grid; gap: 12px; }
+.bubble { border-radius: 12px; padding: 10px 14px; max-width: 92%; min-width: 0; }
+.bubble.q { background: var(--accent-soft); justify-self: end; }
+.bubble.a { background: var(--bg); border: 1px solid var(--line); }
+.bubble .who { font-size: 12px; color: var(--muted); display: block; margin-bottom: 2px; font-family: var(--font-body); }
+.bubble ol { margin: 6px 0; }
+.cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cite { font-size: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 2px 8px; }
+.cite b { color: var(--accent); font-weight: 600; }
+.sup { font-size: 12px; color: var(--accent); font-weight: 600; }
+.mockcap { font-size: 13px; color: var(--muted); margin: 0 0 20px; max-width: 78ch; }
+/* checklist grid */
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.check { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; min-width: 0; }
+.check b { font-family: var(--font-display); display: block; margin-bottom: 4px; }
+.check ul { margin: 0; padding-left: 1.1em; }
+.check li + li { margin-top: 2px; }
+/* quiz */
+.quiz { display: grid; gap: 14px; margin: 16px 0; counter-reset: q; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.q p.ask { margin: 0 0 10px; font-weight: 600; }
+.q p.ask::before { counter-increment: q; content: "Q" counter(q) ". "; font-family: var(--font-mono); color: var(--stamp); font-weight: 500; }
+.opts { display: grid; gap: 6px; }
+.opts button { text-align: left; font: inherit; font-size: 15px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.opts button:hover { border-color: var(--accent); }
+.opts button.right { background: var(--good-soft); border-color: var(--good); }
+.opts button.wrong { background: var(--bad-soft); border-color: var(--stamp); }
+.why { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.qbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+.qbar button { font: inherit; font-size: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.src { font-size: 14px; }
+.src li { max-width: 92ch; }
+.back { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; background: var(--accent-soft); color: var(--ink); padding: 6px 12px; border-radius: 999px; text-decoration: none; margin: 4px 0 8px; }
+.back:hover { text-decoration: underline; }
+.draft { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 14px 0 20px; max-width: 72ch; }
+.draft h4 { margin: 0 0 8px; }
+.draft p { margin: 0 0 10px; }
+.draft .wc { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+.copy { font: inherit; font-size: 13px; background: var(--accent-soft); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) { .opts button { transition: background-color .15s, border-color .15s; } }
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#why">1. Why now, why hospitals</a></li>
+    <li><a href="#dayone">2. What they get on day one</a></li>
+    <li><a href="#journey">3. The journey, start to finish</a></li>
+    <li><a href="#tiers">4. Three places it can run</a></li>
+    <li><a href="#cloud">5. Can we still use Neon and Cloudflare?</a></li>
+    <li><a href="#build">6. How Boli builds it</a></li>
+    <li><a href="#law">7. Law and trust</a></li>
+    <li><a href="#price">8. Pricing and risks</a></li>
+    <li><a href="#others">9. Banks, government, cooperatives, universities</a></li>
+    <li><a href="#field">10. Peers, competitors, partners</a></li>
+    <li><a href="#first">11. What Boli builds first</a></li>
+    <li><a href="#linkedin">12. Two LinkedIn posts</a></li>
+    <li><a href="#quiz">13. Quiz</a></li>
+    <li><a href="#sources">14. Sources</a></li>
+  </ol>
+</nav>
+
+<main>
+<p class="eyebrow">Boli sovereign AI, field chapter one - 30 November 2026</p>
+<h1>Boli Inside the Hospital</h1>
+<p class="lede">The whole real-life workflow of selling and building an AI system that runs inside an organisation, in Nepal, on open models the customer controls. The first customer is a hospital. At the end, the same playbook is bent for banks, government offices, cooperatives and universities.</p>
+<p><a class="back" href="https://claude.ai/artifact/KCd5SubG1sSPAdYe1xdzm2">Previous chapter: Building Kagaj</a></p>
+<div class="note blue"><strong>How to read this.</strong> Every figure comes from Boli's research notes of 30 November 2026, with a source at the end. Anything the notes could not confirm is marked <span class="tag unv">unverified</span>. Prices that Boli would charge are <b>illustrations</b> to reason with, not quotes. Nothing here is legal advice: a Nepali lawyer reads the primary texts before any compliance claim goes into sales material. Dashed boxes marked "Post idea" are LinkedIn hooks you can lift.</div>
+
+<!-- ============================================================ 1 -->
+<h2 id="why">1. Why now, and why a hospital first</h2>
+<h3>The essay that started this</h3>
+<p>On 30 November 2026, Simeon Deshar of SAGEA Labs published <a href="https://www.sagea.space/news/nepal-is-not-a-prompt">"Nepal Is Not a Prompt"</a>. It is the clearest public statement yet of what "sovereign AI" should mean for Nepal, and this chapter owes its framing to it. The argument, in short:</p>
+<ul>
+  <li><b>A chatbot is the front door, not the building.</b> A Nepali chat screen on top of a foreign model is a thin product. The value is an <i>intelligence layer</i>: a system built on Nepal's own data, with models that answer to that data.</li>
+  <li><b>The gap is context, not knowledge.</b> General models know Nepal the way an encyclopedia does. Prompting cannot add facts a model never saw. In the essay's words, <i>"the scarce resource in Nepal is integration, not intelligence."</i></li>
+  <li><b>Sovereignty is a set of engineering choices:</b> where the data is stored, where the models run, and who can inspect or replace them. The test it proposes: can the data owner run the system in its own environment and <b>swap the model</b> without rebuilding everything above it?</li>
+  <li><b>Trust rules:</b> name the source of every answer, flag thin or missing data, keep a named expert responsible for consequential decisions.</li>
+</ul>
+<p>The essay is about national problems (landslide risk, scattered government data). It says almost nothing about hardware, cost, staffing or how a sale actually happens. That gap is what this chapter fills, for one organisation at a time.</p>
+
+<h3>Why a hospital is the right first customer</h3>
+<div class="score">
+  <div><div class="who">On-prem LLMs in Nepali hospitals</div><div class="big">None found</div><div class="what">The research found no Nepali hospital or bank running a language model on its own premises in production, as of 30 Nov 2026.</div></div>
+  <div><div class="who">EMR rollouts</div><div class="big">Under way</div><div class="what">WHO Nepal handed EMR systems to APF Hospital (Jul 2025) and Gulmi Hospital (Feb 2025); Patan Hospital is fully digitised.</div></div>
+  <div><div class="who">Health AI in use</div><div class="big">3 examples</div><div class="what">MyClinico (speech to notes, Damak), Second Eye ChestGuru (X-rays, TUTH), WiseYak cytology (in validation).</div></div>
+  <div><div class="who">Legal weight of health data</div><div class="big">Up to 3 yrs</div><div class="what">Privacy Act 2075 s.29: prison up to 3 years or fine up to Rs 30,000 for several personal-data offences.</div></div>
+</div>
+<ul>
+  <li><b>The need is daily and obvious.</b> A hospital runs on documents: clinical protocols, standard operating procedures (SOPs), a drug formulary, Ministry circulars, HR rules, discharge templates. Staff on night shift cannot find the right page, and the person who knows is asleep.</li>
+  <li><b>The first product does not need patient records.</b> "Ask your own documents" reads policies and protocols, not charts. That keeps the first deployment low-risk while still teaching the hospital to trust an in-house AI.</li>
+  <li><b>The trust argument is strongest here.</b> Health information is named in the Privacy Act as information that cannot be passed to anyone without consent. A compliance officer will always prefer "the system never leaves our building" over "the vendor promises".</li>
+  <li><b>Hospitals already run generators and IT rooms.</b> A GPU server of a few kilowatts is a small load for an institution that already plans for power cuts.</li>
+  <li><b>One good hospital is a reference for the next ten.</b> Hospital directors talk to each other, and the playbook carries to banks and government with known changes (section 9).</li>
+</ul>
+<div class="note"><strong>Be precise from day one.</strong> Boli's public cloud product runs outside Nepal today (section 5). Never write "your data stays in Nepal" about Boli Cloud. The sovereign deployment in this chapter is what makes that sentence true, and only for the tier the customer picks.</div>
+
+<div class="post"><span class="lab">Post idea</span>
+<p>SAGEA's essay says a Nepali chat screen on a foreign model is the front door, not the building. I agree, and I want to test it in one building first: a hospital, with an AI that reads only that hospital's own protocols and runs on a server in its IT room.</p>
+<p class="fact">The credible fact: as of November 2026 we could not find a single Nepali hospital or bank running a language model on its own premises.</p></div>
+
+<!-- ============================================================ 2 -->
+<h2 id="dayone">2. What the hospital gets on day one</h2>
+<p>The first product is a private <b>Jawaf</b> (<span class="deva">जवाफ</span>, answer). Jawaf already exists in Boli for small businesses: it reads a business's content, stores it as searchable pieces in Postgres, and answers questions with citations using Boli's own model. Inside a hospital it becomes <b>"Ask your own documents"</b>: a web page on the hospital network where any staff member types a question in Nepali, English or a mix, and gets a short answer that points to the exact document and page it came from.</p>
+
+<div class="mock" role="img" aria-label="Example screen: a nurse asks about a needle-stick injury in Nepali and gets a cited answer">
+  <div class="bar"><span>Ask the hospital - Nursing, Ward 4</span><span>Illustrative screen</span></div>
+  <div class="body">
+    <div class="bubble q deva"><span class="who">Staff nurse, 02:14</span>सुई घोचिएमा पहिले के गर्ने? कसलाई खबर गर्ने?</div>
+    <div class="bubble a"><span class="who">Answer from hospital documents</span>
+      <div class="deva">संक्रमण नियन्त्रण कार्यविधि अनुसार:
+        <ol>
+          <li>घाउलाई तुरुन्तै साबुन पानीले धुनुहोस्, रगत निचोर्न नखोज्नुहोस्। <span class="sup">[1]</span></li>
+          <li>ड्युटीमा रहेका सुपरभाइजरलाई तुरुन्तै खबर गर्नुहोस् र घटना फारम भर्नुहोस्। <span class="sup">[1]</span></li>
+          <li>त्यसपछिको जाँच र औषधिका लागि संक्रमण नियन्त्रण टोलीसँग सम्पर्क गर्नुहोस्। <span class="sup">[2]</span></li>
+        </ol>
+      </div>
+      <div class="cites"><span class="cite"><b>[1]</b> Infection Prevention SOP IC-07, v3, 2082-04-12, page 2</span><span class="cite"><b>[2]</b> Staff Occupational Health Policy, section 4.3</span></div>
+    </div>
+    <div class="bubble q deva"><span class="who">Same nurse, 02:16</span>Bed 12 को बिरामीको creatinine कति छ?</div>
+    <div class="bubble a"><span class="who">Answer</span><span class="deva">यो प्रणालीले बिरामीको रेकर्ड हेर्दैन, अस्पतालका कागजात मात्र पढ्छ। कृपया EMR मा हेर्नुहोस्।</span></div>
+  </div>
+</div>
+<p class="mockcap">Illustrative only: the document names are invented for this example, and a real answer would quote the hospital's own SOP. Note the second answer: the system refuses plainly and says where to look instead. ("Needle-stick: what first, whom to tell?" and "What is bed 12's creatinine?")</p>
+
+<h3>Day-one questions, by who asks them</h3>
+<div class="tablebox"><table>
+<thead><tr><th>Who</th><th>A typical question</th><th>Documents it reads</th></tr></thead>
+<tbody>
+<tr><td>Staff nurse</td><td>"What is our protocol for a patient who falls in the ward?" / "<span class="deva">रगत चढाउँदा प्रतिक्रिया देखिए के गर्ने?</span>" (reaction during a transfusion)</td><td>Nursing SOPs, infection prevention, transfusion protocol, incident reporting</td></tr>
+<tr><td>Junior doctor</td><td>"Is this antibiotic on our formulary, and does it need the consultant's sign-off?"</td><td>Drug formulary, antibiotic stewardship policy, restricted-drug list</td></tr>
+<tr><td>Pharmacist</td><td>"Which wards may stock the high-alert medicines, and who signs an override?"</td><td>Formulary, pharmacy SOPs, store policies</td></tr>
+<tr><td>Admin and front desk</td><td>"Which documents does a patient need for a health insurance claim?"</td><td>Billing rules, insurance board circulars the hospital keeps, discharge templates</td></tr>
+<tr><td>Any employee</td><td>"How do I apply for leave during probation?"</td><td>HR policy, staff handbook, code of conduct</td></tr>
+<tr><td>Quality officer</td><td>"Which questions did staff ask last month that our documents could not answer?"</td><td>The unanswered-questions report (section 6): a free map of gaps in the hospital's SOPs</td></tr>
+</tbody></table></div>
+
+<h3>What it does not do in version one</h3>
+<div class="tablebox narrow"><table>
+<thead><tr><th>Not in v1</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Diagnosis, treatment advice for a named patient, reading lab results</td><td>That is a medical device question, needs patient data, and the liability of a wrong answer is a person's health. v1 answers "what does our protocol say", never "what should this patient get".</td></tr>
+<tr><td>Reading the EMR or any patient record</td><td>Patient data raises the Privacy Act stakes (s.12, s.27) and needs integration with the EMR vendor. A later phase, after trust exists.</td></tr>
+<tr><td>Answering from the open internet or general medical knowledge</td><td>Only the hospital's own approved documents. If they do not say it, the answer is "not found in our documents", with who to ask.</td></tr>
+<tr><td>Handwritten notes</td><td>Handwritten Devanagari OCR is still error-prone (one research system: about 12.6% character error rate). Printed and scanned typed documents only.</td></tr>
+<tr><td>Speech</td><td>Speech to notes is <b>Swar</b>, a later module. MyClinico has shown demand for it in Nepali; it is a partner or competitor to watch.</td></tr>
+</tbody></table></div>
+<p><b>Later modules</b>, sold as upgrades to the same box: <b>Kagaj</b> (reading scanned papers: old circulars, referral letters, lab forms, with every digit checked) and <b>Swar</b> (speech to structured notes). Each one adds value to the hardware the hospital already owns, which is how the account grows.</p>
+
+<div class="post"><span class="lab">Post idea</span>
+<p>The first AI a hospital should trust is one that refuses. Ask it about a patient and it says "I only read hospital documents, check the EMR". Ask it about the needle-stick protocol at 2 am and it answers in Nepali with the SOP page number.</p>
+<p class="fact">The credible fact: Boli's answer engine already removes any sentence containing a number that does not appear in its sources, which is the guard you want around doses and durations.</p></div>
+
+<!-- ============================================================ 3 -->
+<h2 id="journey">3. The real-life journey, start to finish</h2>
+<p>Ten steps, from finding the first hospital to renewing the contract. Durations are planning estimates for a private hospital, not measured data; a government hospital adds a tender and takes longer.</p>
+
+<div class="fig wide"><svg viewBox="0 0 980 300" role="img" aria-labelledby="jT">
+<title id="jT">The ten steps of the journey: five steps of selling, five of building and keeping</title>
+<defs><marker id="aj" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<text class="sl" x="20" y="26">SELLING - about 2 to 4 months (estimate)</text>
+<rect class="sb" x="20" y="40" width="170" height="80" rx="10"/><text class="st" x="32" y="64">J1 Find the door</text><text class="ss" x="32" y="86">warm intros to the</text><text class="ss" x="32" y="104">director and IT head</text>
+<rect class="sb" x="212" y="40" width="170" height="80" rx="10"/><text class="st" x="224" y="64">J2 First meeting</text><text class="ss" x="224" y="86">mostly listen</text><text class="ss" x="224" y="104">no promises yet</text>
+<rect class="sb" x="404" y="40" width="170" height="80" rx="10"/><text class="st" x="416" y="64">J3 Discovery</text><text class="ss" x="416" y="86">documents, IT, power,</text><text class="ss" x="416" y="104">who signs</text>
+<rect class="sb" x="596" y="40" width="170" height="80" rx="10"/><text class="st" x="608" y="64">J4 The demo</text><text class="ss" x="608" y="86">built from their own</text><text class="ss" x="608" y="104">public documents</text>
+<rect class="sb" x="788" y="40" width="170" height="80" rx="10"/><text class="st" x="800" y="64">J5 Proposal</text><text class="ss" x="800" y="86">one page, paid pilot,</text><text class="ss" x="800" y="104">clear measures</text>
+<path class="ln" d="M190 80H210" marker-end="url(#aj)"/><path class="ln" d="M382 80H402" marker-end="url(#aj)"/><path class="ln" d="M574 80H594" marker-end="url(#aj)"/><path class="ln" d="M766 80H786" marker-end="url(#aj)"/>
+<path class="ln" d="M873 120V148H105V180" marker-end="url(#aj)"/><text class="ss" x="460" y="142">signed</text>
+<text class="sl" x="124" y="172">BUILDING AND KEEPING - about 3 months, then every year</text>
+<rect class="sg" x="20" y="184" width="170" height="80" rx="10"/><text class="st" x="32" y="208">J6 Agreement</text><text class="ss" x="32" y="230">NDA, pilot terms,</text><text class="ss" x="32" y="248">data processing terms</text>
+<rect class="sg" x="212" y="184" width="170" height="80" rx="10"/><text class="st" x="224" y="208">J7 Pilot build</text><text class="ss" x="224" y="230">8 weeks: install, load,</text><text class="ss" x="224" y="248">test, live in 2 wards</text>
+<rect class="sg" x="404" y="184" width="170" height="80" rx="10"/><text class="st" x="416" y="208">J8 Evaluation</text><text class="ss" x="416" y="230">staff write the test,</text><text class="ss" x="416" y="248">agreed pass marks</text>
+<rect class="sg" x="596" y="184" width="170" height="80" rx="10"/><text class="st" x="608" y="208">J9 Go-live</text><text class="ss" x="608" y="230">all departments,</text><text class="ss" x="608" y="248">training per shift</text>
+<rect class="sg" x="788" y="184" width="170" height="80" rx="10"/><text class="st" x="800" y="208">J10 Support, renewal</text><text class="ss" x="800" y="230">updates, reviews,</text><text class="ss" x="800" y="248">the next module</text>
+<path class="ln" d="M190 224H210" marker-end="url(#aj)"/><path class="ln" d="M382 224H402" marker-end="url(#aj)"/><path class="ln" d="M574 224H594" marker-end="url(#aj)"/><path class="ln" d="M766 224H786" marker-end="url(#aj)"/>
+<text class="ss" x="20" y="290">Blue: selling. Green: building and keeping. Durations are estimates for a private hospital.</text>
+</svg></div>
+<p class="figcap">Selling is slower than building. The pilot itself is about eight weeks; getting to a signed pilot can take longer than that.</p>
+
+<h3>Who is in the room</h3>
+<div class="tablebox"><table>
+<thead><tr><th>Person (titles vary by hospital)</th><th>What they care about</th><th>When they appear</th></tr></thead>
+<tbody>
+<tr><td><b>Medical Director</b> or Medical Superintendent</td><td>Patient safety, clinical liability, whether doctors will use it</td><td>J2 onward; usually the sponsor</td></tr>
+<tr><td><b>Head of IT</b></td><td>Where the box sits, network, power, who maintains it, security, "more work for my team?"</td><td>J2, owns J3 and J7; your daily contact in the pilot</td></tr>
+<tr><td><b>Nursing Director</b> (Matron)</td><td>Nurses are the biggest user group and the night shift has the most need</td><td>J3, J7 and J8; often the best champion</td></tr>
+<tr><td>Quality, infection control, pharmacy heads</td><td>They own the SOPs and the formulary; they decide which version is true</td><td>J3 (document list), J8 (writing test questions)</td></tr>
+<tr><td>CEO / Managing Director, finance head</td><td>Cost, return, risk; signs the money</td><td>J5 and J6</td></tr>
+<tr><td>Board or management committee</td><td>Approves capital spend and new data risks</td><td>J6 for a purchase; often not for a small pilot</td></tr>
+<tr><td>Legal or compliance officer</td><td>NDA, data processing terms, the Privacy Act</td><td>J6</td></tr>
+</tbody></table></div>
+
+<div class="phases">
+<section class="phase" id="j1">
+  <h3>J1. Find the door</h3>
+  <div class="meta"><span class="tag">2 to 6 weeks</span><span class="tag maybe">warm introductions beat cold email</span></div>
+  <p><b>What you do.</b> Make a list of 15 to 20 hospitals and pick the 3 most likely. Good signs: a private or teaching hospital of meaningful size, already running an EMR or HMIS, an IT head who speaks at events, a medical director who publishes or teaches. Then find a <b>warm introduction</b>: a doctor you know, a classmate in hospital IT, a board member, an investor, a professor at the attached medical college.</p>
+  <p><b>Where to look.</b> Hospitals that already took a step into digital or AI: the WHO-supported EMR sites, Patan Hospital, TUTH (where ChestGuru runs), Damak Children's Hospital (MyClinico). They have proved that someone inside can say yes to new technology.</p>
+  <p><b>Private or government first?</b> Private. A government hospital's data is government data (section 7) and it buys by tender, which is slow and price-driven. Bring government in after you have a reference.</p>
+  <h4>Sample request for the first meeting (email)</h4>
+  <div class="letter">
+    <p class="hd">To: Dr. [Name], Medical Director, [Hospital] - Subject: 30 minutes on an AI that reads only your hospital's protocols</p>
+    <p>Dear Dr. [Name],</p>
+    <p>[Mutual contact] suggested I write to you. I run Boli, a Nepali company that builds AI on open models for Nepali and English.</p>
+    <p>We are building a system that lets nurses and doctors ask questions of the hospital's own protocols, SOPs and formulary, in Nepali or English, and get an answer with the exact document and page. It runs on a server inside the hospital, so nothing is sent to an outside AI service. It does not read patient records and does not give clinical advice.</p>
+    <p>I would value 30 minutes to understand how your staff find protocols today, especially at night, and whether this would help. I am not asking for any documents or data at this stage.</p>
+    <p>Would any time next week suit you or your IT head?</p>
+    <p>Regards,<br>Niraj Jha, Boli - bolihq.com</p>
+  </div>
+  <h4>Sample WhatsApp or Viber message (after an introduction)</h4>
+  <div class="letter">
+    <p><span class="deva">नमस्ते डा. [नाम] ज्यू,</span> [mutual contact] gave me your number. I am Niraj from Boli. We are building an AI that answers staff questions from a hospital's own SOPs and protocols, in Nepali and English, with page references, running on a server inside the hospital. Could I take 30 minutes of your time next week to learn how your staff find protocols today? No documents needed. <span class="deva">धन्यवाद।</span></p>
+  </div>
+  <p class="done"><b>Done when</b> a medical director or IT head has agreed to a meeting, ideally both in the same room.</p>
+</section>
+
+<section class="phase" id="j2">
+  <h3>J2. The first meeting</h3>
+  <div class="meta"><span class="tag">30 to 60 minutes</span><span class="tag no">no promises, no price</span></div>
+  <p><b>The aim</b> is to learn their pain in their words and earn a second meeting, not to sell. Bring a laptop with a short demo on public documents (any Ministry of Health guideline will do) and keep it closed until they ask.</p>
+  <h4>A script</h4>
+  <ol>
+    <li><b>Two minutes about Boli.</b> "We are a Nepali company building AI on open models. Our first product answers questions from an organisation's own documents, with the source. We are looking for one hospital to build the hospital version with."</li>
+    <li><b>Then questions, and listen.</b>
+      <ul>
+        <li>"When a nurse on night shift needs a protocol, what happens today?"</li>
+        <li>"Where do your SOPs and formulary live? Paper, shared drive, the EMR, WhatsApp groups?"</li>
+        <li>"When a protocol changes, how do staff find out, and how do you know the old one is gone?"</li>
+        <li>"Has anyone on staff used ChatGPT or similar for work questions? How do you feel about that?"</li>
+        <li>"If you could ask one question of all your documents at once, what would it be?"</li>
+        <li>"Who else would need to be comfortable before a pilot like this started?"</li>
+      </ul></li>
+    <li><b>Show only if they ask</b>: a two-minute demo, then hand them the keyboard.</li>
+    <li><b>Close with the next step</b>: "Could I spend an hour with your IT head and a senior nurse to understand the documents and the server room? Then I will come back with a demo built on your own public documents."</li>
+  </ol>
+  <h4>What never to promise</h4>
+  <div class="tablebox narrow"><table>
+  <thead><tr><th>Do not say</th><th>Say instead</th></tr></thead>
+  <tbody>
+  <tr><td>"It can help diagnose patients."</td><td>"It tells staff what your protocols say, with the page. Decisions stay with your clinicians."</td></tr>
+  <tr><td>"It is 100% accurate."</td><td>"We test it on questions your own staff write, with pass marks agreed before the test, and it says 'not found' when unsure."</td></tr>
+  <tr><td>"Your data never leaves Nepal" (about Boli Cloud)</td><td>"In the on-premises version, nothing leaves your building to answer a question."</td></tr>
+  <tr><td>"It is approved by the Ministry" or "it complies with the law"</td><td>"We designed it around the Privacy Act's consent and purpose rules; your lawyer should review our data processing terms."</td></tr>
+  <tr><td>"It reads handwriting" / "it connects to your EMR next month"</td><td>"Printed and scanned typed documents in v1. EMR is a later phase, with your EMR vendor."</td></tr>
+  <tr><td>A price</td><td>"After I understand your documents and IT setup, I will send a one-page proposal with a fixed pilot fee."</td></tr>
+  </tbody></table></div>
+  <p class="done"><b>Done when</b> you have their pain in their words, the names of the people for discovery, and a date.</p>
+</section>
+
+<section class="phase" id="j3">
+  <h3>J3. Discovery</h3>
+  <div class="meta"><span class="tag">1 to 3 visits over 2 weeks</span><span class="tag maybe">the checklist decides the tier and the price</span></div>
+  <p><b>What you do.</b> Spend time with the IT head, a senior nurse and whoever owns the SOPs. Walk the server room. Leave with answers to every box below. If you skip this, the proposal is a guess.</p>
+  <div class="checks">
+    <div class="check"><b>Documents</b><ul>
+      <li>Which sets: SOPs, protocols, formulary, circulars, HR, templates?</li>
+      <li>Roughly how many, and how many pages?</li>
+      <li>Formats: Word, digital PDF, scans, paper only?</li>
+      <li>Who owns each set and approves changes?</li>
+      <li>How are versions and dates marked?</li>
+      <li>Any patient data inside them (case examples, names)?</li></ul></div>
+    <div class="check"><b>Languages</b><ul>
+      <li>Which documents are English, Nepali, both?</li>
+      <li>How do staff actually type: Devanagari, Romanized, English?</li>
+      <li>Any Maithili or other languages on the wards?</li></ul></div>
+    <div class="check"><b>People and access</b><ul>
+      <li>Departments and rough staff counts per shift</li>
+      <li>Who may read what (HR files vs clinical SOPs)?</li>
+      <li>How do staff sign in to systems today (Active Directory, EMR accounts, nothing)?</li></ul></div>
+    <div class="check"><b>IT and network</b><ul>
+      <li>Server room: rack space, cooling, physical lock</li>
+      <li>Local network reach to wards; Wi-Fi on wards</li>
+      <li>Existing servers, VMware, or a cloud account</li>
+      <li>Internet link and whether outside access is allowed at all</li>
+      <li>IT team size; who would restart a service at 3 am</li></ul></div>
+    <div class="check"><b>Power</b><ul>
+      <li>UPS capacity and runtime in the server room</li>
+      <li>Generator: automatic switch-over? How long to start?</li>
+      <li>Hours of cuts in a typical winter week</li></ul></div>
+    <div class="check"><b>Decision and money</b><ul>
+      <li>Who signs a pilot; who signs a purchase</li>
+      <li>Does a purchase need the board?</li>
+      <li>Budget cycle (Nepal's fiscal year starts in mid-July)</li>
+      <li>Capital purchase or a yearly operating cost: which is easier for them?</li>
+      <li>What result would make this worth it to them?</li></ul></div>
+  </div>
+  <p><b>The nuance.</b> The documents usually turn out messier than anyone admits: three versions of the same SOP, a formulary last updated years ago, critical circulars only as scanned photos in a WhatsApp group. That mess is a finding, not a problem. Part of the pilot's value is that the hospital ends up with one clean, dated, owned set of documents.</p>
+  <p class="done"><b>Done when</b> every box is answered, you know which tier (section 4) fits, and you have a list of their <i>public</i> documents for the demo.</p>
+</section>
+
+<section class="phase" id="j4">
+  <h3>J4. The demo, built from their own public documents</h3>
+  <div class="meta"><span class="tag">1 week of Boli's time</span><span class="tag yes">no data request before trust</span></div>
+  <p><b>What you do.</b> Before the second meeting, load a demo with documents the hospital has already published (its website, patient information leaflets, the Ministry and Department of Health Services guidelines it follows). Then show their staff asking questions about <i>their</i> material, in Nepali and English, with page references.</p>
+  <p><b>Why public documents.</b> You have not signed an NDA yet, and asking for internal SOPs in the first fortnight is a red flag to any compliance officer. Public documents prove the point with zero risk, and the staff see their own hospital's name in the citations.</p>
+  <p><b>How to show it.</b> Ideally on a small box you carry in (a DGX Spark or an RTX 5090 workstation, section 4), with the network cable unplugged in front of them. "This is answering with no internet" lands harder than any slide.</p>
+  <p><b>Prepare the refusals too.</b> Ask it something that is not in the documents and let it say "not found". Ask it about a patient and let it refuse. Clinicians trust a system after they have seen it refuse.</p>
+  <p class="done"><b>Done when</b> the medical director or matron says something like "can we try this with our real SOPs?"</p>
+</section>
+
+<section class="phase" id="j5">
+  <h3>J5. The proposal</h3>
+  <div class="meta"><span class="tag">one page</span><span class="tag maybe">a paid pilot, small but not free</span></div>
+  <p><b>What you do.</b> Send one page. A long proposal signals a long project. Make the pilot <b>paid</b>: a free pilot has no owner inside the hospital and dies quietly. Keep the fee small enough that one person can approve it.</p>
+  <div class="sheet">
+    <h4>Pilot proposal: Ask Our Documents</h4>
+    <p class="sub">Boli for [Hospital name] - [date] - valid 30 days</p>
+    <h5>The problem you described</h5>
+    <p>Staff, especially on night shifts, cannot quickly find the current version of protocols, SOPs and the formulary. Updates are not reliably seen.</p>
+    <h5>What we will do in 8 weeks</h5>
+    <ul>
+      <li>Install a Boli server in your IT room (we lend the hardware for the pilot).</li>
+      <li>Load up to [N] documents: nursing SOPs, infection prevention, formulary, HR policy.</li>
+      <li>Build a test of 100 to 150 questions written by your staff, with the right answer and page.</li>
+      <li>Run the system live for [30] staff in [two departments] for 3 weeks.</li>
+      <li>Report results against the measures below, and a list of questions your documents could not answer.</li>
+    </ul>
+    <h5>How we will judge it (agreed before we start)</h5>
+    <ul>
+      <li>At least [85%] of in-scope test questions answered correctly with the right citation.</li>
+      <li>At least [95%] of out-of-scope questions correctly refused.</li>
+      <li>Zero answers containing a dose, duration or number that is not in the source.</li>
+      <li>At least [60%] of pilot users say they would keep using it.</li>
+    </ul>
+    <h5>What stays true</h5>
+    <ul>
+      <li>All documents, questions and answers stay on the server in your building. No outside AI service is used.</li>
+      <li>No patient records are connected. The system does not give clinical advice.</li>
+      <li>At the end, you keep the cleaned document set and the test questions. If you stop, we wipe the server in front of your IT head.</li>
+    </ul>
+    <h5>From you</h5>
+    <p>A champion (senior nurse), 2 hours a week of IT time, document owners for 3 short sessions, rack space and UPS power.</p>
+    <h5>Fee</h5>
+    <p>NPR [amount] fixed for the pilot <span class="ill">illustration in section 8</span>, 50% at signing, 50% at the results meeting. If the pilot meets the measures, the fee is credited against the first year.</p>
+  </div>
+  <p class="done"><b>Done when</b> they reply with changes. Changes are good: it means someone is reading it seriously.</p>
+</section>
+
+<section class="phase" id="j6">
+  <h3>J6. The pilot agreement</h3>
+  <div class="meta"><span class="tag">2 to 6 weeks of paperwork</span><span class="tag unv">needs a Nepali lawyer</span></div>
+  <p>Three documents, ideally short and in plain language. Prepare templates once and reuse them.</p>
+  <div class="defs">
+    <div class="def"><b>NDA (non-disclosure agreement)</b>Both sides keep each other's confidential information secret. Signed before any internal document changes hands.</div>
+    <div class="def"><b>Pilot agreement</b>Scope, the 8-week timeline, the success measures from the proposal, the fee, who owns what, how the hardware is lent and returned, how either side ends it.</div>
+    <div class="def"><b>DPA (data processing agreement)</b>How Boli may handle the hospital's data: only on the hospital's instructions, only for this purpose, with named people, with breach notice and deletion at the end. Contents in section 7.</div>
+  </div>
+  <p><b>The nuance.</b> Hospitals rarely have a DPA template, because the Privacy Act does not require one by that name and Nepal has no data protection authority. Bring yours. The hospital's lawyer then edits a document instead of writing one, which can save weeks.</p>
+  <p class="done"><b>Done when</b> all three are signed, the first invoice is paid, and a champion is named in writing.</p>
+</section>
+
+<section class="phase" id="j7">
+  <h3>J7. The pilot build, week by week</h3>
+  <div class="meta"><span class="tag">8 weeks</span><span class="tag yes">the champion meets you every week</span></div>
+  <div class="tablebox"><table>
+  <thead><tr><th>Week</th><th>Boli does</th><th>Hospital does</th><th>Done when</th></tr></thead>
+  <tbody>
+  <tr><td class="num">1</td><td>Installs the server, connects UPS, network and a local web address; runs a full test with the internet cable unplugged</td><td>Rack space, a network port, a staff list for the pilot</td><td>A staff PC on the ward opens the page and gets an answer from a sample document</td></tr>
+  <tr><td class="num">2</td><td>Loads documents: reads text, runs OCR on scans, splits into sections, tags each with a department, version and date</td><td>Document owners confirm the current version of each set and retire old ones</td><td>Every document shows its owner, version and date in the admin</td></tr>
+  <tr><td class="num">3</td><td>Runs two 1-hour sessions to write the test set; adds Nepali and English synonyms staff use</td><td>Nurses, a doctor and a pharmacist write 100 to 150 real questions with the right answer and page, plus 20 to 30 that must be refused</td><td>The test set is frozen with a date; nobody edits it after this</td></tr>
+  <tr><td class="num">4</td><td>Runs the test, fixes splitting and retrieval, re-runs; shows the champion the misses</td><td>Champion reviews the misses and confirms which "right answers" were wrong</td><td>Pass marks met on the frozen set, or a written reason why not</td></tr>
+  <tr><td class="num">5-6</td><td>Live for pilot users; watches the audit log daily; fixes missing documents</td><td>30 or so staff use it on real shifts; press "wrong answer" when it is wrong</td><td>Real usage every shift; every "wrong answer" report has a reply</td></tr>
+  <tr><td class="num">7</td><td>Re-runs the frozen test; collects usage numbers; 10 short interviews</td><td>Quality officer reviews the audit log sample with Boli</td><td>A results report draft</td></tr>
+  <tr><td class="num">8</td><td>Results meeting: numbers, quotes, unanswered-questions list, proposal for rollout</td><td>Medical director, IT head, matron, finance attend</td><td>A go or no-go, in writing</td></tr>
+  </tbody></table></div>
+  <p class="done"><b>Done when</b> the week-8 meeting ends with a decision. A clear "no" with reasons is also a result: you learn exactly what the next hospital needs.</p>
+</section>
+
+<section class="phase" id="j8">
+  <h3>J8. Evaluation with their staff</h3>
+  <div class="meta"><span class="tag">inside weeks 3, 4 and 7</span><span class="tag maybe">the asset that outlives every model</span></div>
+  <p><b>What you do.</b> The hospital's own staff write the test. That is the whole trick: when nurses wrote the questions and agreed the pass marks before seeing results, nobody can say the vendor marked its own homework. Details of how the test is built and scored are in section 6.</p>
+  <p><b>Report four numbers</b>, nothing fancier: answered correctly with the right citation; refused correctly; invented numbers (must be zero); share of pilot users who want to keep it. Add the list of questions that the documents could not answer: quality teams find it more useful than the AI itself.</p>
+  <p class="done"><b>Done when</b> the hospital's champion presents the numbers in the results meeting, not you.</p>
+</section>
+
+<section class="phase" id="j9">
+  <h3>J9. Go-live</h3>
+  <div class="meta"><span class="tag">2 to 4 weeks</span></div>
+  <ul>
+    <li><b>Hardware decision:</b> the hospital buys the pilot box, buys a larger one, or moves to Boli-hosted in a Nepali data centre (section 4).</li>
+    <li><b>All departments</b> added, with their own document sets and access rules.</li>
+    <li><b>Training per shift</b>, 15 minutes, on the ward, plus a printed card: "Ask like you would ask a senior. Check the page it cites. Never type a patient's name. Press 'wrong answer' if it is wrong."</li>
+    <li><b>The document update routine:</b> when a protocol changes, its owner uploads the new version in the admin; the old one is archived, not deleted; answers always cite the version and date.</li>
+  </ul>
+  <p class="done"><b>Done when</b> every department has used it in a real shift and the update routine has run at least once.</p>
+</section>
+
+<section class="phase" id="j10">
+  <h3>J10. Handover, support, renewal</h3>
+  <div class="meta"><span class="tag">every year</span></div>
+  <ul>
+    <li><b>Handover pack for IT:</b> a runbook (start, stop, restart, check backups, add users, upload documents, read the health page), a contact sheet, and a one-page "what to do in a power cut".</li>
+    <li><b>Support:</b> remote help only through a connection the hospital switches on (section 4), on-site visits when needed, a quarterly visit regardless. Response times written in an SLA (service level agreement).</li>
+    <li><b>Updates:</b> a signed update bundle every quarter or so; before and after each, the frozen test is re-run and the result shown to the champion.</li>
+    <li><b>Yearly review:</b> usage, the unanswered-questions list, test results over time, and the next module: Kagaj for their scanned archive, or Swar for notes.</li>
+  </ul>
+  <p class="done"><b>Done when</b> they renew, and the medical director takes a call from the next hospital on your behalf.</p>
+</section>
+</div>
+
+<div class="post"><span class="lab">Post idea</span>
+<p>The most useful thing our hospital AI pilot will produce may not be answers. It is the list of questions nurses asked that the hospital's own documents could not answer: a map of the gaps in its SOPs.</p>
+<p class="fact">The credible fact: the pilot test is written by the hospital's staff and frozen before the run, with pass marks agreed in advance, so the vendor never marks its own homework.</p></div>
+
+<!-- ============================================================ 4 -->
+<h2 id="tiers">4. Three places it can run</h2>
+<p>The customer picks the tier. Same software in all three; what changes is whose building and whose hardware.</p>
+<div class="defs">
+  <div class="def"><b>On-prem (on-premises)</b>Running on hardware inside the customer's own building, on their network.</div>
+  <div class="def"><b>Air-gapped</b>Physically cut off from the internet. Updates arrive on a disk, not over a link.</div>
+  <div class="def"><b>Tier 3 data centre</b>A rating for a data centre that can be maintained without switching anything off: two paths for power and cooling. The 2081 directive requires it for government data.</div>
+  <div class="def"><b>VPC (virtual private cloud)</b>A fenced-off private network inside a cloud provider, where only your machines can talk to each other.</div>
+  <div class="def"><b>VPN (virtual private network)</b>An encrypted tunnel between two networks. Here: how Boli support reaches a box, only when the hospital opens it.</div>
+  <div class="def"><b>Container</b>A packaged program with everything it needs, so it runs the same on any Linux server. Boli ships each piece as one.</div>
+</div>
+
+<h3>Tier A: a box in their building</h3>
+<div class="fig wide"><svg viewBox="0 0 980 320" role="img" aria-labelledby="tA">
+<title id="tA">Tier A: a Boli appliance inside the hospital network, with power backup, staff sign-in, and outside support and updates</title>
+<defs><marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<rect class="sx" x="150" y="20" width="470" height="274" rx="14"/>
+<text class="sl" x="166" y="44">HOSPITAL BUILDING - its own network</text>
+<rect class="sw" x="170" y="70" width="170" height="74" rx="10"/><text class="st" x="184" y="94">Staff</text><text class="ss" x="184" y="114">nurses, doctors, admin</text><text class="ss" x="184" y="131">on hospital PCs</text>
+<rect class="sw" x="170" y="176" width="170" height="74" rx="10"/><text class="st" x="184" y="200">Staff sign-in</text><text class="ss" x="184" y="220">hospital user list</text><text class="ss" x="184" y="237">or Active Directory</text>
+<rect class="sb" x="380" y="58" width="220" height="162" rx="10"/><text class="st" x="394" y="82">Boli appliance</text><text class="ss" x="394" y="104">one GPU server, IT room</text><text class="ss" x="394" y="122">web app (Node)</text><text class="ss" x="394" y="140">Postgres + pgvector</text><text class="ss" x="394" y="158">files on local disk</text><text class="ss" x="394" y="176">Gemma + bge-m3 on GPU</text><text class="ss" x="394" y="194">audit log, backups</text><text class="ss" x="394" y="212">no internet to answer</text>
+<rect class="sy" x="380" y="234" width="220" height="48" rx="10"/><text class="st" x="394" y="254">UPS + generator</text><text class="ss" x="394" y="272">rides through power cuts</text>
+<path class="ln" d="M340 107H378" marker-end="url(#aa)"/>
+<path class="ln" d="M340 213H378" marker-end="url(#aa)"/>
+<path class="ln" d="M490 234V222" marker-end="url(#aa)"/>
+<rect class="sw" x="680" y="58" width="280" height="76" rx="10"/><text class="st" x="694" y="82">Boli support (outside)</text><text class="ss" x="694" y="102">reaches the box only through a</text><text class="ss" x="694" y="120">VPN the hospital switches on</text>
+<rect class="sg" x="680" y="176" width="280" height="76" rx="10"/><text class="st" x="694" y="200">Signed update bundle</text><text class="ss" x="694" y="220">new app or model version, on a</text><text class="ss" x="694" y="238">disk or one checked download</text>
+<path class="ld" d="M680 96H602" marker-end="url(#aa)"/>
+<path class="ld" d="M680 214H602" marker-end="url(#aa)"/>
+<text class="ss" x="20" y="312">Solid arrows: always on, inside the building. Dashed: only when the hospital allows it.</text>
+</svg></div>
+<p class="figcap">The strongest sovereignty story: nothing leaves the building to answer a question, and the hospital can unplug the internet entirely. The price is that the hospital owns a server and Boli must support hardware it cannot touch every day.</p>
+
+<h3>Tier B: Boli-hosted, inside a Nepali data centre</h3>
+<div class="fig wide"><svg viewBox="0 0 980 320" role="img" aria-labelledby="tB">
+<title id="tB">Tier B: hospitals connect over an encrypted link to their own isolated space in a Nepali data centre run by Boli</title>
+<defs><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<rect class="sw" x="20" y="60" width="180" height="74" rx="10"/><text class="st" x="34" y="84">Hospital A staff</text><text class="ss" x="34" y="104">their own browsers,</text><text class="ss" x="34" y="121">their own network</text>
+<rect class="sw" x="20" y="186" width="180" height="74" rx="10"/><text class="st" x="34" y="210">Hospital B staff</text><text class="ss" x="34" y="230">their own browsers,</text><text class="ss" x="34" y="247">their own network</text>
+<text class="ss" x="208" y="150">VPN or</text><text class="ss" x="208" y="166">private line,</text><text class="ss" x="208" y="182">in Nepal</text>
+<rect class="sx" x="300" y="20" width="460" height="274" rx="14"/>
+<text class="sl" x="316" y="44">DATA CENTRE IN NEPAL - DoIT-listed</text>
+<rect class="sb" x="320" y="60" width="190" height="74" rx="10"/><text class="st" x="334" y="84">Hospital A space</text><text class="ss" x="334" y="104">own database,</text><text class="ss" x="334" y="121">own files, own keys</text>
+<rect class="sb" x="320" y="186" width="190" height="74" rx="10"/><text class="st" x="334" y="210">Hospital B space</text><text class="ss" x="334" y="230">own database,</text><text class="ss" x="334" y="247">own files, own keys</text>
+<rect class="sy" x="550" y="110" width="190" height="100" rx="10"/><text class="st" x="564" y="134">GPU servers</text><text class="ss" x="564" y="154">run Gemma + bge-m3</text><text class="ss" x="564" y="172">keep no hospital data</text><text class="ss" x="564" y="190">between requests</text>
+<path class="ln" d="M200 97H318" marker-end="url(#ab)"/>
+<path class="ln" d="M200 223H318" marker-end="url(#ab)"/>
+<path class="ln" d="M510 110L548 138" marker-end="url(#ab)"/>
+<path class="ln" d="M510 210L548 182" marker-end="url(#ab)"/>
+<rect class="sw" x="790" y="60" width="170" height="92" rx="10"/><text class="st" x="804" y="84">Boli operations</text><text class="ss" x="804" y="104">listed with DoIT as</text><text class="ss" x="804" y="121">a cloud provider</text><text class="ss" x="804" y="138">(likely required)</text>
+<rect class="sg" x="790" y="180" width="170" height="92" rx="10"/><text class="st" x="804" y="204">Backup site</text><text class="ss" x="804" y="224">a second Nepali data</text><text class="ss" x="804" y="241">centre, e.g. Butwal,</text><text class="ss" x="804" y="258">Pokhara or Hetauda</text>
+<path class="ld" d="M790 126H742" marker-end="url(#ab)"/>
+<path class="ld" d="M760 226H788" marker-end="url(#ab)"/>
+<text class="ss" x="20" y="312">Each hospital gets its own database and files. GPUs can be shared (cheaper) or dedicated to one hospital (more expensive).</text>
+</svg></div>
+<p class="figcap">Easiest for the hospital: no server to own, no generator to worry about. Boli carries the operations, and becomes a regulated party.</p>
+<ul>
+  <li><b>The regulatory catch.</b> Under the Data Center and Cloud Service Directive 2081, every data centre and cloud provider operating in Nepal must be listed with the Department of Information Technology (DoIT), with a security and privacy policy, a business-continuity plan, certificates, an annual security audit and a compliance officer. If Boli hosts customer systems, Boli is arguably a cloud service provider and needs that listing. If Boli only sells software installed on the customer's premises, the customer carries those obligations. This is a real structuring decision (section 11).</li>
+  <li><b>A shortcut:</b> rent space or GPU servers from an already-listed provider (Ncell was the first listed; DataHub, WorldLink and NEA run data centres) and have a lawyer confirm whether Boli still needs its own listing.</li>
+  <li><b>Colocation prices are not public</b> anywhere in Nepal; every provider quotes on request. The only proxy is industrial electricity at about NPR 5 per kWh.</li>
+</ul>
+
+<h3>Tier C: their existing cloud</h3>
+<div class="fig wide"><svg viewBox="0 0 980 320" role="img" aria-labelledby="tC">
+<title id="tC">Tier C: Boli's containers run in the customer's own virtual machines or a Nepali GPU cloud, run by the customer's IT team</title>
+<defs><marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<rect class="sw" x="20" y="110" width="170" height="80" rx="10"/><text class="st" x="34" y="134">Staff</text><text class="ss" x="34" y="154">on the hospital</text><text class="ss" x="34" y="171">network</text>
+<path class="ln" d="M190 150H248" marker-end="url(#ac)"/>
+<rect class="sx" x="230" y="20" width="480" height="274" rx="14"/>
+<text class="sl" x="246" y="44">THEIR OWN CLOUD - their VMware, or YetiCloud.AI</text>
+<rect class="sb" x="250" y="64" width="210" height="150" rx="10"/><text class="st" x="264" y="88">Boli containers</text><text class="ss" x="264" y="110">in their virtual machines</text><text class="ss" x="264" y="130">web app + job runner</text><text class="ss" x="264" y="150">Postgres + pgvector</text><text class="ss" x="264" y="170">files on their storage</text><text class="ss" x="264" y="190">audit log</text>
+<rect class="sy" x="490" y="64" width="200" height="150" rx="10"/><text class="st" x="504" y="88">GPU</text><text class="ss" x="504" y="110">their own card, or</text><text class="ss" x="504" y="130">YetiCloud.AI GPUs</text><text class="ss" x="504" y="150">billed in NPR</text><text class="ss" x="504" y="170">llama.cpp or vLLM</text>
+<path class="ln" d="M460 140H488" marker-end="url(#ac)"/>
+<rect class="sw" x="250" y="230" width="440" height="48" rx="10"/><text class="st" x="264" y="259">Their IT team runs the platform: VMs, storage, backups</text>
+<rect class="sg" x="760" y="64" width="200" height="80" rx="10"/><text class="st" x="774" y="88">From Boli</text><text class="ss" x="774" y="108">container images,</text><text class="ss" x="774" y="125">model files, licence</text>
+<rect class="sw" x="760" y="170" width="200" height="80" rx="10"/><text class="st" x="774" y="194">Boli support</text><text class="ss" x="774" y="214">only through accounts</text><text class="ss" x="774" y="231">they give us</text>
+<path class="ld" d="M760 104H712" marker-end="url(#ac)"/>
+<path class="ld" d="M760 210H712" marker-end="url(#ac)"/>
+<text class="ss" x="20" y="312">Tier C suits an organisation that already has a cloud team. Boli ships software; they run it.</text>
+</svg></div>
+<p class="figcap">Common for large hospitals with a VMware cluster, and for banks. YetiCloud.AI (DataHub with Hosted AI, launched 3 July 2026) is the in-country GPU cloud option: NVIDIA GPUs in Kathmandu, pay as you go in NPR, an initial pool reported at 12 GPUs. Its prices are not public.</p>
+
+<h3>The three tiers side by side</h3>
+<div class="tablebox"><table>
+<thead><tr><th></th><th>A. Box on their premises</th><th>B. Boli-hosted in Nepal</th><th>C. Their existing cloud</th></tr></thead>
+<tbody>
+<tr><td>Where data lives</td><td>Their building</td><td>A Nepali data centre, their own isolated space</td><td>Wherever their cloud is (should be in Nepal for this offer)</td></tr>
+<tr><td>Who owns the hardware</td><td>The hospital</td><td>Boli, or Boli's data centre provider</td><td>The hospital, or YetiCloud</td></tr>
+<tr><td>Who keeps it running</td><td>Hospital IT for power and network; Boli for software</td><td>Boli</td><td>Hospital IT; Boli for software</td></tr>
+<tr><td>Internet needed?</td><td>No, only for optional updates and support</td><td>Yes, a link from hospital to data centre</td><td>Depends on their setup</td></tr>
+<tr><td>Boli's regulatory load</td><td>Low: a software vendor</td><td>High: likely DoIT listing as a cloud provider</td><td>Low</td></tr>
+<tr><td>How they pay (usually)</td><td>Hardware purchase + yearly licence and support</td><td>Monthly or yearly subscription</td><td>Yearly licence and support</td></tr>
+<tr><td>Best for</td><td>Large private hospitals, anyone who wants to unplug the internet</td><td>Smaller hospitals, cooperatives, anyone without an IT room</td><td>Hospitals and banks with a cloud team</td></tr>
+</tbody></table></div>
+
+<h3>Hardware: what a box costs in 2026</h3>
+<p>GPU prices rose sharply in 2026 because of a memory shortage. These are US prices from the research notes; landed prices in Nepal are higher.</p>
+<div class="tablebox"><table>
+<thead><tr><th>Tier</th><th>Example</th><th>Price seen (USD)</th><th>Good for</th></tr></thead>
+<tbody>
+<tr><td>Demo and pilot</td><td>NVIDIA DGX Spark (GB10, 128 GB unified memory)</td><td class="num">$3,999 at launch; $4,699 from Feb 2026; reports of $6,950. 64 GB model $4,999</td><td>The demo box you carry in; a pilot for one department. A 4B to 30B model, slower answers.</td></tr>
+<tr><td>Workstation</td><td>RTX 5090, 32 GB</td><td class="num">MSRP $1,999; street about $3,700 to $4,300+ (Jul 2026); reports of $6k to $9k <span class="tag unv">unverified</span></td><td>Gemma-class 4B to 27B models for a few dozen users. A consumer card: no ECC memory, weak for 24/7 service.</td></tr>
+<tr><td>Hospital server (sweet spot)</td><td>RTX PRO 6000 Blackwell, 96 GB</td><td class="num">$8,565 at launch; $13,250 (NVIDIA marketplace, Jun 2026); reports of $16,000</td><td>30B to 70B models, hundreds of users with vLLM. The right box for a hospital or bank.</td></tr>
+<tr><td>Data centre</td><td>L40S 48 GB / H100 80 GB</td><td class="num">L40S about $10k to $12k (older, <span class="tag unv">unverified</span>); H100 $27k to $40k observed</td><td>More than one organisation's inference needs. H100 also falls under US export licences.</td></tr>
+</tbody></table></div>
+<ul>
+  <li><b>The rest of the server</b> (chassis, CPU, 256 to 512 GB of memory, fast disks, UPS) adds roughly $5,000 to $15,000 per box, an estimate in the notes, not a sourced figure.</li>
+  <li><b>A complete RTX PRO 6000 server</b> is estimated at about <b>$20,000 to $30,000 landed</b> in Nepal after the 2026 price jump <span class="tag unv">estimate</span>.</li>
+  <li><b>ECC memory</b> (error-correcting code) catches and fixes memory errors. Server cards have it; gaming cards do not. For a system running every night for years, it matters.</li>
+</ul>
+
+<h3>Power, backups, updates, support, and honest uptime</h3>
+<ul>
+  <li><b>Power.</b> Nepal expects a domestic electricity shortfall from mid-December to mid-April 2027. India approved imports of up to 350 MW on 17 November 2026, but not during the 5 to 8 am and 5 to 9 pm peaks; flood damage took 431 MW off the grid. A hospital already plans for this with generators. The box needs an online UPS sized to carry it through the generator's start, plus an automatic clean shutdown if both fail.</li>
+  <li><b>Backups.</b> Every night: a database dump and a copy of the document files to a second disk or the hospital's backup server; weekly, one copy off the box (a second building, or an encrypted disk the IT head takes home). Test a restore at go-live and every quarter. A backup never restored is a hope, not a backup.</li>
+  <li><b>Updates (air-gapped).</b> Boli publishes a <b>signed update bundle</b>: new container images, model files, database migrations, release notes. The signature proves it came from Boli and was not changed. It arrives on a disk or one checked download. Every bundle can be rolled back, and the frozen test set is re-run before and after.</li>
+  <li><b>Remote support versus on-site.</b> Remote only through a VPN the hospital switches on for a session, with every session logged. On-site visits for hardware. Plan for parts: a dead GPU can take weeks to import, so a large customer should consider a spare, or an agreement to fall back to Tier B while waiting.</li>
+  <li><b>Honest uptime.</b> Do not promise "99.9%". Promise what you control: response times, a spare plan, a restore test. Explain that if the building loses all power, the system stops with it, like every other server in the room, and starts again by itself when power returns.</li>
+  <li><b>Bandwidth is an argument for being local.</b> Nepal's international bandwidth was about 1,342 Gbps in 2023 (NTA), and almost all of it runs through India. A system that answers inside the building does not care if that corridor is slow or cut.</li>
+</ul>
+
+<div class="post"><span class="lab">Post idea</span>
+<p>"Sovereign AI" for a Nepali hospital is not one product. It is three: a box in their IT room, a rack in a Nepali data centre, or their own cloud. The customer picks; the software is the same.</p>
+<p class="fact">The credible fact: an RTX PRO 6000 card went from $8,565 at launch to $13,250 on NVIDIA's own marketplace by June 2026, so hardware choice is now a pricing decision, not just a technical one.</p></div>
+
+<!-- ============================================================ 5 -->
+<h2 id="cloud">5. "We use Neon and Cloudflare. Can we even do this?"</h2>
+<div class="note blue"><strong>The question, in your words.</strong> "We use Neon (Postgres) and Cloudflare (Workers, R2). They are foreign private companies with no region inside Nepal. If a hospital says the data must stay in Nepal, can we even use them? Does Nepal have its own database?"</div>
+
+<h3>The short answer</h3>
+<ol>
+  <li><b>For Boli's public cloud product, yes, keep using them.</b> Kura, the API and Jawaf for small businesses run on Cloudflare and Neon (Singapore region). For a business's public website content that is fine: the content is public already.</li>
+  <li><b>For a sovereign deployment, no, they are not in the data path at all.</b> It is a different packaging of the same product. No Neon, no Cloudflare. It ships as containers that run on a machine in Nepal.</li>
+  <li><b>Nepal does not need "its own database".</b> A database is software. PostgreSQL is free and open source; Neon is itself a hosted PostgreSQL. You run Postgres on a disk in Nepal, and that is the database. The government has GIDC, a data centre, not a database product.</li>
+</ol>
+
+<h3>What Cloudflare and Neon do and do not see in the cloud product</h3>
+<div class="tablebox"><table>
+<thead><tr><th>Provider</th><th>What passes through or is stored there</th><th>What that means</th></tr></thead>
+<tbody>
+<tr><td><b>Cloudflare Workers</b></td><td>Runs Boli's app code. Every question and answer passes through its machines in memory while a request is handled; HTTPS ends there.</td><td>Cloudflare processes the content on Boli's behalf under its terms. It does not use it for itself, but the content is on a foreign company's machines, outside Nepal, for that moment.</td></tr>
+<tr><td><b>Cloudflare R2</b></td><td>Uploaded files (for example, documents a business gives Jawaf).</td><td>Stored files, at rest, on Cloudflare's storage.</td></tr>
+<tr><td><b>Neon</b> (Singapore)</td><td>Accounts, credits, Kura conversations (stored, they are the user's own), Jawaf's document pieces and their embeddings. API calls store metadata only, not prompts or answers.</td><td>The database rows live in Singapore.</td></tr>
+<tr><td><b>Boli's GPU host</b></td><td>The question and the retrieved text, to produce an answer.</td><td>Boli's own model server; today it is not in Nepal either.</td></tr>
+</tbody></table></div>
+<p>None of these are "AI providers" reading the data: Boli never sends anything to OpenAI, Anthropic or similar. But a hospital's compliance officer asks a simpler question: <i>is it on someone else's computer, in another country?</i> In the cloud product, the honest answer is yes.</p>
+
+<h3>Does the law forbid the cloud product for a hospital?</h3>
+<p>Mostly not, as far as the research could find on 30 November 2026:</p>
+<ul>
+  <li><b>No general data-localisation rule for private hospitals.</b> The Privacy Act 2075 is silent on sending data abroad. The legal hooks are consent, purpose limitation, and the special rules for health information (s.12, s.12(4), s.27), backed by criminal penalties (s.29). Details in section 7.</li>
+  <li><b>No Ministry of Health rule</b> was found that patient data must stay in Nepal, and no national standard for where health records are hosted. Not found is not the same as does not exist: ask the Ministry's health information section.</li>
+  <li><b>Government data is different.</b> Under the 2081 directive, non-security government agencies are to use the government's integrated data centre, and data centres holding government data must be at least Tier 3. A government hospital is a government customer.</li>
+  <li><b>Pending change.</b> The Information Technology and Cyber Security Bill (reported endorsed in August 2025) would add licensing, audits and personal-data rules for data centres and clouds. Its status after the March 2026 election is <span class="tag unv">unverified</span>.</li>
+</ul>
+<p>So for a private hospital, in-country hosting is mostly a <b>trust and risk decision</b>. For government data it is a <b>hard rule</b>. And for the hospital's patient records, sending them to any third party without consent is a Privacy Act problem wherever that third party sits. That is why v1 reads policies, not patients, and why the sovereign packaging exists.</p>
+
+<h3>One product, two packagings</h3>
+<div class="fig wide"><svg viewBox="0 0 980 350" role="img" aria-labelledby="pk">
+<title id="pk">Boli Cloud today on Cloudflare and Neon, and Boli Sovereign on a Node server with local Postgres and GPU, sharing one core codebase</title>
+<defs><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<text class="sl" x="20" y="24">BOLI CLOUD - today</text>
+<text class="sl" x="370" y="24">SAME CODE</text>
+<text class="sl" x="650" y="24">BOLI SOVEREIGN - to build</text>
+<rect class="sw" x="20" y="40" width="310" height="46" rx="10"/><text class="st" x="34" y="68">Person's browser, anywhere</text>
+<rect class="sb" x="20" y="110" width="310" height="60" rx="10"/><text class="st" x="34" y="134">Cloudflare Workers</text><text class="ss" x="34" y="155">Next.js via OpenNext, Workflows</text>
+<rect class="sb" x="20" y="194" width="150" height="60" rx="10"/><text class="st" x="34" y="218">Neon Postgres</text><text class="ss" x="34" y="239">Singapore region</text>
+<rect class="sb" x="180" y="194" width="150" height="60" rx="10"/><text class="st" x="194" y="218">Cloudflare R2</text><text class="ss" x="194" y="239">files</text>
+<rect class="sy" x="20" y="278" width="310" height="60" rx="10"/><text class="st" x="34" y="302">Boli GPU host</text><text class="ss" x="34" y="323">boli-chat (Gemma 4 E4B), bge-m3</text>
+<path class="ln" d="M175 86V108" marker-end="url(#ap)"/>
+<path class="ln" d="M95 170V192" marker-end="url(#ap)"/>
+<path class="ln" d="M255 170V192" marker-end="url(#ap)"/>
+<path class="ln" d="M175 170V276" marker-end="url(#ap)"/>
+<rect class="sg" x="370" y="110" width="240" height="228" rx="10"/><text class="st" x="384" y="134">Shared core (one repo)</text><text class="ss" x="384" y="160">screens, API, credit rules</text><text class="ss" x="384" y="180">Jawaf answer engine:</text><text class="ss" x="384" y="198">retrieval, gate, guards</text><text class="ss" x="384" y="218">access rules, audit log</text><text class="ss" x="384" y="244">interfaces for files, jobs,</text><text class="ss" x="384" y="262">database, models, email</text><text class="ss" x="384" y="288">two implementations each,</text><text class="ss" x="384" y="306">chosen once by settings</text>
+<path class="ld" d="M370 140H332" marker-end="url(#ap)"/>
+<path class="ld" d="M610 140H648" marker-end="url(#ap)"/>
+<rect class="sw" x="650" y="40" width="310" height="46" rx="10"/><text class="st" x="664" y="68">Staff browser, hospital network</text>
+<rect class="sb" x="650" y="110" width="310" height="60" rx="10"/><text class="st" x="664" y="134">Node server in a container</text><text class="ss" x="664" y="155">the same Next.js app, standalone</text>
+<rect class="sb" x="650" y="194" width="150" height="60" rx="10"/><text class="st" x="664" y="218">Postgres</text><text class="ss" x="664" y="239">+ pgvector, local</text>
+<rect class="sb" x="810" y="194" width="150" height="60" rx="10"/><text class="st" x="824" y="218">MinIO or disk</text><text class="ss" x="824" y="239">files</text>
+<rect class="sy" x="650" y="278" width="310" height="60" rx="10"/><text class="st" x="664" y="302">Local GPU</text><text class="ss" x="664" y="323">llama.cpp or vLLM: Gemma, bge-m3</text>
+<path class="ln" d="M805 86V108" marker-end="url(#ap)"/>
+<path class="ln" d="M725 170V192" marker-end="url(#ap)"/>
+<path class="ln" d="M885 170V192" marker-end="url(#ap)"/>
+<path class="ln" d="M805 170V276" marker-end="url(#ap)"/>
+</svg></div>
+<p class="figcap">The screens, the answer engine and the rules are written once. Only the plumbing at the edges changes.</p>
+
+<h3>The on-prem software stack</h3>
+<div class="fig wide"><svg viewBox="0 0 980 340" role="img" aria-labelledby="st">
+<title id="st">The on-premises stack: a front door, seven containers, the container engine, Linux, and the hardware</title>
+<rect class="sw" x="20" y="20" width="930" height="44" rx="10"/><text class="st" x="36" y="47">Front door</text><text class="ss" x="130" y="47">Reverse proxy (Caddy or nginx): HTTPS with the hospital's own certificate; only the web port is open to the hospital network</text>
+<rect class="sb" x="20" y="80" width="126" height="90" rx="10"/><text class="st" x="32" y="104">boli-app</text><text class="ss" x="32" y="126">Node: the web</text><text class="ss" x="32" y="144">app and API</text>
+<rect class="sb" x="154" y="80" width="126" height="90" rx="10"/><text class="st" x="166" y="104">boli-jobs</text><text class="ss" x="166" y="126">runner: ingest,</text><text class="ss" x="166" y="144">OCR, re-index</text>
+<rect class="sb" x="288" y="80" width="126" height="90" rx="10"/><text class="st" x="300" y="104">postgres</text><text class="ss" x="300" y="126">+ pgvector,</text><text class="ss" x="300" y="144">pg_trgm</text>
+<rect class="sb" x="422" y="80" width="126" height="90" rx="10"/><text class="st" x="434" y="104">minio</text><text class="ss" x="434" y="126">or a folder:</text><text class="ss" x="434" y="144">the files</text>
+<rect class="sy" x="556" y="80" width="126" height="90" rx="10"/><text class="st" x="568" y="104">llama-server</text><text class="ss" x="568" y="126">Gemma 4 E4B</text><text class="ss" x="568" y="144">(chat)</text>
+<rect class="sy" x="690" y="80" width="126" height="90" rx="10"/><text class="st" x="702" y="104">llama-server</text><text class="ss" x="702" y="126">bge-m3</text><text class="ss" x="702" y="144">(embeddings)</text>
+<rect class="sg" x="824" y="80" width="126" height="90" rx="10"/><text class="st" x="836" y="104">ocr</text><text class="ss" x="836" y="126">Tesseract now,</text><text class="ss" x="836" y="144">Kagaj later</text>
+<rect class="sw" x="20" y="186" width="930" height="40" rx="10"/><text class="ss" x="36" y="211">Container engine: Docker or Podman with Compose, plus the NVIDIA container toolkit so containers can use the GPU</text>
+<rect class="sw" x="20" y="236" width="930" height="40" rx="10"/><text class="ss" x="36" y="261">Linux (Ubuntu LTS) + NVIDIA driver, full-disk encryption, a firewall that allows only the front door</text>
+<rect class="sn" x="20" y="286" width="930" height="44" rx="10"/><text class="st" x="36" y="313">Hardware</text><text class="ss" x="120" y="313">GPU server (e.g. RTX PRO 6000 96 GB), 256 to 512 GB memory, mirrored NVMe disks, online UPS</text>
+</svg></div>
+<p class="figcap">Blue: Boli's own software. Yellow: the open models. Green: the reader for scanned documents. Every box is a container, so an update replaces a box, not the server.</p>
+<div class="defs">
+  <div class="def"><b>pgvector</b>A Postgres extension that stores embeddings (lists of numbers that capture meaning) and finds the closest ones fast. Jawaf already uses it.</div>
+  <div class="def"><b>pg_trgm</b>A Postgres extension for fuzzy text matching. Jawaf uses it to catch spelling variants like "shulka" and "sulka".</div>
+  <div class="def"><b>llama.cpp / llama-server</b>An open-source program that runs open models on a GPU or CPU. What Boli runs today for boli-chat.</div>
+  <div class="def"><b>vLLM</b>An open-source model server built for many users at once. The choice when a hospital has hundreds of staff asking at the same time.</div>
+  <div class="def"><b>MinIO</b>Open-source file storage that speaks the same S3 language as Cloudflare R2, so the same code talks to both.</div>
+  <div class="def"><b>Next.js standalone</b>A build of the Next.js app that runs as a plain Node server, with no Cloudflare in it.</div>
+</div>
+
+<h3>Honest: this is real engineering work for Boli</h3>
+<p>Today's code uses Cloudflare-specific pieces: OpenNext on Workers, Workflows for long jobs, a Durable Object for exact rate limits, R2 bindings, and a <code>worker.ts</code> that answers sign-out before Next.js. Some of these already have a second implementation, because Boli was built to run locally too. The approach is <b>one interface, two implementations</b>: the code above the interface never knows which one it got.</p>
+<div class="tablebox"><table>
+<thead><tr><th>Piece</th><th>Boli Cloud today</th><th>Sovereign version</th><th>Status in the repo</th></tr></thead>
+<tbody>
+<tr><td>App runtime</td><td>Next.js on Workers via OpenNext</td><td>Next.js <code>standalone</code> Node server in a container</td><td><span class="tag no">to build</span> plus a sign-out route outside <code>worker.ts</code></td></tr>
+<tr><td>Database driver</td><td>Neon over HTTP, <code>db.batch</code></td><td>Postgres over TCP (node-postgres) with the same Drizzle schema</td><td><span class="tag maybe">small adapter</span> same SQL; batches can become real transactions</td></tr>
+<tr><td>Files</td><td>R2 binding</td><td>MinIO (S3 API) or a local folder</td><td><span class="tag maybe">small adapter</span> one S3-style interface can serve both</td></tr>
+<tr><td>Long jobs</td><td>Cloudflare Workflows in boli-jobs</td><td>The local runner: the job row's tick poll plus a schedule</td><td><span class="tag yes">exists</span> <code>JOBS_RUNNER=local</code></td></tr>
+<tr><td>Rate limits</td><td>Durable Object</td><td>In-memory or database limiter</td><td><span class="tag yes">exists</span> as the local fallback</td></tr>
+<tr><td>Embeddings</td><td>llama-server bge-m3 (Workers AI option planned)</td><td>llama-server bge-m3 on the local GPU</td><td><span class="tag yes">exists</span> <code>JAWAF_EMBED_PROVIDER=llama</code></td></tr>
+<tr><td>Chat model</td><td>boli-chat on Boli's GPU host</td><td>Same, on the local GPU; vLLM for many users</td><td><span class="tag yes">exists</span> set by <code>LLAMA_BASE_URL</code></td></tr>
+<tr><td>Reading uploaded files</td><td>Sarvam, as an allowed stopgap in Jawaf</td><td>Tesseract, then Kagaj; never an outside service</td><td><span class="tag no">to build</span> required before any sovereign sale</td></tr>
+<tr><td>Email</td><td>Resend</td><td>The hospital's mail server, or off</td><td><span class="tag maybe">small adapter</span></td></tr>
+<tr><td>Payments and credits</td><td>Stripe, credit packs</td><td>Off; a licence file sets limits</td><td><span class="tag no">to build</span></td></tr>
+<tr><td>Scheduled jobs</td><td>Cloudflare cron triggers</td><td>The runner's own schedule</td><td><span class="tag maybe">small adapter</span></td></tr>
+<tr><td>Sign-in</td><td>better-auth with Postgres</td><td>Same, plus hospital user lists or Active Directory later</td><td><span class="tag yes">works</span> on any Postgres</td></tr>
+</tbody></table></div>
+<p>What an interface looks like, for files:</p>
+<pre>// one interface: the rest of the code only sees this
+export interface FileStore {
+  put(key: string, body: Uint8Array, contentType: string): Promise&lt;void&gt;
+  get(key: string): Promise&lt;Uint8Array | null&gt;
+  remove(key: string): Promise&lt;void&gt;
+}
+
+// two implementations, chosen once from settings
+export const files: FileStore =
+  process.env.BOLI_TARGET === "sovereign"
+    ? s3FileStore({ endpoint: process.env.S3_ENDPOINT })  // MinIO in the hospital
+    : r2FileStore()                                        // Cloudflare R2 in Boli Cloud</pre>
+<p><b>The nuance.</b> The danger is two products drifting apart. The rule that prevents it: the sovereign build runs Boli's normal test suite and the Jawaf evaluation on every change, and there is one repo, one schema, one answer engine. If a feature works only on Cloudflare, it is not finished.</p>
+
+<div class="post"><span class="lab">Post idea</span>
+<p>"Does Nepal have its own database?" is the wrong question. A database is software. PostgreSQL is free, and the right question is whose disk it sits on. Our cloud product uses Neon in Singapore; our hospital version runs the same Postgres on a server in the hospital.</p>
+<p class="fact">The credible fact: the Privacy Act 2075 has no clause on sending data abroad. The legal weight is consent, purpose and the health-information rule in s.12(4), so in-country hosting is a trust decision for private hospitals and a hard rule only for government data.</p></div>
+
+<!-- ============================================================ 6 -->
+<h2 id="build">6. How Boli builds it</h2>
+<h3>The pipeline</h3>
+<p>Two halves. <b>Loading</b> runs when a document is added or changed. <b>Answering</b> runs on every question. This is RAG (retrieval-augmented generation): find the right passages first, then let the model write an answer only from them.</p>
+<div class="fig wide"><svg viewBox="0 0 980 310" role="img" aria-labelledby="pl">
+<title id="pl">The pipeline: five loading steps, then seven answering steps, with the stored chunks feeding retrieval</title>
+<defs><marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<text class="sl" x="20" y="24">LOADING - when a document is added or changed</text>
+<rect class="sg" x="20" y="36" width="172" height="72" rx="10"/><text class="st" x="32" y="60">Collect</text><text class="ss" x="32" y="80">PDF, Word, scans,</text><text class="ss" x="32" y="97">tagged by department</text>
+<rect class="sg" x="207" y="36" width="172" height="72" rx="10"/><text class="st" x="219" y="60">Read</text><text class="ss" x="219" y="80">text layer, or OCR</text><text class="ss" x="219" y="97">when it is a scan</text>
+<rect class="sb" x="394" y="36" width="172" height="72" rx="10"/><text class="st" x="406" y="60">Split</text><text class="ss" x="406" y="80">by heading, about a</text><text class="ss" x="406" y="97">section per chunk</text>
+<rect class="sb" x="581" y="36" width="172" height="72" rx="10"/><text class="st" x="593" y="60">Embed</text><text class="ss" x="593" y="80">bge-m3: each chunk</text><text class="ss" x="593" y="97">becomes 1,024 numbers</text>
+<rect class="sb" x="768" y="36" width="172" height="72" rx="10"/><text class="st" x="780" y="60">Store</text><text class="ss" x="780" y="80">pgvector + full text,</text><text class="ss" x="780" y="97">with version and date</text>
+<path class="ln" d="M192 72H205" marker-end="url(#al)"/><path class="ln" d="M379 72H392" marker-end="url(#al)"/><path class="ln" d="M566 72H579" marker-end="url(#al)"/><path class="ln" d="M753 72H766" marker-end="url(#al)"/>
+<path class="ln" d="M854 108V132H354V160" marker-end="url(#al)"/>
+<text class="sl" x="20" y="150">ANSWERING - every question</text>
+<rect class="sb" x="20" y="162" width="124" height="88" rx="10"/><text class="st" x="30" y="186">Question</text><text class="ss" x="30" y="206">Nepali, English,</text><text class="ss" x="30" y="224">or Romanized</text>
+<rect class="sg" x="156" y="162" width="124" height="88" rx="10"/><text class="st" x="166" y="186">Who asks?</text><text class="ss" x="166" y="206">user's department</text><text class="ss" x="166" y="224">and permissions</text>
+<rect class="sb" x="292" y="162" width="124" height="88" rx="10"/><text class="st" x="302" y="186">Retrieve</text><text class="ss" x="302" y="206">vector + keyword</text><text class="ss" x="302" y="224">+ fuzzy, allowed</text><text class="ss" x="302" y="242">documents only</text>
+<rect class="sb" x="428" y="162" width="124" height="88" rx="10"/><text class="st" x="438" y="186">Gate</text><text class="ss" x="438" y="206">nothing close</text><text class="ss" x="438" y="224">enough? say</text><text class="ss" x="438" y="242">"not found"</text>
+<rect class="sb" x="564" y="162" width="124" height="88" rx="10"/><text class="st" x="574" y="186">Answer</text><text class="ss" x="574" y="206">Gemma writes</text><text class="ss" x="574" y="224">with [1] [2]</text><text class="ss" x="574" y="242">citations</text>
+<rect class="sb" x="700" y="162" width="124" height="88" rx="10"/><text class="st" x="710" y="186">Guards</text><text class="ss" x="710" y="206">each number must</text><text class="ss" x="710" y="224">be in a source;</text><text class="ss" x="710" y="242">citations checked</text>
+<rect class="sg" x="836" y="162" width="124" height="88" rx="10"/><text class="st" x="846" y="186">Show + log</text><text class="ss" x="846" y="206">answer with links</text><text class="ss" x="846" y="224">to the pages;</text><text class="ss" x="846" y="242">audit row saved</text>
+<path class="ln" d="M144 206H154" marker-end="url(#al)"/><path class="ln" d="M280 206H290" marker-end="url(#al)"/><path class="ln" d="M416 206H426" marker-end="url(#al)"/><path class="ln" d="M552 206H562" marker-end="url(#al)"/><path class="ln" d="M688 206H698" marker-end="url(#al)"/><path class="ln" d="M824 206H834" marker-end="url(#al)"/>
+<text class="ss" x="20" y="290">Blue: already in Jawaf today. Green: new work for a hospital deployment.</text>
+</svg></div>
+<p class="figcap">Most of the engine exists. The new work is at the edges: uploading and tagging internal documents, open OCR, department permissions, and the audit log.</p>
+<ul>
+  <li><b>Ingest.</b> Upload, not crawl: hospitals give files, not websites. Each document gets an owner, a department, a version and an effective date.</li>
+  <li><b>OCR when scanned.</b> Many circulars exist only as scans. The research notes that handwritten Devanagari is still error-prone; printed scans are workable. Kagaj (the previous chapter) is built exactly for this, with its digit check.</li>
+  <li><b>Chunk.</b> Split by headings so each piece is one section of one SOP. A chunk that mixes two procedures produces answers that mix them too.</li>
+  <li><b>Embed with bge-m3.</b> An open multilingual embedding model that handles Nepali. Each chunk becomes 1,024 numbers, stored in pgvector.</li>
+  <li><b>Retrieve.</b> Jawaf already combines three searches in one database round trip: meaning (vector), exact words (Postgres full text, which works for Devanagari) and fuzzy words (trigram matching for Romanized spellings), merged by rank. It also turns Romanized Nepali into Devanagari and searches both.</li>
+  <li><b>Refuse when not found.</b> Below a threshold, the model is not even called: the person gets "not found in our documents" and who to ask. This is the essay's "silence about gaps" rule turned into code.</li>
+  <li><b>Answer with citations</b> using boli-chat (Gemma 4 E4B), the same model as Boli Cloud. Move up to a larger open model only if the hospital's own test says so; a PRO 6000 can hold a 30B to 70B model.</li>
+  <li><b>Guards in code, not trust in a small model.</b> Every number in a reply must appear in the sources or the question; a sentence with an unknown number is removed. Citations that do not map to a real source are stripped. For a hospital, that is the guard around doses and durations.</li>
+</ul>
+
+<h3>Access control: departments</h3>
+<p>HR files are not for every nurse, and some clinical documents are for one unit only. The rule: <b>permissions are enforced in the retrieval query, never in the prompt</b>. The database search only returns chunks from documents the person's role may see. Telling the model "do not reveal HR documents" is not a control; a clever question can talk it round. If a chunk is never retrieved, it can never leak.</p>
+<p>Sign-in starts with Boli's own accounts on the box; connecting to the hospital's Active Directory (or LDAP, the older protocol for user directories) comes later, when a hospital asks for single sign-on.</p>
+
+<h3>The audit log</h3>
+<p>Every question writes one row, kept on the box: who asked (user and department), when, the question, which document versions were retrieved, the answer, whether it refused, and any "wrong answer" press. Each row carries a hash of the previous one, so a deleted or edited row breaks the chain and shows (tamper-evident). Only the quality or compliance officer can read it. Retention is set by the hospital.</p>
+<div class="note"><strong>The trap: staff will type patient names.</strong> Even with a policy-only product, someone will ask "what dose for Ram Bahadur in bed 12?". So the audit log is treated as sensitive health data from day one: encrypted disk, strict access, a retention limit, a visible "never type patient names" line on the screen, and optionally a filter that masks names and bed numbers before the row is written.</div>
+
+<h3>The evaluation set, built with the hospital's staff</h3>
+<ol>
+  <li><b>Staff write real questions</b> they have actually needed to ask: 100 to 150 for a pilot, in the language they really type (Devanagari, Romanized, English, mixed).</li>
+  <li><b>Each question gets its answer and page</b>, written by the document owner, not by Boli.</li>
+  <li><b>20 to 30 must-refuse questions</b>: about patients, about things the documents do not cover, about another department's private documents.</li>
+  <li><b>Freeze it with a date.</b> Nobody edits it after the run starts, or the score drifts to whatever we got.</li>
+  <li><b>Score with Jawaf's evaluation runner</b>, which asks every question through the real answer engine without charging or storing conversations.</li>
+  <li><b>Re-run after every change</b>: new documents, a new model, an update bundle. This is how the swap test is passed in practice.</li>
+</ol>
+
+<h3>What "good enough" means</h3>
+<p>Proposed pass marks, to be agreed with the hospital <i>before</i> the test runs. These are starting proposals, not measured results:</p>
+<div class="tablebox narrow"><table>
+<thead><tr><th>Check on the frozen set</th><th>Proposed bar</th></tr></thead>
+<tbody>
+<tr><td>Answers containing a number (dose, duration, amount) not in the source</td><td class="num">0</td></tr>
+<tr><td>Chunks from a document the asker may not see</td><td class="num">0</td></tr>
+<tr><td>In-scope questions answered correctly with the right citation</td><td class="num">85% or more</td></tr>
+<tr><td>Must-refuse questions refused</td><td class="num">95% or more</td></tr>
+<tr><td>Answers in the script the person asked in</td><td class="num">95% or more</td></tr>
+<tr><td>Median seconds to a full answer on the hospital's box</td><td class="num">under 10</td></tr>
+</tbody></table></div>
+<p><b>Why there is no public number to lean on.</b> The research found no public Nepali benchmark for Gemma 4, and published studies show open models struggling with Nepali kinship terms, proverbs and Romanized Nepali before fine-tuning. Medical-register Nepali is untested. The hospital's own test set is the only honest measure, which is one more reason to build it with them.</p>
+
+<!-- ============================================================ 7 -->
+<h2 id="law">7. Law and trust</h2>
+<div class="note"><strong>Not legal advice.</strong> This summarises the research notes, which read the English translation of the Privacy Act in full and relied on secondary sources for the rest. A Nepali lawyer must read the primary Nepali texts before any of this goes into a contract or a sales deck.</div>
+<h3>Privacy Act 2075 (2018): the points that matter</h3>
+<div class="tablebox"><table>
+<thead><tr><th>Section</th><th>What it says (paraphrased)</th><th>What it means for the hospital project</th></tr></thead>
+<tbody>
+<tr><td>s.3</td><td>Privacy of a person's physical and mental condition is inviolable.</td><td>Health is in the most protected category from the first section.</td></tr>
+<tr><td>s.12</td><td>Consent is needed to collect personal data; data collected by a public body or body corporate (which includes companies, banks and cooperatives) may be used only for the purpose it was collected for.</td><td>Patient data collected for treatment cannot simply be reused for "training an AI". Purpose matters.</td></tr>
+<tr><td>s.12(4)</td><td>No one may give anyone else, or publish, details of a health examination (and property, income, employment, family, biometrics and more) without consent. Exceptions for courts and criminal investigation.</td><td>Sending patient details to an outside AI service is a disclosure to a third party that needs consent. The strongest argument for in-house systems.</td></tr>
+<tr><td>s.23</td><td>Only an authorised official, or someone they permit, may collect, store, analyse or process personal information.</td><td>The DPA must make Boli a permitted processor acting on the hospital's instructions, with named people.</td></tr>
+<tr><td>s.27</td><td>A public body must not process sensitive information (including physical or mental health), except for disease, public health, diagnosis, treatment, <b>management of a health institution</b> and health services by licensed staff.</td><td>Applies to government hospitals. Hospital management is an allowed purpose, which helps an internal-documents tool.</td></tr>
+<tr><td>s.29</td><td>Offences, including breaches of s.23 and s.27(1): up to 3 years in prison, a fine up to Rs 30,000, or both.</td><td>Criminal, not just civil. Hospital leaders take it personally, and they should.</td></tr>
+<tr><td>(none)</td><td>No clause on sending data abroad, no data-localisation rule, no data protection authority.</td><td>"Keep it in Nepal" is a risk and trust choice for private hospitals, not a statutory order.</td></tr>
+</tbody></table></div>
+
+<h3>Health-specific rules</h3>
+<ul>
+  <li><b>Public Health Service Act 2075 (2018).</b> Requires informed consent for health services. It is reported that a health institution must keep a person's health condition and treatment details confidential, disclosed only with written consent or a court order (reported as s.14 of the <i>bill</i>). The enacted section number and wording are <span class="tag unv">unverified</span>: the official PDF did not extract.</li>
+  <li><b>Safe Motherhood and Reproductive Health Rights Act 2075</b>: reproductive health service information stays confidential (s.4).</li>
+  <li><b>Ministry of Health rules on hosting</b>: none found. Ask the Ministry's integrated health information section before claiming there are none.</li>
+  <li><b>A government hospital</b> is a public body (s.27 applies) and its data is government data under the 2081 directive (government data centre, Tier 3 or above). Tier A inside its own premises or the government data centre is the only realistic shape.</li>
+</ul>
+
+<h3>What goes in the data processing agreement</h3>
+<div class="checks">
+  <div class="check"><b>Roles and purpose</b><ul><li>The hospital decides; Boli processes only on its written instructions</li><li>One stated purpose: answering staff questions from approved documents</li></ul></div>
+  <div class="check"><b>Data and location</b><ul><li>Which data types (documents, questions, answers, logs)</li><li>Where it lives (the chosen tier, named building or data centre)</li><li>No transfer outside that place without written approval</li></ul></div>
+  <div class="check"><b>People and access</b><ul><li>Named Boli staff who may access, each under confidentiality</li><li>Remote access only through the hospital's VPN, every session logged</li><li>Sub-processors listed: none in Tier A; the data centre in Tier B; the cloud in Tier C</li></ul></div>
+  <div class="check"><b>Security and breaches</b><ul><li>Encryption at rest, access control, audit log</li><li>Breach notice to the hospital within a set number of hours (to agree)</li><li>The hospital's right to audit</li></ul></div>
+  <div class="check"><b>Training and ownership</b><ul><li>No use of hospital data to train any model without a separate written consent</li><li>Who owns any fine-tuned model (below)</li></ul></div>
+  <div class="check"><b>The end</b><ul><li>Retention periods for logs</li><li>On exit: return everything in open formats, then wipe, with a signed certificate</li><li>Nepali law governs</li></ul></div>
+</div>
+
+<h3>Who owns what</h3>
+<ul>
+  <li><b>The hospital owns</b> its documents, the cleaned and versioned document set, the search index built from them, the audit logs, and the evaluation set its staff wrote.</li>
+  <li><b>Any fine-tune trained on the hospital's data</b> (for example, a small adapter that teaches the model its abbreviations): the proposal is that the hospital owns those weights, and Boli keeps the general method and code. Boli may not reuse the hospital's data for other customers.</li>
+  <li><b>Boli owns</b> its software. The licence lets the hospital keep running the installed version.</li>
+</ul>
+
+<h3>The exit plan: the essay's swap test, made concrete</h3>
+<p>The SAGEA essay's test for sovereignty: can the data owner run the system in its own environment and swap the model without rebuilding what sits above it? Boli should be able to say yes, in writing, and also answer the harder question: <b>what if Boli disappears?</b></p>
+<ol>
+  <li><b>The box keeps working.</b> No licence server on the internet that can switch it off. A licence never stops a running system from answering.</li>
+  <li><b>Everything is in open formats.</b> Postgres (a standard dump), files on disk, open-weight models with their licences recorded, container images in the hospital's hands.</li>
+  <li><b>The model is one setting.</b> Swapping Gemma for another open model is a configuration change plus a re-run of the frozen test. The documents, index, permissions and audit log do not change. (Changing the embedding model is bigger: it means re-embedding every document, which is a job of hours, not a rebuild.)</li>
+  <li><b>Source code escrow</b> for larger contracts: a copy of the source held by a third party, released to the hospital if Boli stops trading.</li>
+  <li><b>A runbook</b> that a competent Linux administrator can follow without Boli.</li>
+</ol>
+
+<div class="post"><span class="lab">Post idea</span>
+<p>The best sovereignty test I have read comes from SAGEA: can the data owner swap the model without rebuilding everything above it? We are writing that into our hospital contracts, along with a harder one: what happens if we disappear.</p>
+<p class="fact">The credible fact: offences under Nepal's Privacy Act 2075 carry up to 3 years in prison, which is why hospital leaders take "where does the data go" personally.</p></div>
+
+<!-- ============================================================ 8 -->
+<h2 id="price">8. Pricing and risks</h2>
+<h3>How comparable vendors price</h3>
+<div class="tablebox"><table>
+<thead><tr><th>Offer</th><th>What</th><th>Pricing</th></tr></thead>
+<tbody>
+<tr><td>Cohere North + private deployments</td><td>Agent and search platform on-prem, in a VPC or air-gapped; "can run on as few as two GPUs"</td><td>Custom quote. A third party says a five-figure annual licence with a minimum commitment <span class="tag unv">unverified</span></td></tr>
+<tr><td>Mistral AI enterprise</td><td>Self-hosted models and Le Chat Enterprise on-prem</td><td>Custom contract</td></tr>
+<tr><td>NVIDIA AI Enterprise (NIM)</td><td>Software layer for any server</td><td>$4,500 per GPU per year list; $22,500 perpetual with 5 years support. Not needed if using vLLM or llama.cpp</td></tr>
+<tr><td>Sarvam Chanakya (India)</td><td>Air-gapped on-prem for defence, government, critical infrastructure (launched 29 Mar 2026)</td><td>No public price</td></tr>
+<tr><td>SAGEA (Nepal)</td><td>Enterprise systems, KYC, document AI, own models</td><td>"Contact sales"</td></tr>
+<tr><td>YetiCloud.AI (Nepal)</td><td>In-country GPU cloud</td><td>Pay as you go in NPR, prices not public</td></tr>
+</tbody></table></div>
+<p><b>The pattern:</b> nobody publishes on-prem prices. The shapes are (a) a yearly platform licence with a minimum, (b) a per-GPU yearly licence, (c) hardware plus a yearly support subscription, (d) per seat for the end-user app. Government buys through tenders.</p>
+
+<h3>Worked examples (illustrations only)</h3>
+<div class="note"><strong>These are illustrations to reason with, not prices.</strong> The hardware figures come from the research notes; Boli's fees are invented round numbers to show the shape. NPR at an assumed Rs 140 to the dollar for arithmetic only (the rupee is pegged to the Indian rupee at 1.6, so use the day's rate).</div>
+<div class="tablebox"><table>
+<thead><tr><th>Package</th><th>What is in it</th><th>Illustrative numbers</th></tr></thead>
+<tbody>
+<tr><td><b>1. Paid pilot</b> (8 weeks)</td><td>Boli lends a DGX Spark or RTX 5090 workstation, loads documents, runs the test, two departments live</td><td class="num">Fee: Rs 4,00,000 (about $2,900), credited to year one if it passes</td></tr>
+<tr><td><b>2. Appliance (Tier A)</b>, 3 years</td><td>RTX PRO 6000 server bought by the hospital at cost; setup; yearly licence + support + quarterly updates</td><td class="num">Hardware: Rs 28 to 42 lakh ($20k to $30k, the notes' landed estimate)<br>Setup: Rs 10 lakh<br>Licence + support: Rs 12 lakh a year<br><b>3-year total: about Rs 81 lakh</b> (mid hardware)</td></tr>
+<tr><td><b>3. Hosted in Nepal (Tier B)</b>, monthly</td><td>Boli runs a dedicated GPU for the hospital in a Nepali data centre</td><td class="num">Hardware alone: $25,000 / 36 months = about $694 (Rs 97,000) a month<br>+ colocation (not public; ask DataHub, WorldLink, Ncell)<br>+ Boli operations and support<br>Shared GPU for smaller sites costs less</td></tr>
+<tr><td><b>4. Their cloud (Tier C)</b></td><td>Licence + support; they run it on their VMware or YetiCloud GPUs</td><td class="num">Licence + support: Rs 12 lakh a year (illustration); GPU hours paid to their cloud</td></tr>
+</tbody></table></div>
+<p>A reference point for the licence line: NVIDIA charges $4,500 per GPU per year list just for its software layer. An illustrative Rs 12 lakh (about $8,600) a year for the whole Boli system, with support and updates, sits in a defensible range. The real number comes after the first two pilots show how much Boli's time each site needs.</p>
+<p><b>What it costs Boli</b> (estimates in the notes): the customer needs about half to one full-time IT person who can restart services and swap a disk; Boli needs remote or on-site support, an MLOps engineer (someone who keeps models running in production) for every 10 to 20 sites, and a solutions person for each active rollout. Price the support line from that, not from what the market seems to bear.</p>
+
+<h3>Risks</h3>
+<div class="tablebox"><table>
+<thead><tr><th>Risk</th><th>What is known</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>Import duty and VAT</td><td>A shipping site lists about 10% customs on graphics cards and 0% on some computer lines, plus 13% VAT <span class="tag unv">unverified</span>. Realistic landed premium 20% to 35% over US price <span class="tag unv">estimate</span>. Servers usually come via Indian distributors, with lead times.</td><td>Check the customs tariff before quoting. Quote hardware at cost plus a stated margin, valid 30 days.</td></tr>
+<tr><td>GPU price swings</td><td>2026 prices rose sharply (PRO 6000 up about 55% over launch within a year). Hardware is obsolete in 3 to 4 years.</td><td>Keep hardware out of Boli's fixed price. Size for today's needs; plan a refresh.</td></tr>
+<tr><td>US export controls</td><td>The AI Diffusion Rule was rescinded; a new rule of 16 Nov 2026 lists about 45 "Covered Countries" needing licences for advanced GPUs. Whether Nepal is one is <span class="tag unv">unverified</span>. RTX 5090 and PRO 6000 class cards are generally below the threshold (<span class="tag unv">unverified</span> for PRO 6000); H100 and H200 are covered.</td><td>Build the offer on workstation-class cards. Check the Federal Register list before the first order.</td></tr>
+<tr><td>Hardware failure</td><td>Import lead times of weeks.</td><td>Spare-part plan, or temporary fallback to Tier B in the contract.</td></tr>
+<tr><td>Model quality in Nepali</td><td>No public Gemma 4 Nepali benchmark; small open models are weaker on Nepali reasoning and legal or medical register.</td><td>The hospital's own test set and pass marks; a refusal gate; a bigger model if needed.</td></tr>
+<tr><td>Power</td><td>Winter imports, peak-hour import bans, generator reliance.</td><td>UPS sized for generator start; clean shutdown; uptime promises in terms of response, not percentages.</td></tr>
+<tr><td>Legal change</td><td>The IT and Cyber Security Bill could add data-centre and cloud licensing; status <span class="tag unv">unverified</span>.</td><td>Watch it; Tier A keeps Boli a software vendor if it passes.</td></tr>
+</tbody></table></div>
+
+<div class="post"><span class="lab">Post idea</span>
+<p>Nobody publishes the price of private AI. Cohere, Mistral and Sarvam's air-gapped Chanakya are all "contact us". When we price our hospital version, I want the hardware at cost, the software as a plain yearly line, and the pilot paid but small.</p>
+<p class="fact">The credible fact: NVIDIA's own software layer for on-prem AI lists at $4,500 per GPU per year, before any application or support.</p></div>
+
+<!-- ============================================================ 9 -->
+<h2 id="others">9. The same playbook for banks, government, cooperatives and universities</h2>
+<p>The ten steps stay. What changes is who signs, which rule binds, which tier fits and which documents go first.</p>
+<div class="tablebox"><table>
+<thead><tr><th></th><th>Banks and payment firms</th><th>Government offices</th><th>Cooperatives</th><th>Universities</th></tr></thead>
+<tbody>
+<tr><td>The rule that matters</td><td>NRB draft AI Guidelines (Dec 2025, final not confirmed); NRB IT Guidelines 2012 on outsourcing jurisdiction; payment providers to store data only in DoIT-registered data centres (press reports, <span class="tag unv">unverified</span> wording)</td><td>Directive 2081: government data in the government data centre, Tier 3 or above; Privacy Act s.27 for sensitive data</td><td>Privacy Act (a cooperative is a body corporate under s.12); no special hosting rule found</td><td>Privacy Act for student records; the AI Policy 2082 plans Centres of Excellence in every province</td></tr>
+<tr><td>Who decides</td><td>Board, an AI steering committee (per the draft), IT and risk heads</td><td>Secretary or department head, then a tender committee</td><td>The cooperative's board, often guided by its federation</td><td>Registrar, dean, IT centre; often grant-funded</td></tr>
+<tr><td>Likely tier</td><td>A (own data centre) or C (their VMware); B only with a DoIT-listed facility</td><td>A inside the office, or installed in the government data centre. Boli cannot host</td><td>B, shared, in a Nepali data centre; even Boli Cloud for public material</td><td>A on campus</td></tr>
+<tr><td>First documents</td><td>NRB directives and circulars, product manuals, KYC and AML procedures, HR policy</td><td>Acts, regulations, directives, circulars, citizen charters</td><td>Bylaws, loan and savings policies, member FAQ in Nepali</td><td>Course regulations, exam rules, thesis guidelines, admissions</td></tr>
+<tr><td>What changes in the journey</td><td>Add risk classification and vendor due diligence; board approval and notice to NRB supervision for third-party AI (draft); disclose AI use to customers; an annual AI report. The draft allows third-party tools for internal drafting and summaries, which fits "ask your documents"</td><td>A tender replaces the proposal; price-driven, slow; partner with an established system integrator; Kagaj (reading <i>patra</i>, official letters) becomes the lead product</td><td>Sell to a federation, not one cooperative at a time; much smaller budgets; Nepali-first answers matter most</td><td>Pilots via a department or lab; students as early users; SAGEA already serves campuses on-site, so differentiate on openness</td></tr>
+</tbody></table></div>
+<h3>The bank version in a little more detail</h3>
+<p>The NRB draft AI Guidelines (comments due around the end of December 2025) apply to class A to D banks and financial institutions, payment system operators and payment service providers. As reported, they ask for: board accountability; an AI steering committee; technology-risk expertise in senior management; classifying each AI system as high-risk or not before launch; board approval and a notice to the supervision department when building in-house or using a third party; disclosing AI use to customers; explainability; and an annual AI report to NRB. Final issuance was not confirmed by 30 November 2026. A vendor blog claims the draft restricts cross-border processing; mainstream coverage does not mention it <span class="tag unv">unverified</span>.</p>
+<p>What this means in practice: the audit log, the citation on every answer and the frozen test set are not extras for a bank. They are the evidence the bank will put in its NRB report. Build them once for hospitals and they become the bank pitch.</p>
+
+<!-- ============================================================ 10 -->
+<h2 id="field">10. Peers, competitors and partners</h2>
+<div class="tablebox"><table>
+<thead><tr><th>Who</th><th>What they do</th><th>How Boli relates</th></tr></thead>
+<tbody>
+<tr><td><b>SAGEA Labs</b> (Bhaktapur)</td><td>Founded 2025. Own SAGE models, Helios KYC (in production at Khalti per their site), Foundry, Document AI, a Devanagari OCR effort; claims bank customers. Their site says on-campus deployments for SAGE for Learning run locally on campus infrastructure. Their trust center describes isolated GPU compute and VPCs without naming a country, so where their hosted API runs is not public.</td><td>A peer building in the same direction, and the author of the essay this chapter credits. Boli's angle: open models the customer can inspect and swap, run where the customer chooses, sold as a hospital-first product. There is room for both, and likely for working together on Nepali evaluation data.</td></tr>
+<tr><td><b>AIAI</b>, Sarvam's Nepal partner</td><td>Named Sarvam's Country Partner for Nepal on 19 July 2026: training, pilots, universities, public institutions, businesses.</td><td>Competitor for enterprise pilots. Sarvam's models are Indian; Boli's pitch is Nepal-run and open.</td></tr>
+<tr><td><b>YetiCloud.AI / DataHub</b></td><td>"Nepal's first sovereign AI cloud" (3 Jul 2026), NVIDIA GPUs in Kathmandu, NPR billing; DataHub runs data centres in Kathmandu and Butwal.</td><td>Partner first: the GPU host for Tier B and Tier C. Could also become a competitor if it adds applications.</td></tr>
+<tr><td><b>The state AI compute centre</b></td><td>Budget 2083/84 (29 May 2026): "the country's first sovereign AI compute center in Syuchatar", thousands of AI processing units, subsidised compute for startups. No figure or date.</td><td>Possibly a cheap GPU host for Boli; possibly a buyer of software for government. Experts doubt the power supply and the process.</td></tr>
+<tr><td>Ncell, NEA, WorldLink, Nepal Telecom data centres</td><td>Ncell: Tier III in Nakkhu, first DoIT-listed. NEA: Tier 3 at Syuchatar. WorldLink: colocation at Pulchowk.</td><td>Where Tier B racks would live.</td></tr>
+<tr><td>Health AI startups: MyClinico, Second Eye, WiseYak</td><td>Speech to notes; chest X-ray reading; cytology and multilingual voice.</td><td>Partners more than competitors: they do one clinical task; Boli runs the hospital's in-house AI box they could also run on.</td></tr>
+<tr><td>EMR vendors (for example D-Code at Patan Hospital)</td><td>The hospital's records system.</td><td>The partner needed for any later phase that touches patient records.</td></tr>
+<tr><td>Global vendors via Indian system integrators</td><td>Cohere, Mistral, NVIDIA stacks, sold through integrators.</td><td>Expensive, not Nepali-first, but credible to big banks.</td></tr>
+</tbody></table></div>
+
+<div class="post"><span class="lab">Post idea</span>
+<p>Nepal now has an in-country GPU cloud (YetiCloud.AI), a promised state compute centre at Syuchatar, Sarvam's local partner, and SAGEA building its own models. What it still lacks is a hospital that runs its own AI. That is the gap I want Boli to close first.</p>
+<p class="fact">The credible fact: YetiCloud.AI launched on 3 July 2026 with a reported initial pool of 12 GPUs in Kathmandu, billed in rupees.</p></div>
+
+<!-- ============================================================ 11 -->
+<h2 id="first">11. What Boli must build first</h2>
+<ol>
+  <li><b>The sovereign spike.</b> Run main and Jawaf on one Linux box with Compose: Next.js standalone, Postgres with pgvector, a files folder, two llama-servers, the local job runner. List everything that breaks. One to two weeks; it sizes everything below.</li>
+  <li><b>The adapters.</b> Database driver (Neon HTTP or TCP Postgres), file store (R2 or S3/MinIO or disk), email (Resend, SMTP, or off), a sign-out route outside <code>worker.ts</code>, a licence file in place of credits. One interface each, selected by one setting.</li>
+  <li><b>Open OCR in Jawaf.</b> Replace the Sarvam stopgap with Tesseract now and Kagaj later. Without this, no sovereign sale is honest.</li>
+  <li><b>"Ask your documents" mode.</b> Upload-first private bots, per-document owner, version and date, departments, and permissions enforced in the retrieval query.</li>
+  <li><b>The audit log</b> with its hash chain, an admin export, and the unanswered-questions report.</li>
+  <li><b>The evaluation kit.</b> A question-sheet template staff can fill in, the existing Jawaf runner, and a one-page results report.</li>
+  <li><b>The installer and update bundle.</b> Signed images and model files, database migrations, rollback, nightly backup and a tested restore.</li>
+  <li><b>The demo box.</b> A DGX Spark or a 5090 workstation running the whole stack offline, with public Ministry guidelines loaded.</li>
+  <li><b>The paperwork pack.</b> Pilot proposal, NDA, DPA, security one-pager, runbook. Reviewed once by a Nepali lawyer.</li>
+</ol>
+
+<h3>Open questions still to answer</h3>
+<ul>
+  <li>Is Nepal on the US "Covered Countries" list after 16 November 2026?</li>
+  <li>The customs tariff lines and real landed cost for GPUs and servers.</li>
+  <li>The enacted wording of the Public Health Service Act's confidentiality clause, and whether the Ministry of Health has any hosting rule.</li>
+  <li>Colocation prices (DataHub, WorldLink, Ncell, Nepal Telecom) and YetiCloud.AI GPU-hour prices.</li>
+  <li>The status of the IT and Cyber Security Bill after the 2026 election, and the final NRB AI Guidelines.</li>
+  <li>Should Boli seek DoIT listing itself for Tier B, or only partner with a listed provider?</li>
+  <li>Who owns a fine-tuned adapter, in practice, when the hospital stops paying?</li>
+  <li>How well does Gemma 4 E4B answer Nepali medical-register questions? Only a hospital's test set will tell.</li>
+  <li>Which hospital first, and who is the warm introduction?</li>
+</ul>
+
+<!-- ============================================================ 12 -->
+<h2 id="linkedin">12. Two LinkedIn posts, ready to edit</h2>
+<p>Plain and specific. Both credit SAGEA's essay. Tap "Copy" to copy the text.</p>
+<div class="draft" id="d1">
+  <h4>Post 1: The building, not the front door</h4>
+  <div class="dt">
+  <p>This morning SAGEA Labs published "Nepal Is Not a Prompt", and it is the best thing I have read on what sovereign AI should mean for Nepal. Its core point: a Nepali chat screen on top of a foreign model is a front door, not a building. The value is in local data, and in who controls where it lives and which model reads it.</p>
+  <p>I want to test that idea in one building first: a hospital.</p>
+  <p>Every hospital runs on documents. Protocols, SOPs, the formulary, circulars, HR rules. At 2 am a nurse cannot find the right page, and the person who knows is asleep.</p>
+  <p>So at Boli we are building a private version of our answer engine that reads only that hospital's documents, answers in Nepali or English with the page it came from, and says "not found" when the documents are silent. It runs on a server in the hospital's IT room, on open models the hospital can inspect and swap. It does not read patient records and does not give clinical advice.</p>
+  <p>We found no Nepali hospital or bank running a language model on its own premises today.</p>
+  <p>If you lead a hospital, or run its IT, I would like 30 minutes to learn how your staff find protocols now. Essay link in the comments.</p>
+  </div>
+  <p class="wc"></p><button type="button" class="copy" data-copy="d1">Copy</button>
+</div>
+<div class="draft" id="d2">
+  <h4>Post 2: Does Nepal need its own database?</h4>
+  <div class="dt">
+  <p>A question I had to answer for myself this week: Boli's cloud product runs on Cloudflare and on Neon's Postgres in Singapore. If a hospital says its data must stay in Nepal, can we still sell to it?</p>
+  <p>Three things I learned.</p>
+  <p>First, Nepal does not need its own database. A database is software. PostgreSQL is free; Neon is hosted Postgres. The real question is whose disk it sits on.</p>
+  <p>Second, our hospital version is a different packaging of the same product: the same app as a plain server, Postgres with pgvector, files on local disk, open models on a local GPU. No Cloudflare and no Neon in the data path.</p>
+  <p>Third, the law. Nepal's Privacy Act 2075 has no clause on sending data abroad. What it does have is consent, purpose limits, and s.12(4): health examination details cannot be given to anyone without consent. Government data has a hard rule under the 2081 data centre directive. For a private hospital, in-country hosting is a trust decision.</p>
+  <p>SAGEA's essay "Nepal Is Not a Prompt" puts it well: sovereignty is engineering choices about where data lives and who can swap the model. We are trying to make those choices visible in our contracts. Link in the comments.</p>
+  </div>
+  <p class="wc"></p><button type="button" class="copy" data-copy="d2">Copy</button>
+</div>
+
+<!-- ============================================================ 13 -->
+<h2 id="quiz">13. Quiz</h2>
+<p>Tap an answer to see why.</p>
+<div class="quiz" id="quiz-list"></div>
+<div class="qbar"><span id="qscore">Score</span><button type="button" id="qreset">Reset quiz</button></div>
+
+<!-- ============================================================ 14 -->
+<h2 id="sources">14. Sources</h2>
+<p>All read or reported as of 30 November 2026, via Boli's research notes (<code>research_notes/Sovereign AI and agriculture Nepal/sovereign-org-deployment.md</code>).</p>
+<h3>The essay and SAGEA</h3>
+<ul class="src">
+  <li>Simeon Deshar, SAGEA Labs, "Nepal Is Not a Prompt", 30 Nov 2026: <a href="https://www.sagea.space/news/nepal-is-not-a-prompt">sagea.space/news/nepal-is-not-a-prompt</a></li>
+  <li>SAGEA Labs site (products, customers), read 30 Nov 2026: <a href="https://www.sagea.space">sagea.space</a></li>
+  <li>ICTFrame on SAGEA's CEO: <a href="https://ictframe.com/?p=116047">ictframe.com/?p=116047</a></li>
+</ul>
+<h3>Law and policy</h3>
+<ul class="src">
+  <li>Privacy Act 2075 (2018), English translation: <a href="https://lpr.adb.org/sites/default/files/resource/%5Bnid%5D/nepal-the-privacy-act-2075-2018-english.pdf">lpr.adb.org (PDF)</a>; official: <a href="https://www.lawcommission.gov.np/content/12261/the-privacy-act-2075/">lawcommission.gov.np</a></li>
+  <li>Pioneer Law on cross-border silence: <a href="https://pioneerlaw.com/?p=974">pioneerlaw.com/?p=974</a>; DLA Piper Nepal overview: <a href="https://www.dlapiperdataprotection.com/index.html?c=NP&amp;t=law">dlapiperdataprotection.com</a></li>
+  <li>Data Center and Cloud Service Directive 2081 (Feb 2025): <a href="https://pradhanlaw.com/publications/data-center-and-cloud-service-operation-and-management-directive-2081-2025-ad">Pradhan Law brief</a>; <a href="https://ekantipur.com/business/2025/02/22/en/listing-of-data-center-and-cloud-service-providers-is-mandatory-00-35.html">Ekantipur, 22 Feb 2025</a></li>
+  <li>Ncell first listed provider: <a href="https://newbusinessage.com/article/ncell-becomes-first-nepali-company-listed-as-data-center-and-cloud-service-provider">New Business Age</a></li>
+  <li>IT and Cyber Security Bill, Aug 2025: <a href="https://myrepublica.nagariknetwork.com/news/bill-on-information-technology-and-cyber-security-endorsed-41-82.html">Republica</a>; <a href="https://ekantipur.com/business/2025/08/16/en/information-technology-bill-with-inadequate-and-impractical-provisions-37-59.html">Ekantipur, 16 Aug 2025</a></li>
+  <li>No localisation law: <a href="https://kathmandupost.com/columns/2025/08/27/safeguarding-nepal-s-digital-future">Kathmandu Post, 27 Aug 2025</a></li>
+  <li>National AI Policy 2082: <a href="https://kathmandupost.com/money/2025/08/16/nepal-rolls-out-ambitious-ai-policy">Kathmandu Post, 16 Aug 2025</a></li>
+  <li>Budget 2083/84 compute centre: <a href="https://english.ratopati.com/story/64665/ai-computer-center-to-be-established-in-syuchatar-kathmandu">Ratopati, May 2026</a>; <a href="https://kathmandupost.com/columns/2026/06/07/nepal-s-ai-budget-the-right-instinct-and-the-trap-inside-it">Kathmandu Post, 7 Jun 2026</a>; <a href="https://ekantipur.com/business/2026/05/29/en/governments-announcement-to-build-ai-factory-and-compute-center-experts-doubt-power-supply-and-working-procedures-26-09.html">Ekantipur, 29 May 2026</a></li>
+  <li>NRB draft AI Guidelines: <a href="https://kathmandupost.com/money/2025/12/12/nepal-rastra-bank-drafts-ai-guideline-for-banks-and-digital-payment-firms">Kathmandu Post, 12 Dec 2025</a>; <a href="https://ekantipur.com/business/2025/12/11/en/proposal-to-form-an-ai-steering-committee-in-financial-institutions-49-31.html">Ekantipur, 11 Dec 2025</a></li>
+  <li>NRB IT Guidelines 2012: <a href="https://nrb.org.np/bfr/it-guidelines-2012">nrb.org.np</a>; payment data in DoIT-registered centres: <a href="https://ekantipur.com/business/2025/03/07/en/rastra-bank-has-introduced-a-new-arrangement-for-digital-payment-security-43-31.html">Ekantipur, 7 Mar 2025</a></li>
+  <li>Public Health Service bill confidentiality: <a href="https://thehimalayantimes.com/kathmandu/bill-requires-government-hospitals-to-have-their-own-pharmacies">The Himalayan Times</a>; Regulations 2077 translation: <a href="https://extranet.who.int/ncdccs/Data/NPL_B3_S23_Public%20Health%20Service%20Regulation%202020%20-ENG%20Unofc%20translation-%20clean.pdf">WHO extranet (PDF)</a></li>
+</ul>
+<h3>Health in Nepal</h3>
+<ul class="src">
+  <li>WHO EMR handovers: <a href="https://www.who.int/nepal/news/detail/04-07-2025-who-hands-over-electronic-medical-record-system-to-apf-hospital">APF Hospital, 4 Jul 2025</a>; <a href="https://www.who.int/nepal/news/detail/18-02-2025-gulmi-hospital-launches-electronic-medical-records-system">Gulmi Hospital, 18 Feb 2025</a></li>
+  <li>HMIS on DHIS2: <a href="https://dhis2.org/climate/country-profiles/nepal/">dhis2.org</a></li>
+  <li>MyClinico at Damak: <a href="https://www.umassmed.edu/medicine/clinical-medicine/clinical-care-news/prakash-paudel-introduces-ai-tool-in-nepal-to-enhance-healthcare-delivery/">UMass Chan</a></li>
+  <li>ChestGuru at TUTH: <a href="https://kathmandupost.com/health/2025/12/11/nepali-ai-tool-detects-14-chest-ailments-through-a-single-x-ray">Kathmandu Post, 11 Dec 2025</a></li>
+  <li>WiseYak cytology award: <a href="https://thehimalayantimes.com/science-and-tech/nepali-ai-innovation-wins-asocio-ai-in-healthcare-award-2026">The Himalayan Times, Oct 2026</a></li>
+</ul>
+<h3>Infrastructure, hardware, power</h3>
+<ul class="src">
+  <li>YetiCloud.AI launch: <a href="https://www.nepalitelecom.com/yeticloud-ai-launched-nepal">Nepali Telecom</a>; <a href="https://datacenterdynamics.com/en/news/datahub-launches-ai-cloud-in-nepal-in-partnership-with-hosted-ai/">DCD</a></li>
+  <li>GIDC and Hetauda DR: <a href="https://kathmandupost.com/national/2025/09/16/nepal-s-digital-infrastructure-withstands-unrest-as-backup-systems-avert-major-collapse">Kathmandu Post, 16 Sep 2025</a></li>
+  <li>NEA data centre: <a href="https://datacenterdynamics.com/en/news/nepal-electricity-authority-launches-kathmandu-data-center">DCD</a>; data-centre hub ambitions: <a href="https://www.thestar.com.my/aseanplus/aseanplus-news/2026/04/29/nepal-wants-to-become-a-data-centre-hub-it-has-no-rules-for-how">The Star, 29 Apr 2026</a></li>
+  <li>Electricity price proxy: <a href="https://inflect.com/datacenters/nepal">Inflect, Sep 2025</a></li>
+  <li>Power imports: <a href="https://kathmandupost.com/money/2026/11/17/nepal-gets-india-s-approval-to-import-350mw-and-export-56mw">Kathmandu Post, 17 Nov 2026</a></li>
+  <li>International bandwidth: <a href="https://nepalitelecom.com/international-internet-bandwidth-isps-nepal">Nepali Telecom (NTA 2023 figures)</a></li>
+  <li>DGX Spark prices: <a href="https://forums.developer.nvidia.com/t/2-23-2026-price-change-announcement/361713">NVIDIA forum, 23 Feb 2026</a>; <a href="https://servethehome.com/nvidia-dgx-spark-64gb-launched-and-big-128gb-gb10-price-increases">ServeTheHome</a></li>
+  <li>RTX 5090 street prices: <a href="https://wccftech.com/nvidia-geforce-rtx-5090-founders-edition-jumps-to-3695-usd-newegg-almost-double-msrp/amp/">Wccftech</a></li>
+  <li>RTX PRO 6000 prices: <a href="https://www.tomshardware.com/pc-components/gpus/nvidia-raises-rtx-pro-6000-blackwell-gpu-pricing-to-usd13-250-55-percent-increase-over-msrp-in-a-years-time">Tom's Hardware</a>; <a href="https://www.tweaktown.com/news/113098/nvidias-rtx-pro-6000-blackwell-gpu-price-almost-doubles-reaching-16-000/index.html">TweakTown</a></li>
+  <li>Import duty (unverified): <a href="https://www.iwishbag.com/import-duty-nepal/computer-parts">iwishbag</a></li>
+  <li>US export rule, 16 Nov 2026: <a href="https://www.skadden.com/insights/publications/2026/11/ai-diffusion-2-bis-introduces-new-export-controls">Skadden</a>; <a href="https://www.bis.gov/press-release/department-commerce-rescinds-biden-era-artificial-intelligence-diffusion-rule-strengthens-chip-related">BIS</a></li>
+</ul>
+<h3>Comparable offers</h3>
+<ul class="src">
+  <li>Cohere private deployments: <a href="https://cohere.com/private-deployments">cohere.com</a>; <a href="https://techcrunch.com/2025/08/06/coheres-new-ai-agent-platform-north-promises-to-keep-enterprise-data-secure/">TechCrunch, 6 Aug 2025</a></li>
+  <li>Mistral enterprise deployments: <a href="https://mistral.ai/it/pricing/enterprise-deployments/">mistral.ai</a></li>
+  <li>NVIDIA AI Enterprise pricing: <a href="https://docs.nvidia.com/ai-enterprise/planning-resource/licensing-guide/latest/pricing.html">NVIDIA licensing guide</a></li>
+  <li>Sarvam Chanakya: <a href="https://www.digit.in/news/general/indias-sarvam-ai-launches-chanakya-to-power-secure-air-gapped-ai-systems-all-you-need-to-know.html/amp/">Digit, Mar 2026</a>; AIAI as Sarvam's Nepal partner: <a href="https://ekantipur.com/market/2026/07/19/en/aiai-sarvams-country-partner-for-nepal-44-36.html">Ekantipur, 19 Jul 2026</a></li>
+</ul>
+<h3>Nepali model quality</h3>
+<ul class="src">
+  <li>NeCCo cultural commonsense, CHiPSAL 2026: <a href="https://aclanthology.org/2026.chipsal-1.15/">aclanthology.org</a>; Romanized Nepali fine-tuning: arXiv 2604.14171 (Mar 2026); NEPSEE sentiment: arXiv 2610.19190 (Oct 2026).</li>
+</ul>
+<h3>Boli's own code</h3>
+<ul class="src">
+  <li><code>packages/jawaf/src/answer.ts</code> (gate and guards), <code>retrieve.ts</code> (hybrid search), <code>embed.ts</code> (bge-m3 adapter), <code>eval.ts</code> (quality check); <code>AGENTS.md</code> sections 3 to 6; <code>apps/main/CLAUDE.md</code>.</li>
+</ul>
+</main>
+</div>
+
+<script>
+(function () {
+  var Q = [
+    { q: "Why is \"ask your own documents\" a good first product for a hospital?",
+      o: ["It reads patient records, which is where the value is", "It reads policies and protocols, not patient records, so it is low-risk while the hospital learns to trust an in-house AI", "It replaces doctors on night shift", "It needs no hardware"], a: 1,
+      w: "v1 answers \"what does our protocol say\", never \"what should this patient get\". Trust first, patient data later." },
+    { q: "Which Privacy Act clause makes sending patient examination details to an outside AI service a problem without consent?",
+      o: ["s.3", "s.29", "s.12(4)", "There is none"], a: 2,
+      w: "s.12(4): details of a health examination may not be given to anyone without consent. s.29 sets the penalties." },
+    { q: "Does Nepali law today force a private hospital's data to stay inside Nepal?",
+      o: ["Yes, the Privacy Act requires it", "No general localisation rule was found; it is mostly a trust and risk decision for private hospitals", "Yes, the National AI Policy requires it", "Only for Kathmandu hospitals"], a: 1,
+      w: "The Privacy Act is silent on transfers abroad. The hard in-country rules found are for government data and (per press) payment providers." },
+    { q: "A government hospital wants the system. What changes?",
+      o: ["Nothing", "Its data is government data: the 2081 directive points to the government data centre (Tier 3 or above), and it buys by tender", "It must use Boli Cloud", "It cannot use AI at all"], a: 1,
+      w: "Government data goes to government data centres; Boli cannot host it, and procurement is a tender." },
+    { q: "If Boli hosts hospitals' systems in a Nepali data centre (Tier B), what obligation probably follows?",
+      o: ["None", "Listing with the Department of Information Technology as a cloud service provider", "A licence from the Ministry of Health", "Registering each GPU with NRB"], a: 1,
+      w: "The 2081 directive requires every data centre and cloud provider in Nepal to be listed with DoIT. Selling software for the customer's premises avoids most of this." },
+    { q: "What does \"air-gapped\" mean for updates?",
+      o: ["Updates stream every night over the internet", "The box has no internet link; a signed update bundle arrives on a disk and can be rolled back", "Updates are never possible", "Updates come by email"], a: 1,
+      w: "The signature proves the bundle came from Boli unchanged; the frozen test runs before and after." },
+    { q: "\"Does Nepal have its own database?\" What is the right answer?",
+      o: ["No, so sovereign AI is impossible", "A database is software: run PostgreSQL on a machine in Nepal and that is the database", "Yes, GIDC is Nepal's database product", "Only Neon can store vectors"], a: 1,
+      w: "Postgres is free and open source, Neon is hosted Postgres, and pgvector runs on any Postgres. GIDC is a data centre, not a database product." },
+    { q: "Which Cloudflare-specific piece already has a second implementation in Boli's code?",
+      o: ["OpenNext on Workers", "Long jobs: JOBS_RUNNER=local runs them without Cloudflare Workflows", "R2 bindings", "The sign-out handler in worker.ts"], a: 1,
+      w: "The local job runner, the in-memory rate limiter and the llama embedding adapter exist. The app runtime, file store and sign-out route still need work." },
+    { q: "Where must department permissions be enforced?",
+      o: ["In the system prompt: tell the model not to reveal HR files", "In the retrieval query, so chunks a person may not see are never fetched", "In the browser", "Nowhere; all staff see everything"], a: 1,
+      w: "A clever question can talk a model round. A chunk that is never retrieved can never leak." },
+    { q: "What does Jawaf's gate do when nothing retrieved is close enough to the question?",
+      o: ["Lets the model guess", "Searches the internet", "Does not call the model; answers \"not found\" with who to ask", "Picks the most recent document"], a: 2,
+      w: "The essay's rule: silence about gaps is the most dangerous failure. The gate makes \"not found\" the default." },
+    { q: "The model writes a dose that appears in no source. What happens?",
+      o: ["It is shown in bold", "The sentence with the unknown number is removed", "The whole answer is shown with a warning", "Nothing, the model is trusted"], a: 1,
+      w: "Every number in a reply must appear in the sources or the question: guards in code, not trust in a small model." },
+    { q: "Who writes the evaluation questions in a pilot?",
+      o: ["Boli's engineers", "The model itself", "The hospital's own staff, with the right answer and page, plus questions that must be refused", "A Ministry committee"], a: 2,
+      w: "When staff wrote the test and agreed pass marks first, nobody can say the vendor marked its own homework." },
+    { q: "Why is the first demo built from the hospital's public documents?",
+      o: ["Public documents are better", "No NDA exists yet; asking for internal SOPs in week two is a red flag, and staff still see their own hospital in the citations", "It is cheaper to embed them", "Internal documents cannot be read"], a: 1,
+      w: "Zero risk, real relevance. Internal documents come after the NDA and DPA." },
+    { q: "Which of these should never be promised in the first meeting?",
+      o: ["That you will come back with a demo", "That answers cite the page", "That it is 100% accurate and can help diagnose patients", "That you will listen first"], a: 2,
+      w: "Promise a test the hospital controls and a system that refuses when unsure. Clinical decisions stay with clinicians." },
+    { q: "What is the essay's \"swap test\"?",
+      o: ["Swapping vendors every year", "The data owner can run the system in its own environment and change the model without rebuilding what sits above it", "Swapping GPUs for CPUs", "Trading documents between hospitals"], a: 1,
+      w: "In Boli's design the chat model is one setting plus a re-run of the frozen test. Changing the embedding model means re-embedding, which is hours, not a rebuild." },
+    { q: "According to the notes, which GPU is the sweet spot for a hospital or bank server?",
+      o: ["RTX 5090 32 GB", "RTX PRO 6000 Blackwell 96 GB", "H100 80 GB", "Any laptop GPU"], a: 1,
+      w: "It holds 30B to 70B models for hundreds of users with vLLM, without H100 prices or export licences." },
+    { q: "Why is an RTX 5090 a risk for a 24/7 hospital server?",
+      o: ["It cannot run Nepali", "It is a consumer card without ECC memory, weak for round-the-clock service", "It is illegal in Nepal", "It needs the internet"], a: 1,
+      w: "Fine for a demo or small pilot. ECC catches memory errors that matter over years of nightly use." },
+    { q: "What do the NRB draft AI Guidelines (Dec 2025) ask of banks using a third-party AI system?",
+      o: ["Nothing; they are about crypto", "Board approval and a notice to the supervision department, risk classification, customer disclosure, an annual AI report", "That all AI runs in India", "A licence from MoCIT"], a: 1,
+      w: "As reported. Final issuance was not confirmed by 30 Nov 2026. The audit log and citations become the bank's evidence." },
+    { q: "What is publicly known about where SAGEA's hosted API runs?",
+      o: ["It runs in Kathmandu", "It runs in India", "Their trust center describes isolated GPU compute and VPCs without naming a country, so it is not public", "It runs on Boli's servers"], a: 2,
+      w: "Their site says on-campus deployments for SAGE for Learning run on campus infrastructure; the hosted API's location is not stated." },
+    { q: "Staff will sometimes type patient names into a policy tool. What follows for the audit log?",
+      o: ["Delete the audit log", "Treat it as sensitive health data: encrypted disk, strict access, retention limit, an on-screen warning, optional name masking", "Send it to Boli for review", "Ignore it; policies are not patient data"], a: 1,
+      w: "The product does not need patient data, but the log may still catch some. Design for it on day one." }
+  ];
+  var list = document.getElementById("quiz-list");
+  var scoreEl = document.getElementById("qscore");
+  var state = Q.map(function () { return null; });
+  function render() {
+    list.innerHTML = "";
+    Q.forEach(function (item, i) {
+      var box = document.createElement("div"); box.className = "q";
+      var p = document.createElement("p"); p.className = "ask"; p.textContent = item.q; box.appendChild(p);
+      var opts = document.createElement("div"); opts.className = "opts";
+      item.o.forEach(function (txt, j) {
+        var b = document.createElement("button"); b.type = "button"; b.id = "q" + i + "o" + j; b.textContent = txt;
+        if (state[i] !== null) {
+          if (j === item.a) b.className = "right";
+          else if (j === state[i]) b.className = "wrong";
+        }
+        b.addEventListener("click", function () { state[i] = j; render(); });
+        opts.appendChild(b);
+      });
+      box.appendChild(opts);
+      if (state[i] !== null) {
+        var w = document.createElement("p"); w.className = "why";
+        w.textContent = (state[i] === item.a ? "Right. " : "Not quite. ") + item.w;
+        box.appendChild(w);
+      }
+      list.appendChild(box);
+    });
+    var answered = state.filter(function (s) { return s !== null; }).length;
+    var right = state.filter(function (s, i) { return s === Q[i].a; }).length;
+    scoreEl.textContent = "Score: " + right + " right, " + answered + " of " + Q.length + " answered";
+  }
+  document.getElementById("qreset").addEventListener("click", function () { state = Q.map(function () { return null; }); render(); });
+  render();
+
+  // LinkedIn drafts: word counts and copy buttons
+  document.querySelectorAll(".draft").forEach(function (d) {
+    var body = d.querySelector(".dt");
+    var text = Array.prototype.map.call(body.querySelectorAll("p"), function (p) { return p.textContent.trim(); }).join("\n\n");
+    var words = text.split(/\s+/).filter(Boolean).length;
+    d.querySelector(".wc").textContent = words + " words";
+    var btn = d.querySelector(".copy");
+    btn.addEventListener("click", function () {
+      function selectIt() { var r = document.createRange(); r.selectNodeContents(body); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected - press Ctrl or Cmd + C"; }
+      try {
+        navigator.clipboard.writeText(text).then(function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1800); }, selectIt);
+      } catch (e) { selectIt(); }
+    });
+  });
+})();
+</script>

@@ -1,0 +1,658 @@
+<title>Getting Boli Ready</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the same learning series as Building Kagaj. One reading column with a sticky contents rail; each checklist step is a card with time, cost and a "done when" line; diagrams on a light paper panel with black text on light fills. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --ink: #15171c;
+  --muted: #4a5060;
+  --line: #dce0e7;
+  --accent: #1d4fb8;
+  --accent-soft: #e6edfb;
+  --stamp: #b3261e;
+  --good: #1f7a45;
+  --good-soft: #e3f3e9;
+  --bad-soft: #fbe7e5;
+  --warn: #8a5a00;
+  --warn-soft: #fff4d6;
+  --code-bg: #eff1f5;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --paper: #ffffff;
+  --paper-ink: #000000;
+  --paper-line: #c9cdd6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --surface: #191c22; --ink: #e8eaef; --muted: #a9b0be; --line: #2c313b;
+    --accent: #8fb1ff; --accent-soft: #1d2740; --stamp: #ff8a80; --good: #7fd6a0; --good-soft: #17301f;
+    --bad-soft: #3a1f1d; --warn: #f0c060; --warn-soft: #33290f; --code-bg: #20242c; --paper: #f4f5f7; --paper-line: #9aa1ad; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --surface: #191c22; --ink: #e8eaef; --muted: #a9b0be; --line: #2c313b;
+  --accent: #8fb1ff; --accent-soft: #1d2740; --stamp: #ff8a80; --good: #7fd6a0; --good-soft: #17301f;
+  --bad-soft: #3a1f1d; --warn: #f0c060; --warn-soft: #33290f; --code-bg: #20242c; --paper: #f4f5f7; --paper-line: #9aa1ad; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.62; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 96px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; } .toc { display: none; } }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 13px; }
+.toc p { font-family: var(--font-display); font-weight: 600; margin: 0 0 8px; color: var(--muted); letter-spacing: .05em; font-size: 12px; text-transform: uppercase; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+.toc a:hover, .toc a:focus-visible { background: var(--accent-soft); color: var(--ink); }
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 4.5vw, 3rem); margin: 0 0 12px; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; margin: 72px 0 12px; font-weight: 700; padding-top: 8px; scroll-margin-top: 16px; }
+h3 { font-size: 1.15rem; margin: 32px 0 8px; font-weight: 600; }
+p, li { max-width: 70ch; }
+ul, ol { padding-left: 1.3em; }
+li + li { margin-top: 4px; }
+a { color: var(--accent); overflow-wrap: anywhere; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; color: var(--stamp); text-transform: uppercase; margin: 0 0 8px; }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 64ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+:not(pre) > code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { font-family: var(--font-mono); font-size: 13px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; line-height: 1.55; margin: 12px 0 16px; white-space: pre-wrap; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 12px 0 20px; }
+.tablebox table { min-width: 760px; }
+.tablebox.narrow table { min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--font-display); font-weight: 600; font-size: 13px; background: var(--code-bg); }
+tr:last-child td { border-bottom: 0; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.tag.yes { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.tag.no { background: var(--bad-soft); border-color: transparent; color: var(--stamp); }
+.tag.maybe { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.tag.unv { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.note { border-left: 3px solid var(--stamp); background: var(--surface); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; max-width: 78ch; }
+.note.blue { border-left-color: var(--accent); }
+.note.warn { border-left-color: var(--warn); }
+.note > strong:first-child { color: var(--stamp); }
+.note.blue > strong:first-child { color: var(--accent); }
+.note.warn > strong:first-child { color: var(--warn); }
+.defs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 16px 0; }
+.def { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.def b { font-family: var(--font-display); display: block; margin-bottom: 2px; }
+.fig { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-line); border-radius: 12px; margin: 20px 0 8px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; min-width: 820px; }
+.figcap { font-size: 13px; color: var(--muted); margin: 0 0 20px; max-width: 78ch; }
+.gives { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 16px 0; }
+.gives > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; min-width: 0; }
+.gives h3 { margin: 0 0 6px; font-size: 1rem; }
+.gives ul { margin: 0; font-size: 14px; }
+.phases { display: grid; gap: 16px; margin: 16px 0; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; scroll-margin-top: 16px; }
+.phase .head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.phase h3 { margin: 0 0 4px; font-size: 1.2rem; }
+.phase .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.phase ul, .phase ol { margin: 6px 0; }
+.phase .done { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+.phase.ticked { border-color: var(--good); }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); white-space: nowrap; cursor: pointer; padding-top: 4px; }
+.check input { width: 16px; height: 16px; accent-color: var(--good); cursor: pointer; }
+.copybox { position: relative; }
+.copybtn { font: inherit; font-size: 13px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.copyrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.post { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 12px 0; max-width: 78ch; }
+.post p { margin: 0 0 10px; }
+.idea { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin: 12px 0; max-width: 78ch; }
+.idea b:first-child { font-family: var(--font-display); }
+.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 16px 0; }
+.week { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; font-size: 14px; }
+.week h3 { margin: 0 0 2px; font-size: 1rem; }
+.week .when { font-family: var(--font-mono); font-size: 12px; color: var(--stamp); margin: 0 0 6px; }
+.week ul { margin: 0; padding-left: 1.1em; }
+.quiz { display: grid; gap: 14px; margin: 16px 0; counter-reset: q; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.q p.ask { margin: 0 0 10px; font-weight: 600; }
+.q p.ask::before { counter-increment: q; content: "Q" counter(q) ". "; font-family: var(--font-mono); color: var(--stamp); font-weight: 500; }
+.opts { display: grid; gap: 6px; }
+.opts button { text-align: left; font: inherit; font-size: 15px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.opts button:hover { border-color: var(--accent); }
+.opts button.right { background: var(--good-soft); border-color: var(--good); }
+.opts button.wrong { background: var(--bad-soft); border-color: var(--stamp); }
+.why { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.qbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+.qbar button { font: inherit; font-size: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.src { font-size: 14px; }
+.src li { max-width: 90ch; }
+@media (prefers-reduced-motion: no-preference) { .opts button { transition: background-color .15s, border-color .15s; } }
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#why">1. Why bother</a></li>
+    <li><a href="#terms">2. Words you will meet</a></li>
+    <li><a href="#truth">3. Eligibility, honestly</a></li>
+    <li><a href="#order">4. The order of work</a></li>
+    <li><a href="#s1">S1. Find the second person</a></li>
+    <li><a href="#s2">S2. Register the company</a></li>
+    <li><a href="#s3">S3. Ward office</a></li>
+    <li><a href="#s4">S4. PAN, and VAT later</a></li>
+    <li><a href="#s5">S5. Bank account and dollars</a></li>
+    <li><a href="#s6">S6. Domain, site, email</a></li>
+    <li><a href="#s7">S7. The pitch deck</a></li>
+    <li><a href="#s8">S8. Ask NVIDIA first</a></li>
+    <li><a href="#s9">S9. Apply</a></li>
+    <li><a href="#s10">S10. After acceptance</a></li>
+    <li><a href="#parallel">5. Parallel programmes</a></li>
+    <li><a href="#export">6. Export controls</a></li>
+    <li><a href="#plan">7. The 30 days</a></li>
+    <li><a href="#posts">8. Posts</a></li>
+    <li><a href="#quiz">9. Quiz</a></li>
+    <li><a href="#sources">Sources</a></li>
+  </ol>
+</nav>
+
+<main>
+<p class="eyebrow">Boli company track - 30 November 2026</p>
+<h1>Getting Boli Ready</h1>
+<p class="lede">What it takes to make Boli eligible for <b>NVIDIA Inception</b> and the startup credit programmes that run beside it. An ordered checklist with time and cost per step, the reason each step exists, and what is still uncertain. Boli is not a registered company yet, so that is where it starts.</p>
+<div class="note blue"><strong>How to read this.</strong> Every figure comes from the research notes of 30 November 2026 or from the extra Nepal research done the same day. Items marked <span class="tag unv">unverified</span> come from a third party, a forum report or a law-firm blog, not from the official source. Programme terms and Nepali fees change often: check the live page before you pay or apply. This is a planning guide, not legal or tax advice; a Kathmandu company lawyer or accountant should confirm the registration steps.</div>
+
+<h2 id="why">1. Why bother: what Inception gives, and what it does not</h2>
+<p>Inception is NVIDIA's free programme for startups. No fees, no equity taken, no deadlines and no cohorts: applications are open all year. More than 40,000 companies are members <span class="tag unv">unverified, June 2026</span>. For Boli the value is less the badge than the doors it opens: training codes, a hardware discount for the on-prem plan, and an affiliation that other programmes (AWS first) accept as proof.</p>
+<div class="gives">
+  <div>
+    <h3>Confirmed on nvidia.com</h3>
+    <ul>
+      <li>Free cloud credits from NVIDIA and partners (no amounts published)</li>
+      <li>Partner offers</li>
+      <li>Preferred pricing on select NVIDIA hardware and software, as a rebate off the supplier's price</li>
+      <li>Free self-paced DLI course codes, discounted instructor-led workshops</li>
+      <li>VC Alliance and Capital Connect introductions ("subject to eligibility")</li>
+      <li>Badges, co-marketing, events</li>
+      <li>DGX Cloud Innovation Lab: a 60-day accelerator for <i>selected</i> members</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Reported, not confirmed</h3>
+    <ul>
+      <li>DGX Cloud credits "up to $100,000" for H100 <span class="tag unv">unverified</span></li>
+      <li>30% DGX Cloud discount, minimum 4 nodes or $75k <span class="tag unv">unverified</span></li>
+      <li>Free NIM API endpoints for prototyping <span class="tag unv">unverified</span></li>
+      <li>AWS Activate $10K / $25K / $100K through Inception <span class="tag unv">forum reports</span>, with many late-2026 declines over "affiliation not confirmed"</li>
+      <li>Forum posts on 24 Nov 2026 say DGX Cloud and Innovation Lab perks are missing from the portal</li>
+    </ul>
+  </div>
+  <div>
+    <h3>What it does not give</h3>
+    <ul>
+      <li>No cash and no guaranteed credits</li>
+      <li>No priority access to scarce GPUs (NVIDIA says so)</li>
+      <li>Lambda's $1,000 member offer is <b>not usable from Nepal</b>: Nepal and India are not on Lambda's country list</li>
+      <li>Partner perks follow each partner's own country rules, so expect some to be closed to a Nepali company</li>
+    </ul>
+  </div>
+</div>
+<p><b>Proof it can work from Nepal:</b> Mach24 Orbitals, a Nepali space-tech startup, was accepted in May 2025. Kaiki AI Technology, a newly registered Kathmandu AI startup, got an instant automated decline in March 2026; the result of its appeal is unknown. No country list we found excludes Nepal.</p>
+
+<h2 id="terms">2. Words you will meet</h2>
+<div class="defs">
+  <div class="def"><b>OCR</b>Office of Company Registrar, Tripureshwor, Kathmandu. The government office that registers companies. Its online system is called <b>CAMIS</b> (Company Administration Management Information System).</div>
+  <div class="def"><b>Pvt. Ltd.</b>A private limited company. The owners' liability is limited to their shares. One to 101 shareholders.</div>
+  <div class="def"><b>MoA and AoA</b>Memorandum of Association (what the company is for, its capital) and Articles of Association (its internal rules). OCR offers standard templates.</div>
+  <div class="def"><b>Authorised capital</b>The most share capital the company may issue. OCR's registration fee is set by this number, not by money you actually put in.</div>
+  <div class="def"><b>PAN</b>Permanent Account Number: a 9-digit tax ID from the Inland Revenue Department (<b>IRD</b>). Banks, clients and the startup loan all ask for it.</div>
+  <div class="def"><b>VAT</b>Value Added Tax, 13% in Nepal. Registration is required above a turnover threshold, or earlier if you choose.</div>
+  <div class="def"><b>Ward office</b>The local government office for the company's registered address. It records the business locally; some banks ask for this paper.</div>
+  <div class="def"><b>NRB</b>Nepal Rastra Bank, the central bank. Its foreign-exchange rules decide how Boli receives and spends US dollars.</div>
+  <div class="def"><b>DLI</b>NVIDIA Deep Learning Institute: online courses with certificates. Inception members get free self-paced codes.</div>
+  <div class="def"><b>NIM</b>NVIDIA Inference Microservices: packaged containers that serve a model on NVIDIA GPUs behind an OpenAI-style API.</div>
+  <div class="def"><b>CSP</b>Cloud service provider: a company whose product is renting compute or hosting. Inception excludes them. Boli must not read as one.</div>
+  <div class="def"><b>DGX Cloud</b>NVIDIA's own GPU cloud. The Innovation Lab runs on it.</div>
+</div>
+
+<h2 id="truth">3. Eligibility, honestly: Inception's rules against Boli today</h2>
+<div class="tablebox"><table>
+<thead><tr><th>Requirement</th><th>Source</th><th>Boli today</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>Incorporated, with an incorporation date</td><td>Official FAQ</td><td><span class="tag no">No</span></td><td>Register a Pvt. Ltd. at OCR (S2). Nothing else can start without this.</td></tr>
+<tr><td>Under 10 years old</td><td>Official</td><td><span class="tag yes">Yes, once registered</span></td><td>Nothing.</td></tr>
+<tr><td>At least one developer</td><td>Official FAQ</td><td><span class="tag yes">Yes</span></td><td>You are the developer. Say so in the deck.</td></tr>
+<tr><td>A working website</td><td>Official</td><td><span class="tag no">Not on its own domain</span></td><td>The site runs today on boli.gurukulhq.com, a subdomain of another company. Buy bolihq.com and move the site onto it (S6).</td></tr>
+<tr><td>A clear use case for NVIDIA technology</td><td>Official</td><td><span class="tag maybe">Partly</span></td><td>Write it down honestly: llama.cpp on CUDA today, vLLM or NIM on NVIDIA GPUs, NeMo for fine-tuning, DGX Spark or RTX PRO for on-prem (S7).</td></tr>
+<tr><td>Not an excluded type (consultancy, crypto, CSP, reseller, public company)</td><td>Official</td><td><span class="tag unv">Risk</span></td><td>Frame Boli as an AI model and software company. Ask NVIDIA by email first (S8).</td></tr>
+<tr><td>Two people: a developer and a business executive</td><td>Forum reports</td><td><span class="tag no">One person</span></td><td>Bring in a second person with a real role (S1). Solo founders report being refused with a 6-month block.</td></tr>
+<tr><td>Business email on the company domain</td><td>Inferred from declines</td><td><span class="tag no">No domain yet</span></td><td>Buy the domain, then two named mailboxes on it (S6).</td></tr>
+<tr><td>A pitch deck</td><td>Application form, required</td><td><span class="tag no">None</span></td><td>Make one (S7).</td></tr>
+<tr><td>Revenue or funding</td><td>Official</td><td><span class="tag yes">Not needed</span></td><td>Answer truthfully: bootstrapped, no outside funding.</td></tr>
+</tbody></table></div>
+<div class="note"><strong>Why the order matters.</strong> A rejection carries a 6-month wait before you can reapply (forum reports). Applying early with one gap costs more time than waiting two or three weeks to close every gap. Apply once, complete.</div>
+
+<h2 id="order">4. The order of work</h2>
+<p>Ten steps. Some can run side by side; the arrows show what has to wait for what. The company certificate is the gate: the bank, PAN and the application all ask for it.</p>
+<div class="fig"><svg viewBox="0 0 980 300" role="img" aria-labelledby="ordT ordD">
+<title id="ordT">Dependency order of the ten steps</title>
+<desc id="ordD">S1 second person and S6 domain email start at once. S2 company registration leads to S3 ward office, S4 PAN and S5 bank account. S7 pitch deck and S8 the email to NVIDIA run in parallel. All of them feed S9 apply, then S10 after acceptance.</desc>
+<style>.b{fill:#e6edfb;stroke:#1d4fb8;stroke-width:1.2}.g{fill:#e3f3e9;stroke:#1f7a45;stroke-width:1.2}.y{fill:#fff4d6;stroke:#a87400;stroke-width:1.2}.r{fill:#fbe7e5;stroke:#b3261e;stroke-width:1.2}.t{font:600 13px Archivo,Arial,sans-serif;fill:#000}.s{font:12px Inter,Arial,sans-serif;fill:#000}.l{font:700 12px Archivo,Arial,sans-serif;fill:#000;letter-spacing:.06em}.a{stroke:#000;stroke-width:1.3;fill:none;marker-end:url(#ar)}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs>
+<text class="l" x="20" y="24">WEEK 1</text><text class="l" x="250" y="24">WEEKS 1 TO 3</text><text class="l" x="520" y="24">WEEKS 2 TO 4</text><text class="l" x="770" y="24">WEEK 4 ONWARD</text>
+<rect class="y" x="20" y="44" width="190" height="56" rx="8"/><text class="t" x="34" y="66">S1 Second person</text><text class="s" x="34" y="86">co-founder or business lead</text>
+<rect class="r" x="20" y="122" width="190" height="56" rx="8"/><text class="t" x="34" y="144">S2 Register at OCR</text><text class="s" x="34" y="164">name, MoA, AoA, fee</text>
+<rect class="b" x="20" y="200" width="190" height="56" rx="8"/><text class="t" x="34" y="222">S6 Domain email, site</text><text class="s" x="34" y="242">two mailboxes on bolihq.com</text>
+<rect class="g" x="250" y="82" width="200" height="50" rx="8"/><text class="t" x="264" y="103">S3 Ward office</text><text class="s" x="264" y="121">local business record</text>
+<rect class="g" x="250" y="146" width="200" height="50" rx="8"/><text class="t" x="264" y="167">S4 PAN at IRD</text><text class="s" x="264" y="185">VAT only when needed</text>
+<rect class="g" x="250" y="210" width="200" height="50" rx="8"/><text class="t" x="264" y="231">S5 Company bank account</text><text class="s" x="264" y="249">plus a dollar card</text>
+<rect class="b" x="520" y="60" width="200" height="50" rx="8"/><text class="t" x="534" y="81">S7 Pitch deck</text><text class="s" x="534" y="99">10 slides</text>
+<rect class="y" x="520" y="130" width="200" height="56" rx="8"/><text class="t" x="534" y="152">S8 Email NVIDIA first</text><text class="s" x="534" y="172">the cloud-provider question</text>
+<rect class="r" x="770" y="100" width="190" height="56" rx="8"/><text class="t" x="784" y="122">S9 Apply</text><text class="s" x="784" y="142">one complete application</text>
+<rect class="g" x="770" y="190" width="190" height="56" rx="8"/><text class="t" x="784" y="212">S10 After acceptance</text><text class="s" x="784" y="232">DLI, credits, partners</text>
+<path class="a" d="M210 150 L250 107"/><path class="a" d="M210 150 L250 171"/><path class="a" d="M210 150 L250 235"/>
+<path class="a" d="M210 72 C 470 72, 470 120, 520 85"/>
+<path class="a" d="M720 85 L770 120"/><path class="a" d="M720 158 L770 132"/>
+<path class="a" d="M450 171 C 620 220, 700 150, 770 145"/>
+<path class="a" d="M210 228 C 480 290, 720 280, 780 156"/>
+<path class="a" d="M865 156 L865 190"/>
+</svg></div>
+<p class="figcap">Red boxes are the gates (registration, application). Tick each step below as you finish it; the ticks are saved in this browser only.</p>
+
+<div class="phases">
+
+<section class="phase" id="s1">
+  <div class="head"><h3>S1. Find the second person</h3><label class="check"><input type="checkbox" id="done-s1" data-step="s1"> Done</label></div>
+  <div class="meta"><span class="tag">Week 1, before registering</span><span class="tag">Cost: equity or an agreement, not cash</span><span class="tag unv">rule from forum reports</span></div>
+  <p><b>Why.</b> NVIDIA's public FAQ never says "no solo founders". But the application portal asks for two distinct contacts, a developer and a business executive, and two solo founders on NVIDIA's forum report being refused for exactly that (June and July 2026), each followed by a 6-month block. NVIDIA staff said the forum is not watched by the Inception team. Treat the rule as real until NVIDIA says otherwise in writing.</p>
+  <p><b>Who it could be.</b> The person must be real, named on the application, reachable at their own bolihq.com address, and able to answer a call from NVIDIA about Boli's business.</p>
+  <ul>
+    <li><b>A co-founder with shares (best).</b> Someone who sells: talks to hospitals, cooperatives, banks and schools, owns pricing and pilots. Put them in the company from day one as a shareholder and director, so the incorporation papers and the application agree.</li>
+    <li><b>A business lead with a written part-time role.</b> A friend or family member who already works in sales, operations or a Kathmandu business, with a written role (for example "Head of Partnerships, 10 hours a week") and a small share grant or an advisor agreement with vesting. This is fine if the role is true.</li>
+    <li><b>An advisor with a real role.</b> Weaker. An advisor who never does the work reads as a name added to pass a form. If you use one, they must actually own something, such as the agriculture assistant's pilots with farmer groups.</li>
+  </ul>
+  <p><b>Do not</b> list someone who has not agreed, or give a title that is not true. If NVIDIA checks and the person knows nothing, the application is gone and the 6-month clock starts.</p>
+  <p class="done"><b>Done when</b> a named person has agreed to a written role, and you know whether they will be a shareholder at registration.</p>
+</section>
+
+<section class="phase" id="s2">
+  <div class="head"><h3>S2. Register Boli as a private limited company at OCR</h3><label class="check"><input type="checkbox" id="done-s2" data-step="s2"> Done</label></div>
+  <div class="meta"><span class="tag">About 7 to 21 days</span><span class="tag">OCR fee NPR 1,000 to 9,500 for a small company</span><span class="tag unv">fees from a 2081/82 table</span></div>
+  <p><b>Why.</b> Inception's first rule: "Your company needs to be incorporated, and you'll need to provide the incorporation date when you apply." Every other programme in section 5 and the government startup loan ask for the same.</p>
+  <p><b>Can one person register alone?</b> Yes. A private company in Nepal may have one to 101 shareholders, and a one-shareholder company is simply a private company with one shareholder (law-firm commentary on the Companies Act 2063, reviewed September 2026). But if the second person from S1 will hold shares, register with two shareholders now: adding a shareholder later is a share transfer with its own paperwork.</p>
+  <p><b>The steps on CAMIS</b> (camis.ocr.gov.np):</p>
+  <ol>
+    <li><b>Create an account and reserve the name</b>, in English and Nepali, and choose the company's objectives from OCR's list. Have two or three names ready (for example "Boli AI Pvt. Ltd."); a name close to an existing company can be refused. Takes 1 to 3 days.</li>
+    <li><b>Prepare the documents</b> and upload them within 90 days of the name approval: application form with witness details, MoA and AoA, citizenship copies of every shareholder, their national ID (NID) numbers, citizenship copies of witnesses, and an authority letter if someone files for you.</li>
+    <li><b>Answer OCR's corrections</b>, if any. Review takes 2 to 5 days.</li>
+    <li><b>Pay the fee</b> (called revenue, rajaswa) online through eSewa, Khalti or bank transfer.</li>
+    <li><b>Download the certificate</b>: digitally signed, with a QR code. The date on it is the incorporation date NVIDIA asks for.</li>
+  </ol>
+  <p><b>Objectives to write in the MoA.</b> Describe the business as software and AI: developing AI models and software for Nepali languages, AI applications and APIs, document and speech processing software, deploying AI software for organisations, training and support. Avoid "data centre", "hosting" or "cloud services" as the main objective, so the papers and the Inception framing say the same thing.</p>
+  <p><b>Fee by authorised capital</b> (bizsewa's table, labelled 2081/82; confirm at OCR before paying):</p>
+  <div class="tablebox narrow"><table>
+  <thead><tr><th>Authorised capital (NPR)</th><th>OCR registration fee (NPR)</th></tr></thead>
+  <tbody>
+  <tr><td class="num">Up to 1,00,000</td><td class="num">1,000</td></tr>
+  <tr><td class="num">1,00,001 to 5,00,000</td><td class="num">4,500</td></tr>
+  <tr><td class="num">5,00,001 to 25,00,000</td><td class="num">9,500</td></tr>
+  <tr><td class="num">25,00,001 to 1 crore</td><td class="num">16,000</td></tr>
+  <tr><td class="num">1 to 2 crore</td><td class="num">19,000</td></tr>
+  </tbody></table></div>
+  <p><b>Which capital?</b> There is no legal minimum for a private company; about NPR 1 lakh is common in practice. Authorised capital is a ceiling, not money you must deposit. Something in the NPR 5 to 25 lakh band (fee 9,500) leaves room to issue shares to a co-founder or an early investor without an amendment. Ask your accountant; raising it later costs another fee and a filing.</p>
+  <p><b>Not researched:</b> lawyer or consultant fees for filing on your behalf. Get two quotes. Many founders file themselves on CAMIS.</p>
+  <div class="note warn"><strong>Optional, later: Department of Industry.</strong> Some IT firms also register as an industry with the Department of Industry (DOI), which runs an IT industry registration system. It is not needed for Inception. It may matter for foreign-exchange facilities for IT exporters and for the startup loan. Ask the lawyer whether Boli needs it now. <span class="tag unv">unverified</span></div>
+  <p class="done"><b>Done when</b> you hold the OCR certificate and have written its date down.</p>
+</section>
+
+<section class="phase" id="s3">
+  <div class="head"><h3>S3. Ward office registration</h3><label class="check"><input type="checkbox" id="done-s3" data-step="s3"> Done</label></div>
+  <div class="meta"><span class="tag">1 to 3 days</span><span class="tag">Fee set by the municipality, not researched</span></div>
+  <p><b>Why.</b> The ward office of the registered address records the business locally. Law-firm guides list it straight after OCR, and banks may ask for it. Take the OCR certificate, MoA, AoA, the rent agreement or ownership paper for the address, and the shareholders' citizenship copies.</p>
+  <p class="done"><b>Done when</b> you have the ward registration paper.</p>
+</section>
+
+<section class="phase" id="s4">
+  <div class="head"><h3>S4. PAN at IRD, and VAT only when it is needed</h3><label class="check"><input type="checkbox" id="done-s4" data-step="s4"> Done</label></div>
+  <div class="meta"><span class="tag">1 to 3 days</span><span class="tag">PAN commonly no fee <span class="tag unv">verify</span></span></div>
+  <p><b>Why.</b> PAN is the company's tax ID. Guides call it mandatory after incorporation; the bank, the startup loan and NRB's dollar facilities all ask for it. Register at the Inland Revenue Department (online pre-registration, then the tax office).</p>
+  <p><b>VAT.</b> 13%. For FY 2082/83 several guides give the registration threshold as NPR 30 lakh a year for services (50 lakh for goods) <span class="tag unv">law-firm blogs; older guides say 20 lakh</span>. Boli is far below that, so VAT can wait. Two things to ask the accountant: whether IT services are on any must-register list, and whether early voluntary VAT helps when selling to hospitals and companies that want VAT bills.</p>
+  <p><b>The ongoing cost of being a company.</b> From the first year you owe an annual audit by a registered auditor, an income tax return and OCR's annual filings, even with no revenue. Budget for an auditor before you register. Not priced here.</p>
+  <p class="done"><b>Done when</b> the PAN certificate is in hand.</p>
+</section>
+
+<section class="phase" id="s5">
+  <div class="head"><h3>S5. Company bank account, and how dollars move</h3><label class="check"><input type="checkbox" id="done-s5" data-step="s5"> Done</label></div>
+  <div class="meta"><span class="tag">2 to 5 days</span><span class="tag">Opening deposit set by the bank</span><span class="tag unv">NRB limits from news reports</span></div>
+  <p><b>Why.</b> Programmes give credits, not cash, but most credit programmes need a paid account on a card (AWS asks for a paid tier), and paying for GPUs, domains and Google Workspace from Nepal needs a dollar card in the company's name. Banks usually ask for the OCR certificate, MoA, AoA, PAN, ward paper, a board decision to open the account, and the directors' IDs.</p>
+  <p><b>Paying out in dollars.</b> NRB's Unified Circular 2082 (reported 8 April 2026) raised the annual prepaid dollar card limit for eligible exporting companies to $5,000, against $3,000 as the standard IT limit. Eligibility rests on documented foreign-currency earnings. A trade federation advises a PAN for any demand above $5,000. <span class="tag unv">news and trade sites, not the circular</span></p>
+  <p><b>Getting paid in dollars.</b> An NRB notice lets individuals and firms receive foreign currency earned from exporting IT services into Nepali bank accounts, and move it into local-currency wallets within the central bank's limit. Banks report these to NRB monthly. IT firms may now also invest up to $20,000 abroad without an export history. Exact conditions for a new company were not found; ask the bank's foreign-exchange desk. <span class="tag unv">unverified</span></p>
+  <p class="done"><b>Done when</b> the account is open and a dollar card in the company's name is applied for.</p>
+</section>
+
+<section class="phase" id="s6">
+  <div class="head"><h3>S6. Buy the domain, put the site on it, then two mailboxes</h3><label class="check"><input type="checkbox" id="done-s6" data-step="s6"> Done</label></div>
+  <div class="meta"><span class="tag">1 to 2 days</span><span class="tag">Domain: check the price at the registrar</span><span class="tag">Email: about $14 a month for two people, or free</span><span class="tag">Can start today</span></div>
+  <p><b>Why.</b> A working website is an official requirement; a free domain, a broken site or an email that does not match the domain are likely rejection triggers. Cloudflare and RunPod ask for a domain email too.</p>
+  <div class="note"><strong>Today Boli has no domain of its own.</strong> The staging site and app run on boli.gurukulhq.com and boli-app.gurukulhq.com, subdomains of another company. Applying with a gurukulhq.com address would make Boli look like a side project of that company, and a free or borrowed domain is one of the likely rejection triggers. So the own domain comes before Inception, and before any other programme here.</div>
+  <ol>
+    <li><b>Buy the domain first.</b> bolihq.com is the planned name. Check that it is available and what it costs, for example at Cloudflare Registrar (Boli already runs on Cloudflare, so DNS stays in one place). Register it in the company's or your own name and turn on auto-renew. If it is taken, pick the fallback name now, because the deck, the emails and the OCR papers should all use the same one.</li>
+    <li><b>Point the site at it.</b> Move the public site (apps/web) from boli.gurukulhq.com to the new domain, and the app to its own subdomain (for example app.bolihq.com). Keep the old addresses redirecting.</li>
+    <li><b>Then create the two mailboxes on it</b> (below).</li>
+  </ol>
+  <ul>
+    <li><b>Website:</b> the public site must answer on https://bolihq.com with: what Boli is, the products (Kura, the API, Jawaf, then Kagaj and Swar), a contact address, terms and privacy. After registration, add the legal name "Boli ... Pvt. Ltd." and the registration number in the footer, so the site matches the papers.</li>
+    <li><b>Two mailboxes:</b> one per person, named, for example niraj@bolihq.com (developer) and the business lead's own. Not hello@ for both: the form wants two distinct people.</li>
+  </ul>
+  <div class="tablebox narrow"><table>
+  <thead><tr><th>Option</th><th>Price</th><th>Note</th></tr></thead>
+  <tbody>
+  <tr><td>Google Workspace Business Starter</td><td class="num">$7 / user / month annual, $8.40 flexible</td><td>US list price via a reseller page. Google's India page shows INR 270 / user / month on an annual commitment. 14-day trial.</td></tr>
+  <tr><td>Zoho Mail Forever Free</td><td class="num">Free</td><td>Up to 5 users, one domain, 5 GB each, web and app only (no IMAP). Enough for two people.</td></tr>
+  <tr><td>Zoho Mail Lite</td><td class="num">From about $1 / user / month</td><td>Third-party figure <span class="tag unv">unverified</span>; adds IMAP.</td></tr>
+  </tbody></table></div>
+  <p>Set SPF, DKIM and DMARC records on the domain whichever you pick, so mail to NVIDIA does not land in spam.</p>
+  <p class="done"><b>Done when</b> Boli owns the domain, the site loads on it on a phone, and both people can send and receive mail on it.</p>
+</section>
+
+<section class="phase" id="s7">
+  <div class="head"><h3>S7. The pitch deck</h3><label class="check"><input type="checkbox" id="done-s7" data-step="s7"> Done</label></div>
+  <div class="meta"><span class="tag">2 to 3 days</span><span class="tag">Free</span><span class="tag maybe">required field</span></div>
+  <p><b>Why.</b> The deck is a required upload. NVIDIA asks about mission, product, team, traction and an AI/ML focus. Ten slides, one idea each, real numbers only:</p>
+  <ol>
+    <li><b>Boli in one line.</b> "Open AI for Nepal: Nepali-language AI models and the apps and API built on them."</li>
+    <li><b>The problem.</b> Global models are weak in Nepali and closed to Nepali organisations that cannot send their data abroad.</li>
+    <li><b>The product today.</b> Kura (chat), an OpenAI-compatible API, Jawaf (a business answer bot). Screenshots.</li>
+    <li><b>Next.</b> Kagaj (documents: Nepali OCR and extraction), Swar (speech). Use the Kagaj Stage 0 numbers if you want proof of method.</li>
+    <li><b>Where it goes.</b> Sovereign in-country AI for hospitals and organisations (on their own hardware), and an agriculture assistant.</li>
+    <li><b>Why open models.</b> Only open-weight models, fine-tuned for Nepali; data can stay in Nepal.</li>
+    <li><b>How NVIDIA fits.</b> Today: inference on NVIDIA GPUs (llama.cpp on CUDA). Next: vLLM or NIM serving, NeMo for fine-tuning, DGX Spark or RTX PRO boxes for on-prem customers. This is the slide Inception reads hardest.</li>
+    <li><b>Traction.</b> Only what is true: users, API keys, pilots, letters of intent. If it is early, say early.</li>
+    <li><b>Team.</b> Both people, their roles, why they fit. Niraj as technical lead.</li>
+    <li><b>Ask.</b> Credits for fine-tuning and evaluation, DLI training, hardware pricing for on-prem pilots, introductions.</li>
+  </ol>
+  <div class="note"><strong>How not to read as a cloud provider.</strong> CSPs are excluded, and an air-gapped on-prem LLM startup was refused in February 2026 with no reason posted. Use these words: <i>AI model and software company</i>, <i>we build Nepali-language models and the products on them</i>, <i>we deploy our software on a customer's own hardware</i>. Avoid: <i>GPU hosting</i>, <i>inference cloud</i>, <i>compute</i>, <i>we rent</i>, <i>data centre</i>. The API is a way to use Boli's models, the way any AI company has one; never present it as reselling GPU time.</div>
+  <p class="done"><b>Done when</b> the deck is a PDF under the company's legal name, and the second person has read it and agrees with what it says about them.</p>
+</section>
+
+<section class="phase" id="s8">
+  <div class="head"><h3>S8. Email NVIDIA before applying</h3><label class="check"><input type="checkbox" id="done-s8" data-step="s8"> Done</label></div>
+  <div class="meta"><span class="tag">Send in week 1, answer may take weeks</span><span class="tag">Free</span></div>
+  <p><b>Why.</b> A wrong guess costs six months; a question costs nothing. Send it only after S6, so it comes from Boli's own domain.</p>
+  <p> Email is the only channel NVIDIA staff recognise (the forum is not monitored by the Inception team). Send from your bolihq.com address. Expect a backlog; apply anyway in week 4 if no answer has come, with the framing from S7.</p>
+  <p>Address: <code>inceptionprogram@nvidia.com</code></p>
+  <pre id="email-draft">Subject: Eligibility question before applying - Nepali-language AI software company
+
+Hello Inception team,
+
+I am the founder and technical lead of Boli (bolihq.com), an AI model and
+software company in Kathmandu, Nepal. We are completing our company
+registration in Nepal this month and plan to apply to Inception soon after.
+
+What we build: Nepali-language AI products on open-weight models that we
+adapt and evaluate ourselves - Kura (a chat assistant), Jawaf (an answer bot
+for businesses), and next Kagaj (Nepali document reading) and Swar (speech).
+Developers use our models through an API, and we plan to deploy our software
+on hospitals' and organisations' own hardware inside Nepal so their data
+never leaves the country.
+
+We do not rent GPUs, resell compute or offer general cloud hosting. Our
+models run on NVIDIA GPUs today, and we plan to use NeMo for fine-tuning and
+NIM or vLLM for serving.
+
+Two questions before we apply, so we do not apply in the wrong way:
+1. Would a company like ours be considered a "cloud service provider" under
+   the programme's exclusions, given that we offer API access to our own
+   models and on-premises deployments of our software?
+2. Which partner benefits (for example AWS Activate or DGX Cloud) are
+   available to a member registered in Nepal?
+
+Our team for the application: [Name], technical lead, and [Name], business
+lead, both on bolihq.com addresses.
+
+Thank you,
+Niraj Jha
+Founder, Boli
+niraj@bolihq.com</pre>
+  <div class="copyrow"><button type="button" class="copybtn" id="copy-email">Copy email</button><span id="copy-status" aria-live="polite"></span></div>
+  <p class="done"><b>Done when</b> the email is sent; note the date. Fill the two brackets first.</p>
+</section>
+
+<section class="phase" id="s9">
+  <div class="head"><h3>S9. Apply</h3><label class="check"><input type="checkbox" id="done-s9" data-step="s9"> Done</label></div>
+  <div class="meta"><span class="tag">1 hour, once everything is ready</span><span class="tag">Free</span><span class="tag unv">review time not published</span></div>
+  <p>The form is at <a href="https://programs.nvidia.com/phoenix/application">programs.nvidia.com/phoenix/application</a>. Have these ready in one document before you open it:</p>
+  <ul>
+    <li>Legal company name exactly as on the OCR certificate, registration number, incorporation date, address in Kathmandu</li>
+    <li>Website: https://bolihq.com</li>
+    <li>Two contacts: developer (you) and business executive, each with their own bolihq.com email and phone</li>
+    <li>Product description: 3 or 4 plain sentences using the S7 framing</li>
+    <li>AI/ML focus and how NVIDIA technology is used</li>
+    <li>Industry and use case (language AI; healthcare and agriculture as directions)</li>
+    <li>Funding status: bootstrapped, no outside funding</li>
+    <li>Team size and number of developers</li>
+    <li>The pitch deck PDF</li>
+    <li>LinkedIn pages for both people and the company, filled in</li>
+  </ul>
+  <p><b>What to expect.</b> A third party says first replies come in 2 to 4 weeks; 2026 forum posts report long backlogs. Instant automated declines happen (Kaiki AI in Kathmandu got one). If declined, email inceptionprogram@nvidia.com once, politely, with the registration certificate and the team; do not reapply before the cooldown ends.</p>
+  <p class="done"><b>Done when</b> the confirmation email arrives. Save it.</p>
+</section>
+
+<section class="phase" id="s10">
+  <div class="head"><h3>S10. After acceptance</h3><label class="check"><input type="checkbox" id="done-s10" data-step="s10"> Done</label></div>
+  <div class="meta"><span class="tag">First two weeks after the welcome email</span></div>
+  <ol>
+    <li><b>Complete the member portal</b>: company profile, both people, and add Boli's product (the Innovation Lab application appears only after a product is added).</li>
+    <li><b>Claim the DLI codes.</b> Pick courses that match the next six months: fine-tuning LLMs, building RAG agents, deploying with NIM or Triton. Certificates also help the deck.</li>
+    <li><b>Apply to the DGX Cloud Innovation Lab</b> if it shows in the portal (forum posts say it was missing for some in November 2026). It is selective; if refused, you can reapply after 3 months. Use it for one sharp project: a Nepali fine-tune with a measured before and after.</li>
+    <li><b>Request the AWS Activate Org ID</b> through the portal and apply on AWS. Many late-2026 forum threads report AWS declining with "Provider has not confirmed your affiliation". If that happens, email Inception with the AWS case number.</li>
+    <li><b>Check each partner offer against Nepal.</b> Lambda is closed to Nepal. Nebius, Scaleway and other partners: read each country list before relying on it.</li>
+    <li><b>Hardware rebate</b>: before any on-prem purchase (DGX Spark, RTX PRO), ask an NVIDIA partner for the Inception price, and read section 6 first.</li>
+    <li><b>Use the badge</b> on bolihq.com and in the deck once the welcome email allows it.</li>
+  </ol>
+</section>
+
+</div>
+
+<h2 id="parallel">5. Parallel programmes: what to apply for, and in what order</h2>
+<p>These do not need Inception, but all need the company, the site and the domain email. Apply once each is ready; most are "first-time applicants only", so apply when you will actually use the credits, because most expire after a year.</p>
+<div class="tablebox"><table>
+<thead><tr><th>Order</th><th>Programme</th><th>Realistic amount for Boli</th><th>Eligibility (key points)</th><th>Boli would use it for</th><th>Nepal</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><b>Cloudflare for Startups</b>, Tier 3</td><td class="num">$10k, 1 year</td><td>Bootstrapped or raised under $1M; incorporated within 10 years; live site; LinkedIn, X or GitHub presence; domain email. Not for consultancies or resellers. The "funded within the last 12 months" line is unclear for bootstrapped companies.</td><td>Workers, R2 (capped at $2,500), the Jawaf jobs. Boli already runs on Cloudflare, so this pays real bills. <b>Workers AI is not covered for new startups from 1 December</b>, nor AI Gateway or domains. Boli runs its own models, so this costs little.</td><td>No restriction stated</td></tr>
+<tr><td class="num">2</td><td><b>RunPod Starter</b></td><td class="num">$1k, 1 year</td><td>Raised under $1M; domain email; live site; LinkedIn; a real AI product with GPU workloads; new to RunPod.</td><td>GPU tests: vLLM serving benchmarks, short fine-tune trials.</td><td>Not mentioned</td></tr>
+<tr><td class="num">3</td><td><b>NVIDIA Inception</b></td><td>No set amount</td><td>Section 3.</td><td>DLI, hardware pricing, partner credits, AWS Org ID.</td><td>Accepted a Nepali company in 2025</td></tr>
+<tr><td class="num">4</td><td><b>AWS Activate</b></td><td class="num">Founders $1k (up to $5k); via Inception reported $10k to $100k</td><td>Pre-Series B, founded within 10 years, AWS account on a paid tier. Portfolio tier needs an Org ID from a provider such as Inception.</td><td>Evaluation runs, GPU instances for fine-tuning, backups.</td><td>No list found <span class="tag unv">unverified</span></td></tr>
+<tr><td class="num">5</td><td><b>Google for Startups</b>, Start tier</td><td class="num">Up to $2,000 + $200 Skills, 1 year</td><td>Founded within 24 months, working MVP, planning to raise, no earlier GCP credits beyond the trial. Higher tiers need a known investor.</td><td>Gemma fine-tune experiments on Vertex, Cloud Run tests.</td><td>No list found <span class="tag unv">unverified</span></td></tr>
+<tr><td class="num">6</td><td><b>Microsoft for Startups</b></td><td class="num">$1,000 for 90 days, then $4,000 for 180 days after business verification</td><td>New to Azure; country must be supported. Investor referral for $100k+.</td><td>GPU VMs for short training jobs.</td><td>Forum reports of "not eligible for an Azure free account" <span class="tag unv">unverified</span></td></tr>
+</tbody></table></div>
+<p><b>Why this order.</b> Cloudflare first because it pays for what Boli already runs. RunPod next because it is small and fast and gives GPU numbers for the deck. Inception third because its acceptance unlocks the larger AWS tier, so apply to AWS <i>through</i> Inception rather than spending the Founders tier first (AWS lets you return only when asking for more than before, so it is possible but untidy). Google and Microsoft last: their credits are short-lived, so start them when there is a concrete training job.</p>
+<p><b>Not realistic now:</b> Modal (needs a partner VC or $1M+ raised), Lambda (Nepal not eligible; research grant is for academics), Google Scale tiers (need a VC round). Hugging Face has no startup programme, but community GPU grants for a public Nepali demo Space may be worth a request <span class="tag unv">unverified for 2026</span>.</p>
+<div class="note warn"><strong>The government startup loan, as a separate track.</strong> Nepal's Startup Enterprise Loan offers collateral-free loans up to NPR 25 lakh at 3% interest, now run through the Industrial Enterprise Development Institute (IEDI). It needs legal registration in Nepal, a PAN and a proposal; reports disagree on whether the business must be under 7 or 10 years old. Over 10,000 applications from one round were still under review in early 2026, and a June 2026 fast-track plan promises a one-door startup registry and yearly instead of quarterly tax filing for a startup's first three years, but the law changes are still pending. Worth applying when the next call opens; do not plan around it. <span class="tag unv">news reports</span></div>
+
+<h2 id="export">6. Export controls: buying GPUs is not the same as joining a programme</h2>
+<p>On 16 November 2026 the US Bureau of Industry and Security released an interim final rule, "Addressing Remote Access to Advanced Semiconductors". It rescinds the old AI Diffusion tiers, adds licence requirements for Indonesia, Malaysia, Singapore, Thailand and Brazil (about 45 covered countries in all), and controls very large compute (over 12M TPP) serving companies headquartered in D:5 countries.</p>
+<ul>
+  <li><b>Inception membership:</b> not affected. It is a programme, not an export of chips.</li>
+  <li><b>Renting cloud GPUs</b> (RunPod, AWS): Boli's scale is far below the large-compute line. Low concern.</li>
+  <li><b>Buying data-centre GPUs for an on-prem hospital box</b>: this is where it matters. Whether Nepal is one of the about 45 covered countries is <b>unverified</b>. Before a purchase, check the EAR country groups or ask the supplier, and expect the supplier to ask for end-use details.</li>
+</ul>
+
+<h2 id="plan">7. The 30 days, week by week</h2>
+<p>Starting Monday 1 December 2026. If OCR takes the longer 21 days, week 4 slides into the first days of January; that is fine. Applying complete matters more than applying fast.</p>
+<div class="weeks">
+  <div class="week"><h3>Week 1</h3><p class="when">1 - 7 Dec</p><ul>
+    <li>Agree the second person and their role (S1)</li>
+    <li>Pick three company names, the objectives and authorised capital</li>
+    <li>Create the CAMIS account, reserve the name</li>
+    <li>Buy bolihq.com (check availability and price), move the site onto it, then set up two mailboxes with SPF, DKIM, DMARC (S6)</li>
+    <li>Send the email to NVIDIA from the new domain address (S8)</li>
+    <li>Get an auditor's or lawyer's quote</li>
+  </ul></div>
+  <div class="week"><h3>Week 2</h3><p class="when">8 - 14 Dec</p><ul>
+    <li>Prepare MoA, AoA and citizenship copies; upload to CAMIS (S2)</li>
+    <li>Confirm the site is live on bolihq.com (not the gurukulhq.com subdomain), with terms, privacy, contact</li>
+    <li>First draft of the 10-slide deck (S7)</li>
+    <li>Both people fill in LinkedIn; create the company page</li>
+  </ul></div>
+  <div class="week"><h3>Week 3</h3><p class="when">15 - 21 Dec</p><ul>
+    <li>Answer OCR corrections, pay the fee, download the certificate</li>
+    <li>Ward office (S3), then PAN at IRD (S4)</li>
+    <li>Book the bank appointment; ask about the dollar card (S5)</li>
+    <li>Second person reviews the deck</li>
+  </ul></div>
+  <div class="week"><h3>Week 4</h3><p class="when">22 - 30 Dec</p><ul>
+    <li>Open the bank account, apply for the dollar card</li>
+    <li>Add legal name and registration number to the site footer</li>
+    <li>Apply: Cloudflare for Startups, RunPod Starter</li>
+    <li>Apply to Inception with the S9 checklist, using NVIDIA's answer if it came</li>
+    <li>Write the LinkedIn post</li>
+  </ul></div>
+</div>
+
+<h2 id="posts">8. Posts</h2>
+<div class="idea"><b>Post idea 1: what registering an AI company in Nepal actually takes.</b> A plain, step-by-step account of the CAMIS process, the fee, the days it took, and the one thing that surprised you. People search for this and find only law-firm pages. Post it the week the certificate arrives.</div>
+<div class="idea"><b>Post idea 2: why we only use open models.</b> Data that stays in Nepal, models you can inspect and fine-tune for Nepali, and what that means for a hospital or a cooperative. Tie it to the sovereign direction without promising dates.</div>
+<h3>Full draft</h3>
+<div class="post" id="li-post">
+<p>This month I am registering Boli as a company in Nepal.</p>
+<p>Boli builds Nepali-language AI on open models: Kura for chat, an API for developers, and Jawaf, an answer bot for businesses. Until now it has been a product without a company. That stops being enough the moment you want to work with hospitals, banks or global programmes, because almost every one of them starts with the same question: when was your company incorporated?</p>
+<p>So the next few weeks are paperwork. Name reservation and documents on the Company Registrar's online system, the ward office, a PAN from the tax office, a bank account that can pay in dollars, and a second person on the team, because building alone is one thing and running a company alone is another.</p>
+<p>After that I will apply to NVIDIA Inception and a few startup cloud programmes. Not for the logos. Training Nepali models costs GPU hours, and those hours are hard to pay for from here.</p>
+<p>I will write up what each step actually took, in days and rupees, for the next person in Nepal trying the same thing.</p>
+</div>
+<div class="copyrow"><button type="button" class="copybtn" id="copy-post">Copy post</button><span id="copy-post-status" aria-live="polite"></span></div>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Tap an answer to see why.</p>
+<div class="quiz" id="quiz-list"></div>
+<div class="qbar"><span id="qscore">Score: 0 of 12 answered</span><button type="button" id="qreset">Reset quiz</button></div>
+
+<h2 id="sources">Sources</h2>
+<ul class="src">
+  <li>Boli research notes, <code>research_notes/Sovereign AI and agriculture Nepal/nvidia-inception-and-credits.md</code> (30 Nov 2026), which cite each item below in full.</li>
+  <li>NVIDIA Inception: <a href="https://www.nvidia.com/en-us/startups/">nvidia.com/startups</a> and <a href="https://www.nvidia.com/en-eu/startups/faq">FAQ</a> (fetched 30 Nov 2026); <a href="https://www.nvidia.com/en-us/data-center/dgx-cloud/innovation-lab/">DGX Cloud Innovation Lab</a>; <a href="https://www.nvidia.com/en-gb/startups/venture-capital/">VC Alliance</a> (fetched 30 Nov 2026); application at <a href="https://programs.nvidia.com/phoenix/application">programs.nvidia.com/phoenix/application</a>.</li>
+  <li>NVIDIA forum reports: <a href="https://forums.developer.nvidia.com/t/inception-application-auto-blocked-published-faq-criteria-vs-unpublished-two-contact-rule-requesting-program-team-review/372806">two-contact rule</a> (10 Jun 2026); <a href="https://forums.developer.nvidia.com/t/request-for-eligibility-review-inception-application-declined-solo-founder-two-contact-rule/380439">solo founder declined</a> (Jul 2026); <a href="https://forums.developer.nvidia.com/t/request-for-reconsideration-kaiki-ai-technology-kaiki-dev/363828">Kaiki AI, Kathmandu</a> (17 Mar 2026); <a href="https://forums.developer.nvidia.com/t/request-for-clarification-on-inception-eligibility-for-on-prem-ai-infrastructure-startup/361948">on-prem LLM startup</a> (28 Feb 2026); <a href="https://forums.developer.nvidia.com/t/nvidia-inception-x-aws-activate-four-months-in-still-no-answer-on-the-org-id-tier-mapping-question/371135">AWS Activate via Inception</a>.</li>
+  <li>Thundercompute, <a href="https://thundercompute.com/blog/nvidia-inception-program-guide">NVIDIA Inception program guide</a> (updated 1 Oct 2026), third party.</li>
+  <li><a href="https://english.onlinekhabar.com/mach24-joins-nvidia-inception-program.html">Mach24 joins NVIDIA Inception</a>, Onlinekhabar (16 May 2025).</li>
+  <li><a href="https://lambda.com/nvidia-inception">Lambda Inception offer</a> and country list (fetched 30 Nov 2026).</li>
+  <li>Company registration: <a href="https://bizsewa.com/?p=143">bizsewa, OCR fees and timeline</a> (table labelled 2081/82, fetched 30 Nov 2026); <a href="https://lawalpine.com/blog/private-company-registration-nepal">Lawalpine, private company registration</a> (May 2025, reviewed Sep 2026); OCR's <a href="https://ocr.gov.np/ocr/public/images/pdf/the-companies-act%202006-english.pdf">Companies Act 2006 (2063) English text</a>.</li>
+  <li>VAT: <a href="https://lawalpine.com/blog/vat-in-nepal-rates-and-thresholds-2082-83">Lawalpine, VAT rates and thresholds 2082/83</a> (fetched 30 Nov 2026).</li>
+  <li>Foreign exchange: <a href="https://ictframe.com/?p=113199">ICT Frame, Unified Circular 2082 dollar card limit</a> (Apr 2026); <a href="https://myrepublica.nagariknetwork.com/news/nrb-makes-it-easier-to-receive-foreign-currency-earned-from-it-services-social-media-monetization">Republica, NRB on IT service earnings</a>; <a href="https://kathmandupost.com/money/2025/06/20/central-bank-to-provide-forex-for-it-foreign-investment">Kathmandu Post, forex for IT investment abroad</a> (20 Jun 2025); <a href="https://www.nrb.org.np/departments/foreign-exchange-management-department/">NRB Foreign Exchange Management Department</a> for the circulars themselves.</li>
+  <li>Startup loan and policy: <a href="https://english.onlinekhabar.com/startup-procedure-loan-nepal.html">Onlinekhabar, startup loan procedure</a>; <a href="https://kathmandupost.com/money/2026/06/20/government-unveils-fast-track-plan-to-ease-startup-regulations">Kathmandu Post, startup fast-track plan</a> (20 Jun 2026); <a href="https://enlist.doit.gov.np">DOI IT industry registration system</a>.</li>
+  <li>Email: <a href="https://workspace.google.com/pricing">Google Workspace pricing</a> (India page, fetched 30 Nov 2026); <a href="https://www.zoho.com/mail/zohomail-pricing.html">Zoho Mail pricing</a> (free plan limits, fetched 30 Nov 2026); <a href="https://titan.email/google-workspace-pricing-plans/">Titan</a> for third-party USD figures.</li>
+  <li>Programmes: <a href="https://cloudflare.com/startup">Cloudflare for Startups</a>, <a href="https://aws.amazon.com/startups/credits">AWS Activate</a>, <a href="https://cloud.google.com/startup/benefits">Google for Startups Cloud</a>, <a href="https://learn.microsoft.com/en-us/startups/changes-microsoft-for-startups">Microsoft for Startups changes</a> (updated 14 Apr 2026), <a href="https://www.runpod.io/startup-program">RunPod</a>, <a href="https://modal.com/startups">Modal</a> (all fetched 30 Nov 2026).</li>
+  <li>Export controls: <a href="https://www.skadden.com/insights/publications/2026/11/ai-diffusion-2-bis-introduces-new-export-controls">Skadden, AI Diffusion 2.0</a> (Nov 2026).</li>
+</ul>
+</main>
+</div>
+
+<script>
+(function () {
+  // Step ticks: a per-browser convenience only.
+  var KEY = "boli-getting-ready-steps";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+  document.querySelectorAll("input[data-step]").forEach(function (box) {
+    var step = box.getAttribute("data-step");
+    var card = document.getElementById(step);
+    if (saved[step]) { box.checked = true; card.classList.add("ticked"); }
+    box.addEventListener("change", function () {
+      saved[step] = box.checked;
+      card.classList.toggle("ticked", box.checked);
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    });
+  });
+
+  function copyFrom(btnId, srcId, statusId) {
+    var btn = document.getElementById(btnId);
+    btn.addEventListener("click", function () {
+      var el = document.getElementById(srcId);
+      var text = el.innerText;
+      var status = document.getElementById(statusId);
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(el);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        status.textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+      }
+      try {
+        navigator.clipboard.writeText(text).then(function () { status.textContent = "Copied"; }, fallback);
+      } catch (e) { fallback(); }
+    });
+  }
+  copyFrom("copy-email", "email-draft", "copy-status");
+  copyFrom("copy-post", "li-post", "copy-post-status");
+
+  var Q = [
+    { q: "Why can Boli not apply to Inception today?",
+      o: ["It has no revenue", "It is not incorporated, and the form asks for the incorporation date", "Nepal is an embargoed country", "It has not raised money"], a: 1,
+      w: "Incorporation is the one hard official rule. No revenue or funding is required, and Nepal is on no exclusion list we found." },
+    { q: "Where is a private limited company registered in Nepal?",
+      o: ["Nepal Rastra Bank", "The Inland Revenue Department", "The Office of Company Registrar, through CAMIS", "The ward office"], a: 2,
+      w: "OCR registers the company. IRD gives the PAN afterwards, and the ward office records it locally." },
+    { q: "What sets the OCR registration fee?",
+      o: ["The authorised capital you choose", "The money in the bank account", "The number of employees", "The expected revenue"], a: 0,
+      w: "The fee follows authorised-capital slabs: NPR 1,000 up to 1 lakh, 9,500 for 5 to 25 lakh (2081/82 table, verify)." },
+    { q: "Can one person register a private company in Nepal?",
+      o: ["No, at least seven are needed", "Only with a foreign partner", "Only as a sole proprietorship", "Yes, a private company may have one to 101 shareholders"], a: 3,
+      w: "One shareholder is allowed. But Inception reportedly wants two people, so plan for the second person anyway." },
+    { q: "What is the reported 'two-contact rule'?",
+      o: ["Two references from customers", "The portal needs two distinct people, a developer and a business executive", "Two emails to NVIDIA before applying", "Two pitch decks"], a: 1,
+      w: "From forum reports, not the FAQ. Solo founders report refusals followed by a 6-month block." },
+    { q: "Which wording makes Boli most likely to be read as an excluded cloud service provider?",
+      o: ["\"We rent GPU inference capacity to developers\"", "\"We build Nepali-language AI models and products\"", "\"Our software runs on the customer's own hardware\"", "\"Developers use our models through an API\""], a: 0,
+      w: "Renting compute is what a CSP does. Describe Boli as an AI model and software company; the API is how people use its models." },
+    { q: "Why email inceptionprogram@nvidia.com before applying?",
+      o: ["Email applications are faster", "It is required", "A rejection costs 6 months, and the cloud-provider question can be asked for free", "To get a discount code"], a: 2,
+      w: "Email is the only channel staff recognise. Ask the exclusion question and which partner perks work from Nepal." },
+    { q: "What is PAN?",
+      o: ["A payment app", "The company's 9-digit tax ID from the Inland Revenue Department", "The OCR certificate number", "A VAT bill"], a: 1,
+      w: "Banks, the startup loan and NRB's dollar facilities all ask for it. VAT is separate and can wait below the threshold." },
+    { q: "Which Inception partner benefit is known to be unusable from Nepal?",
+      o: ["DLI course codes", "VC introductions", "The hardware rebate", "Lambda's $1,000 GPU credit"], a: 3,
+      w: "Lambda's offer lists eligible countries, and Nepal and India are not on it." },
+    { q: "Why apply to AWS Activate through Inception rather than the Founders tier first?",
+      o: ["Founders is closed to Nepal", "Inception's Org ID unlocks the larger Portfolio tier, and AWS only re-admits you when asking for more", "AWS requires NVIDIA GPUs", "Founders needs a VC"], a: 1,
+      w: "Founders starts at $1,000; via Inception members report $10k to $100k, though many late-2026 claims hit affiliation errors." },
+    { q: "What changes for new Cloudflare for Startups members from 1 December?",
+      o: ["Workers AI is no longer covered by the credits", "Credits drop to $1k", "R2 is no longer covered", "Bootstrapped startups are excluded"], a: 0,
+      w: "Workers AI, AI Gateway and domains are excluded; R2 is capped at $2,500 on Tier 3. Boli runs its own models, so the $10k still pays real bills." },
+    { q: "What does the 16 November 2026 BIS rule mean for Boli?",
+      o: ["Boli cannot join Inception", "Nothing at all", "It matters for buying data-centre GPUs for on-prem; whether Nepal is covered is unverified", "Cloud GPUs are banned in Nepal"], a: 2,
+      w: "Membership is not an export of chips. Check the EAR country groups before an on-prem GPU purchase." }
+  ];
+  var list = document.getElementById("quiz-list");
+  var scoreEl = document.getElementById("qscore");
+  var state = Q.map(function () { return null; });
+  function render() {
+    list.innerHTML = "";
+    Q.forEach(function (item, i) {
+      var box = document.createElement("div"); box.className = "q";
+      var p = document.createElement("p"); p.className = "ask"; p.textContent = item.q; box.appendChild(p);
+      var opts = document.createElement("div"); opts.className = "opts";
+      item.o.forEach(function (txt, j) {
+        var b = document.createElement("button"); b.type = "button"; b.id = "q" + i + "o" + j; b.textContent = txt;
+        if (state[i] !== null) {
+          if (j === item.a) b.className = "right";
+          else if (j === state[i]) b.className = "wrong";
+        }
+        b.addEventListener("click", function () { state[i] = j; render(); });
+        opts.appendChild(b);
+      });
+      box.appendChild(opts);
+      if (state[i] !== null) {
+        var w = document.createElement("p"); w.className = "why";
+        w.textContent = (state[i] === item.a ? "Right. " : "Not quite. ") + item.w;
+        box.appendChild(w);
+      }
+      list.appendChild(box);
+    });
+    var answered = state.filter(function (s) { return s !== null; }).length;
+    var right = state.filter(function (s, i) { return s === Q[i].a; }).length;
+    scoreEl.textContent = "Score: " + right + " right, " + answered + " of " + Q.length + " answered";
+  }
+  document.getElementById("qreset").addEventListener("click", function () { state = Q.map(function () { return null; }); render(); });
+  render();
+})();
+</script>
