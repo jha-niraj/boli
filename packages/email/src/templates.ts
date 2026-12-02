@@ -6,7 +6,7 @@
  * The plain text is written by hand (not derived), so the dev console log of a skipped mail reads cleanly.
  */
 import { SITE } from '@repo/core/site'
-import { button, codeBlock, esc, escUrl, fallbackLink, heading, layout, paragraph } from './layout'
+import { button, codeBlock, divider, esc, fallbackLink, heading, layout, link, paragraph, signoff } from './layout'
 
 export interface EmailContent {
     subject: string
@@ -27,11 +27,11 @@ export function welcomeEmail({ name, appUrl }: { name: string | null | undefined
             preheader: `Your ${SITE.name} account is ready.`,
             body:
                 heading(`Welcome, ${hi}`) +
-                paragraph(`Your ${esc(SITE.name)} account is ready. ${esc(SITE.tagline)}`) +
+                paragraph(`Your ${esc(SITE.name)} account is ready. Chat with our open model in Kura - in Nepali, English or both - or call it from your own code with the API.`) +
                 button(`Open ${SITE.name}`, appUrl),
             footnote: 'You are receiving this because an account was created with this email address.',
         }),
-        text: `Welcome, ${hi}\n\nYour ${SITE.name} account is ready.\n\nOpen ${SITE.name}: ${appUrl}`,
+        text: `Welcome, ${hi}\n\nYour ${SITE.name} account is ready. Chat with our open model in Kura - in Nepali, English or both - or call it from your own code with the API.\n\nOpen ${SITE.name}: ${appUrl}`,
     }
 }
 
@@ -71,7 +71,8 @@ export function resetPasswordEmail({ name, url }: { name: string | null | undefi
 
 export function passwordChangedEmail({ name, when }: { name: string | null | undefined; when?: Date }): EmailContent {
     const hi = firstName(name)
-    const at = (when ?? new Date()).toUTCString()
+    // Nepal time, written out (a fixed locale and zone: the same words on every server).
+    const at = `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Kathmandu' }).format(when ?? new Date())} Nepal time`
     return {
         subject: `Your ${SITE.name} password was changed`,
         html: layout({
@@ -202,15 +203,15 @@ export function jawafClaimEmail({
             body:
                 heading(`${businessName} को लागि Jawaf`) +
                 paragraph(`नमस्ते ${esc(hi)}, हामीले ${esc(businessName)} को वेबसाइटबाट <strong>${esc(botName)}</strong> बनाएका छौं - ग्राहकका प्रश्नहरूको जवाफ नेपाली, रोमन नेपाली र अंग्रेजीमा तुरुन्तै दिन्छ।`) +
-                paragraph(`यहाँ प्रयोग गरेर हेर्नुहोस्: <a href="${escUrl(botUrl)}" style="color:#1d64a3">${esc(botUrl)}</a>`) +
+                paragraph(`यहाँ प्रयोग गरेर हेर्नुहोस्: ${link(botUrl)}`) +
                 paragraph(`मन परे, तलको बटन थिचेर आफ्नो खातामा लिनुहोस्। लिंक ${days} दिनसम्म, एक पटक मात्र चल्छ।`) +
                 button('Claim it / आफ्नो बनाउनुहोस्', claimUrl) +
-                `<hr style="border:none;border-top:1px solid #e5e5e5;margin:20px 0" />` +
+                divider() +
                 paragraph(`Hi ${esc(hi)}, we built <strong>${esc(botName)}</strong> from ${esc(businessName)}'s website. It answers your customers' questions at once, in Nepali, Romanized Nepali and English.`) +
-                paragraph(`Try it here: <a href="${escUrl(botUrl)}" style="color:#1d64a3">${esc(botUrl)}</a>`) +
+                paragraph(`Try it here: ${link(botUrl)}`) +
                 paragraph(`If you like it, press the button above to move it into your own ${esc(SITE.name)} account, with everything it knows. The link works for ${days} days, once.`) +
                 fallbackLink(claimUrl) +
-                paragraph(`- ${esc(from)}`),
+                signoff(`- ${from}`),
             footnote: 'Reply to this email with any question. If this is not your business, ignore it - nothing happens.',
         }),
         text:

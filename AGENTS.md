@@ -394,3 +394,26 @@ apologies. A page description is one line.
 - Manifest icons declare real sizes. No skipped heading levels. Every page has a `<title>`.
 - No smooth-scroll library (native `scroll-behavior: smooth`). Respect `prefers-reduced-motion`.
 - Measure Lighthouse in Incognito with extensions off.
+
+## 15. Email - every mail wears Boli's look
+
+Every mail goes through `@repo/email` (plan `plan/repo/email/email-design.md`). Email programs are stricter than
+browsers, so these rules are not taste - each one is something Gmail or Outlook breaks.
+- **One layout.** A template returns `{ subject, html, text }` built from `layout()` and its blocks (`heading`,
+  `paragraph`, `link`, `button`, `fallbackLink`, `codeBlock`, `divider`, `signoff`). Never a hand-written `<html>`, `<hr>`
+  or a colour in a template: a new kind of block goes into `layout.ts` for every mail.
+- **Tables and inline styles only.** No classes, `<style>` blocks, flexbox, grid, SVG, background images or web-font
+  dependence (Fraunces shows in Apple Mail; Georgia is the fallback everywhere else).
+- **Art is PNG at 2x** in `apps/main/public/email/`, drawn from the real brand components by
+  `packages/brand/scripts/email-art.mts` (never redrawn by hand), loaded from `${MAIN_APP_URL}/email/`. Every image has
+  alt text (empty for decoration) and fixed width/height; the mail must read fully with images blocked.
+- **Light only** (`color-scheme: light only`); check the Gmail-inverted column of the preview anyway.
+- **Copy:** one `heading`, one action (`button` + `fallbackLink` for any link that matters), a one-line `footnote` on why
+  the mail arrived, a `preheader` that adds to the subject. English for account mails; Nepali + English where the reader
+  is a Nepali business (the Jawaf claim). Dates in Nepal time with a fixed locale, never `toUTCString()`.
+- **Escape everything** from a person or the database: `esc()` for text, `link()` / `escUrl()` for URLs.
+- **Plain text is written by hand** in `text`, not derived from the HTML.
+- **Look before it ships:** `npx tsx packages/email/scripts/preview.mts` renders every mail at 600px, 390px and
+  Gmail-inverted; add the new template to its list, open the page, then send yourself one real copy (admin >
+  Broadcasts > Send test) and look at it in Gmail.
+- Transactional vs marketing stays typed (section 8); a marketing mail carries its unsubscribe link.

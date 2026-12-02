@@ -23,7 +23,7 @@ export function renewalReminderEmail(input: {
     billingUrl: string
 }): EmailContent {
     const hi = (input.name ?? '').trim().split(/\s+/)[0] || 'there'
-    const date = input.endsAt.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    const date = input.endsAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kathmandu' })
     const line = input.autoRenew
         ? `Your ${input.planName} plan renews on ${date}${input.amount ? ` for ${input.amount}` : ''}. Nothing to do if you want to keep it.`
         : `Your ${input.planName} plan ends on ${date}. Renew before then to keep your monthly credits.`
@@ -31,7 +31,7 @@ export function renewalReminderEmail(input: {
         subject: input.autoRenew ? `Your ${SITE.name} plan renews on ${date}` : `Your ${SITE.name} plan ends on ${date}`,
         html: layout({
             preheader: line,
-            body: heading(`Hi ${esc(hi)}`) + paragraph(esc(line)) + button(input.autoRenew ? 'Manage billing' : 'Renew now', input.billingUrl),
+            body: heading(`Hi ${hi}`) + paragraph(esc(line)) + button(input.autoRenew ? 'Manage billing' : 'Renew now', input.billingUrl),
             footnote: 'You are receiving this because you have a paid plan on this account.',
         }),
         text: `Hi ${hi}\n\n${line}\n\n${input.autoRenew ? 'Manage billing' : 'Renew now'}: ${input.billingUrl}`,

@@ -1,5 +1,5 @@
 /**
- * @repo/email - Resend over fetch, typed by kind, one neutral layout.
+ * @repo/email - Resend over fetch, typed by kind, one layout in Boli's look (AGENTS.md "Email").
  *
  *   import { sendEmail, verifyEmail } from '@repo/email'
  *   const r = await sendEmail({ kind: 'transactional', to, ...verifyEmail({ name, url }) })
@@ -9,7 +9,7 @@
  */
 export { sendEmail, isEmailConfigured, htmlToText } from './send'
 export type { EmailKind, SendEmailInput, SendEmailResult, TransactionalEmailInput, MarketingEmailInput } from './send'
-export { layout, heading, paragraph, button, fallbackLink, codeBlock, esc, escUrl } from './layout'
+export { layout, heading, paragraph, link, button, fallbackLink, codeBlock, divider, signoff, esc, escUrl } from './layout'
 export {
     welcomeEmail,
     verifyEmail,
