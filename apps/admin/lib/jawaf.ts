@@ -14,7 +14,7 @@ import {
 import { readPilotDetails } from "@/schemas/inbox"
 import {
     PROSPECT_STAGES,
-    type BotHealth, type BotNumbers, type BotRow, type BotsData, type ClaimStatus, type ClaimView, type ConversationBrief, type ConversationTranscript,
+    type BotHealth, type BotNumbers, type BotRow, type BotsData, type ClaimStatus, type ClaimView, type ConversationBrief, type ConversationsData, type ConversationTranscript,
     type DemoDetail, type DemoPrefill, type DemosData, type JobBrief, type ProspectRow, type ProspectStage,
 } from "@/types/jawaf"
 
@@ -22,9 +22,9 @@ import {
  * Jawaf in admin - the reads and the shared writes (plan/admin/jawaf/admin-v1.md task 2). Server only, never a
  * 'use server' file: actions/jawaf/*.action.ts check the admin and call these.
  *
- * Privacy line (owner): a CUSTOMER bot shows numbers only - never a question, an answer or a contact. A bot is "house"
- * (everything may be shown) when it sits in the Boli Demos workspace or carries the demo flag (only the Boli team sets
- * it; a claim clears it). Every text read below checks `isHouse` first.
+ * Privacy line (owner): a CUSTOMER bot shows numbers only in All bots. A bot is "house" when it sits in the Boli Demos
+ * workspace or carries the demo flag (only the Boli team sets it; a claim clears it). Exception (owner, 2026-12-03):
+ * Jawaf > Conversations and the transcript show EVERY bot's conversations in full; terms / privacy copy comes later.
  */
 
 type BotDbRow = typeof jawafBot.$inferSelect
@@ -458,18 +458,22 @@ export async function queueRead(bot: BotDbRow, mode: "all" | "failed", createdBy
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// One conversation (house bots only)
+// One conversation (any bot - owner 2026-12-03: admins may read customer conversations; compliance copy comes later)
 // ---------------------------------------------------------------------------------------------------------------------
 
 const FIELD_LABELS: Record<string, string> = { name: "Name", phone: "Phone", email: "Email", interest: "Interested in", preferredTime: "Best time" }
 
-/** null = the conversation is not a house bot's (the page shows the 403). Throws notfound when it does not exist. */
-export async function conversationTranscript(id: string): Promise<ConversationTranscript | null> {
-    const [row] = await db.select({ c: jawafConversation, b: jawafBot }).from(jawafConversation)
-        .innerJoin(jawafBot, eq(jawafBot.id, jawafConversation.botId)).where(eq(jawafConversation.id, id)).limit(1)
+/**
+ * One conversation of ANY bot (owner, 2026-12-03: "everything, in full"; terms / privacy wording to follow before
+ * production). Throws notfound when it does not exist.
+ */
+export async function conversationTranscript(id: string): Promise<ConversationTranscript> {
+    const [row] = await db.select({ c: jawafConversation, b: jawafBot, wsName: workspace.name }).from(jawafConversation)
+        .innerJoin(jawafBot, eq(jawafBot.id, jawafConversation.botId))
+        .innerJoin(workspace, eq(workspace.id, jawafBot.workspaceId))
+        .where(eq(jawafConversation.id, id)).limit(1)
     if (!row) throw new AppError("notfound", "That conversation could not be found.")
     const house = await getJawafHouseWorkspaceId()
-    if (!isHouse(row.b, house)) return null
     const { c, b } = row
     const [messages, contacts, [prospect]] = await Promise.all([
         db.select().from(jawafMessage).where(and(eq(jawafMessage.conversationId, c.id), eq(jawafMessage.botId, b.id))).orderBy(asc(jawafMessage.createdAt)).limit(300),
@@ -484,6 +488,8 @@ export async function conversationTranscript(id: string): Promise<ConversationTr
     return {
         id: c.id,
         bot: { id: b.id, name: b.name, slug: b.slug },
+        workspaceName: row.wsName,
+        house: isHouse(b, house),
         prospectId: prospect?.id ?? null,
         prospectBusiness: prospect?.business ?? null,
         channel: oneOf<JawafChannel>(JAWAF_CHANNELS, c.channel, "link"),
@@ -509,6 +515,89 @@ export async function conversationTranscript(id: string): Promise<ConversationTr
                 status: k.status, notes: k.notes, createdAt: k.createdAt.toISOString(),
             }
         }),
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Conversations list (every bot, last 30 days)
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const CONVERSATIONS_WINDOW_DAYS = 30
+const CONVERSATIONS_CAP = 1000
+
+/**
+ * Jawaf > Conversations: every bot's VISITOR conversations (playground tests left out, like every other Jawaf number
+ * here) whose last message falls in the last 30 days, newest first,
+ * with per-conversation counts from ONE grouped scan of their messages (not a query per row), plus window totals.
+ * Capped at 1,000 rows; `capped` says so.
+ */
+export async function listConversations(): Promise<ConversationsData> {
+    const since = new Date(Date.now() - CONVERSATIONS_WINDOW_DAYS * 86_400_000)
+    const msg = db.select({
+        conversationId: jawafMessage.conversationId,
+        questions: sql<number>`count(*) filter (where ${jawafMessage.role} = 'user')`.as("questions"),
+        replies: sql<number>`count(*) filter (where ${jawafMessage.role} = 'assistant' and ${jawafMessage.answered} is not null)`.as("replies"),
+        answered: sql<number>`count(*) filter (where ${jawafMessage.role} = 'assistant' and ${jawafMessage.answered} = true)`.as("answered"),
+        notFound: sql<number>`count(*) filter (where ${jawafMessage.role} = 'assistant' and ${jawafMessage.answered} = false)`.as("not_found"),
+        thumbsDown: sql<number>`count(*) filter (where ${jawafMessage.rating} = -1)`.as("thumbs_down"),
+        thumbsUp: sql<number>`count(*) filter (where ${jawafMessage.rating} = 1)`.as("thumbs_up"),
+        slowestMs: sql<number | null>`max(${jawafMessage.latencyMs}) filter (where ${jawafMessage.role} = 'assistant')`.as("slowest_ms"),
+        firstQuestion: sql<string | null>`(array_agg(left(${jawafMessage.text}, 160) order by ${jawafMessage.createdAt}) filter (where ${jawafMessage.role} = 'user'))[1]`.as("first_question"),
+    }).from(jawafMessage)
+        .innerJoin(jawafConversation, eq(jawafConversation.id, jawafMessage.conversationId))
+        .where(and(gte(jawafConversation.lastAt, since), ne(jawafConversation.channel, "playground")))
+        .groupBy(jawafMessage.conversationId).as("m")
+
+    const [house, rows, [tot]] = await Promise.all([
+        getJawafHouseWorkspaceId(),
+        db.select({
+            c: jawafConversation, b: { id: jawafBot.id, name: jawafBot.name, slug: jawafBot.slug, workspaceId: jawafBot.workspaceId, demo: jawafBot.demo }, wsName: workspace.name,
+            questions: msg.questions, replies: msg.replies, notFound: msg.notFound, thumbsDown: msg.thumbsDown, thumbsUp: msg.thumbsUp, slowestMs: msg.slowestMs, firstQuestion: msg.firstQuestion,
+        }).from(jawafConversation)
+            .innerJoin(jawafBot, eq(jawafBot.id, jawafConversation.botId))
+            .innerJoin(workspace, eq(workspace.id, jawafBot.workspaceId))
+            .leftJoin(msg, eq(msg.conversationId, jawafConversation.id))
+            .where(and(gte(jawafConversation.lastAt, since), ne(jawafConversation.channel, "playground")))
+            .orderBy(desc(jawafConversation.lastAt)).limit(CONVERSATIONS_CAP + 1),
+        db.select({
+            conversations: sql<number>`count(distinct ${jawafConversation.id})`,
+            replies: sql<number>`count(${jawafMessage.id}) filter (where ${jawafMessage.role} = 'assistant' and ${jawafMessage.answered} is not null)`,
+            answered: sql<number>`count(${jawafMessage.id}) filter (where ${jawafMessage.role} = 'assistant' and ${jawafMessage.answered} = true)`,
+            notFound: sql<number>`count(${jawafMessage.id}) filter (where ${jawafMessage.role} = 'assistant' and ${jawafMessage.answered} = false)`,
+            thumbsDown: sql<number>`count(${jawafMessage.id}) filter (where ${jawafMessage.rating} = -1)`,
+            contacts: sql<number>`count(distinct ${jawafConversation.id}) filter (where ${jawafConversation.contactCaptured})`,
+        }).from(jawafConversation)
+            .leftJoin(jawafMessage, eq(jawafMessage.conversationId, jawafConversation.id))
+            .where(and(gte(jawafConversation.lastAt, since), ne(jawafConversation.channel, "playground"))),
+    ])
+    const capped = rows.length > CONVERSATIONS_CAP
+    return {
+        windowDays: CONVERSATIONS_WINDOW_DAYS,
+        capped,
+        rows: rows.slice(0, CONVERSATIONS_CAP).map((r) => ({
+            id: r.c.id,
+            botId: r.b.id,
+            botName: r.b.name,
+            botSlug: r.b.slug,
+            workspaceName: r.wsName,
+            house: isHouse(r.b, house),
+            channel: oneOf<JawafChannel>(JAWAF_CHANNELS, r.c.channel, "link"),
+            script: r.c.script,
+            firstQuestion: r.firstQuestion ?? null,
+            questions: num(r.questions),
+            replies: num(r.replies),
+            notFound: num(r.notFound),
+            thumbsDown: num(r.thumbsDown),
+            thumbsUp: num(r.thumbsUp),
+            contactCaptured: r.c.contactCaptured,
+            slowestMs: r.slowestMs === null || r.slowestMs === undefined ? null : num(r.slowestMs),
+            startedAt: r.c.startedAt.toISOString(),
+            lastAt: r.c.lastAt.toISOString(),
+        })),
+        totals: {
+            conversations: num(tot?.conversations), replies: num(tot?.replies), answered: num(tot?.answered),
+            notFound: num(tot?.notFound), thumbsDown: num(tot?.thumbsDown), contacts: num(tot?.contacts),
+        },
     }
 }
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **App / module** | `repo/polish` (apps/main kura, apps/admin users/home/rail, packages/ui filters + loaders, Jawaf end to end) |
-| **Status** | Done (demo-bot creation and going live: owner, on staging) |
+| **Status** | Done (demo-bot creation and going live: owner, on staging; terms/privacy copy for admin reading conversations before production) |
 | **Opened** | 2026-12-03 |
 | **Last updated** | 2026-12-03 |
 | **Files** | apps/main/components/kura/needs-you.tsx, apps/admin/app/(main)/users/*, apps/admin/components/table-card.tsx, list ceilings in admin + main, packages/ui/src/components/reui/filters/filters-chip.tsx, packages/auth/src/ui/auth-kit.tsx, admin InlineLoader imports, apps/admin/lib/navigation.ts, apps/admin/app/(main)/home/*, apps/admin/lib/home-data.ts, Jawaf files as found |
@@ -101,7 +101,26 @@ Niraj, 2026-12-03, after Kura worked on staging ("I ran all the commands, kura c
 - [x] **10. Typecheck scoped + one browser pass + commit offer + deploy commands**
   - Verified: scoped tsc (temp tsconfigs over every changed file) admin exit 0 and main exit 0, then the late edits (home-charts dot, users-client sizes, command / cascader / color-picker) admin exit 0. One browser pass on localhost:3101 (home, users, filter chip, Platform admins) and :3100 (Kura, Jawaf playground); both dev servers stopped. Commit offered with the picker before any deploy command.
 
+- [x] **11. Admin Jawaf > Conversations** (asked 2026-12-03 before deploying: "complete the conversations list side on admin")
+  - Owner's picks: EVERY bot's conversations in full (customer bots too; compliance and privacy wording later), focus on
+    not found, thumbs down, contacts left and slow replies, a rail item after All bots with a StatBand.
+  - Changed: lib/jawaf.ts `listConversations` (visitor conversations, last 30 days by last message, playground left out
+    like every other Jawaf number; per-conversation counts from one grouped scan, window totals in the same
+    Promise.all, capped at 1,000 with `capped`); `conversationTranscript` no longer refuses customer bots and returns
+    workspace + house; the 403 PrivateConversation is gone. actions/jawaf/conversations.action.ts (list + one).
+    /jawaf/conversations page + loading + skeleton; ConversationsView (band: conversations, answered %, not found,
+    thumbs down, contact left - cells filter; search; Show + Which bots selects; Clear; 14-row TableCard; row and Open
+    swap the non-modal sheet); ConversationSheet (transcript + aside, Open full page). The transcript page and the sheet
+    share TranscriptMessages / TranscriptAside; not-found replies and replies over 10 s are marked amber, thumbs down red.
+  - Verified: scoped tsc (conversations files, lib/jawaf, navigation, types, health-panel, demo-sheet) exit 0. Browser
+    http://localhost:3101/jawaf/conversations: rail item under All bots; band Conversations 1, Answered 100% of 1
+    replies, Not found 0, Thumbs down 0, Contact left 0; one row "How much is the fee?" - Gurukul HQ (Demo) - Link - 9.3 s;
+    pressing it opened the sheet with the question, the answer, its two sources, "Answered 9.3 s", the contact card and
+    the details (workspace "Super's workspace (demo)"). Dev server stopped.
+
 ## Notes / decisions
 
 - 14 rows: measured users rows 56px + 43px header; other lists use max-h-[48rem].
+- Admins reading customer conversations (owner, 2026-12-03): allowed now; Boli's terms / privacy must say staff may
+  review conversations for quality before a production launch.
 - Sign-in loader: already shared (packages/brand HomeLoader) in admin-signin.tsx and main signin-form.tsx; nothing to add.

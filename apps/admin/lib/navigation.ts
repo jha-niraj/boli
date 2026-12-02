@@ -1,6 +1,6 @@
 import {
     Activity, BarChart3, Bot, CircleDollarSign, Coins, CreditCard, FileBarChart, HeartPulse, Inbox, KeyRound, Landmark, Lock, Megaphone,
-    MessageSquare, Presentation, Radio, Settings, Shield, SlidersHorizontal, Users, UsersRound, Wallet,
+    MessageSquare, Presentation, Radio, Settings, Shield, SlidersHorizontal, Users, UsersRound, Wallet, MessagesSquare,
 } from "lucide-react"
 import { HomeIcon, JawafIcon } from "@repo/brand/product-icons"
 import type { ShellNavItem, ShellNavSection, ShellProduct } from "@repo/ui/lib/shell"
@@ -38,6 +38,7 @@ export const ROUTES = {
     jawafDemos: "/jawaf/demos",
     jawafBots: "/jawaf/bots",
     jawafClaims: "/jawaf/claims",
+    jawafConversations: "/jawaf/conversations",
     /** A demo bot's conversation as a page (task 2). */
     jawafConversation: (id: string) => `/jawaf/conversations/${encodeURIComponent(id)}`,
 
@@ -141,6 +142,7 @@ const MODULES: ModuleDef[] = [
                 items: [
                     { name: "Demos", href: ROUTES.jawafDemos, icon: Presentation, permission: "jawaf", tab: true },
                     { name: "All bots", href: ROUTES.jawafBots, icon: Bot, permission: "jawaf", tab: true },
+                    { name: "Conversations", href: ROUTES.jawafConversations, icon: MessagesSquare, permission: "jawaf", tab: true },
                     { name: "Claims", href: ROUTES.jawafClaims, icon: KeyRound, permission: "jawaf", tab: true },
                 ],
             },

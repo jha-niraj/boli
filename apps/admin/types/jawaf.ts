@@ -218,6 +218,9 @@ export interface TranscriptContact {
 export interface ConversationTranscript {
     id: string
     bot: { id: string; name: string; slug: string }
+    /** The bot's workspace and whether it is a Boli demo (house) bot. */
+    workspaceName: string
+    house: boolean
     prospectId: string | null
     prospectBusiness: string | null
     channel: JawafChannel
@@ -227,4 +230,37 @@ export interface ConversationTranscript {
     lastAt: string
     messages: TranscriptMessage[]
     contacts: TranscriptContact[]
+}
+
+/** One row of Jawaf > Conversations: every bot, last 30 days by last message (plan repo/polish task 11). */
+export interface ConversationListRow {
+    id: string
+    botId: string
+    botName: string
+    botSlug: string
+    workspaceName: string
+    house: boolean
+    channel: JawafChannel
+    script: string | null
+    /** The visitor's first question, cut to 160 characters. */
+    firstQuestion: string | null
+    questions: number
+    replies: number
+    notFound: number
+    thumbsDown: number
+    thumbsUp: number
+    contactCaptured: boolean
+    /** Slowest reply in ms; null = no timed reply. */
+    slowestMs: number | null
+    startedAt: string
+    lastAt: string
+}
+
+export interface ConversationsData {
+    /** Window the rows and the band cover. */
+    windowDays: number
+    /** True when more conversations than `rows` exist in the window (the list is capped). */
+    capped: boolean
+    rows: ConversationListRow[]
+    totals: { conversations: number; replies: number; answered: number; notFound: number; thumbsDown: number; contacts: number }
 }
