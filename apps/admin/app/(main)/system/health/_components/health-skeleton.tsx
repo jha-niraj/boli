@@ -13,6 +13,8 @@ export function HealthSkeleton() {
             <StatBandSkeleton count={5} />
             <Skeleton className="h-5 w-48 rounded" />
             <TableSkeleton rows={6} cols={5} />
+            <Skeleton className="h-5 w-40 rounded" />
+            <Skeleton className="h-36 w-full rounded-xl" />
         </PageSkeleton>
     )
 }

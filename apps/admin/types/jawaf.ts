@@ -4,9 +4,10 @@
  */
 import type { JawafBusinessType, JawafChannel, JawafJobStatus } from "@repo/boli/jawaf"
 
-export const PROSPECT_STAGES = ["sent", "met", "pilot", "paying", "lost"] as const
+/** "building" = the bot is being made, nothing sent yet (a new demo starts here; next-fixes 5). */
+export const PROSPECT_STAGES = ["building", "sent", "met", "pilot", "paying", "lost"] as const
 export type ProspectStage = (typeof PROSPECT_STAGES)[number]
-export const PROSPECT_STAGE_LABELS: Record<ProspectStage, string> = { sent: "Sent", met: "Met", pilot: "Pilot", paying: "Paying", lost: "Lost" }
+export const PROSPECT_STAGE_LABELS: Record<ProspectStage, string> = { building: "Building", sent: "Sent", met: "Met", pilot: "Pilot", paying: "Paying", lost: "Lost" }
 
 export type ClaimStatus = "open" | "expired" | "claimed" | "revoked"
 export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = { open: "Open", expired: "Expired", claimed: "Claimed", revoked: "Replaced or revoked" }
@@ -73,6 +74,8 @@ export interface DemoPrefill {
 export interface DemosData {
     houseWorkspaceId: string | null
     rows: ProspectRow[]
+    /** House bots (Boli Demos workspace or demo flag) no prospect points at - e.g. eval-gurukulhq (next-fixes 8). */
+    unlinked: BotBrief[]
     /** Admins who can own a prospect (the owner select). */
     owners: { userId: string; name: string; email: string }[]
 }
@@ -193,6 +196,20 @@ export interface EvalRowResult {
     inventedMoney: string[]
     latencyMs: number
     reply: string
+}
+
+/** The quality check as a job (an `eval` jawaf_job): progress and the result rows kept on the row. */
+export interface EvalJobView {
+    id: string
+    status: JawafJobStatus
+    label: string
+    /** Questions asked so far (= rows.length). */
+    done: number
+    total: number
+    error: string | null
+    rows: EvalRowResult[]
+    startedAt: string
+    finishedAt: string | null
 }
 
 export interface TranscriptMessage {

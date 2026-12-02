@@ -9,7 +9,12 @@ export interface FirecrawlScrapeOptions {
     formats?: Array<'markdown' | 'html' | 'links' | 'summary'>
     /** Strip nav, footers and boilerplate. Default true. */
     onlyMainContent?: boolean
-    /** Serve a cached copy fetched within this many ms (cheaper, faster). Never on a change-detection read. */
+    /**
+     * Serve Firecrawl's cached copy when it was fetched within this many ms (Firecrawl v2). Unset = Firecrawl's default,
+     * 2 days; 0 = always fetch fresh; values over 7 days are capped at 7 days. Faster, NOT cheaper: a cached copy still
+     * costs 1 credit. Jawaf: 0 for Re-read now / Train now and for a page whose sitemap lastmod moved, 7 days for the rest
+     * of an automatic re-read (packages/jawaf/src/jobs/schedule.ts).
+     */
     maxAge?: number
     /**
      * Cap the pages parsed from a PDF. Firecrawl bills a PDF per PAGE, so any URL a user can supply should set this.

@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarClock, CircleDollarSign, Handshake, Plus, Presentation, Send, Sprout, XCircle } from "lucide-react"
+import { CalendarClock, CircleDollarSign, Hammer, Handshake, Plus, Presentation, Send, Sprout, XCircle } from "lucide-react"
+import { AppLink } from "@repo/ui/components/app-link"
 import { Button } from "@repo/ui/components/ui/button"
 import { InlineNote } from "@repo/ui/components/ui/inline-note"
 import { Input } from "@repo/ui/components/ui/input"
@@ -14,13 +15,14 @@ import { BoliEmpty } from "@/components/empty/boli-empty"
 import { TableCard } from "@/components/table-card"
 import { useAdminAccess } from "@/context/admin-access-context"
 import { getJawafDemos } from "@/actions/jawaf/demos.action"
-import { PROSPECT_STAGES, type DemoPrefill, type DemosData, type ProspectRow, type ProspectStage } from "@/types/jawaf"
+import { ROUTES } from "@/lib/navigation"
+import { PROSPECT_STAGE_LABELS, PROSPECT_STAGES, type DemoPrefill, type DemosData, type ProspectRow, type ProspectStage } from "@/types/jawaf"
 import { BotState, fmtDate, fmtInt, fmtRate, isDue, JAWAF_KEYS, StageChip } from "../../_components/jawaf-bits"
 import { DemoFormSheet } from "./demo-form-sheet"
 import { DemoSheet } from "./demo-sheet"
 import { DEMOS_DESCRIPTION, DEMOS_TITLE } from "./demos-skeleton"
 
-const STAGE_ICON = { sent: Send, met: Handshake, pilot: Sprout, paying: CircleDollarSign, lost: XCircle } as const
+const STAGE_ICON = { building: Hammer, sent: Send, met: Handshake, pilot: Sprout, paying: CircleDollarSign, lost: XCircle } as const
 
 /**
  * Demos - the demo tracker (plan/admin/jawaf/admin-v1.md "Jawaf in admin"). A stage band (each cell filters), a search,
@@ -65,7 +67,7 @@ export function DemosView({ initialData, mainUrl, openNew, prefill, openProspect
     })
     const data = demos.data
     const counts = React.useMemo(() => {
-        const c: Record<ProspectStage, number> = { sent: 0, met: 0, pilot: 0, paying: 0, lost: 0 }
+        const c: Record<ProspectStage, number> = { building: 0, sent: 0, met: 0, pilot: 0, paying: 0, lost: 0 }
         for (const r of data.rows) c[r.stage]++
         return c
     }, [data.rows])
@@ -95,7 +97,7 @@ export function DemosView({ initialData, mainUrl, openNew, prefill, openProspect
             <StatBand
                 items={[
                     ...PROSPECT_STAGES.map((s) => ({
-                        key: s, icon: STAGE_ICON[s], label: s === "sent" ? "Sent" : s === "met" ? "Met" : s === "pilot" ? "Pilot" : s === "paying" ? "Paying" : "Lost",
+                        key: s, icon: STAGE_ICON[s], label: PROSPECT_STAGE_LABELS[s],
                         value: fmtInt(counts[s]), onClick: () => toggle(s), active: stage === s,
                     })),
                     { key: "due", icon: CalendarClock, label: "Follow-ups due", value: fmtInt(due), hint: "today or earlier", tone: due ? ("amber" as const) : undefined, onClick: () => toggle("due"), active: stage === "due" },
@@ -112,7 +114,7 @@ export function DemosView({ initialData, mainUrl, openNew, prefill, openProspect
                     kind={data.rows.length ? "search" : "conversations"}
                     framed
                     title={data.rows.length ? "No demos match" : "No demos yet"}
-                    description={data.rows.length ? "Change the search or the stage." : "Build a demo bot for a business with New demo. It shows here with its stage and next step."}
+                    description={data.rows.length ? "Change the search or the stage." : data.unlinked.length ? "No demo records yet. The house bots below have none; build a demo for a business with New demo." : "Build a demo bot for a business with New demo. It shows here with its stage and next step."}
                 />
             ) : (
                 <div data-sheet-keep-open="" className="min-w-0">
@@ -162,6 +164,29 @@ export function DemosView({ initialData, mainUrl, openNew, prefill, openProspect
                     </TableCard>
                 </div>
             )}
+
+            {data.unlinked.length ? (
+                <section className="flex min-w-0 flex-col gap-2">
+                    <div className="min-w-0">
+                        <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Bots without a demo record</h2>
+                        <p className="text-xs text-neutral-600 dark:text-neutral-400">House bots no demo points at (test and quality-check bots, or a demo whose record was removed). Their tools are in All bots.</p>
+                    </div>
+                    <ul className="flex min-w-0 flex-col divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
+                        {data.unlinked.map((b) => (
+                            <li key={b.id} className="flex min-w-0 items-center gap-3 px-4 py-2.5">
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm text-neutral-900 dark:text-white">{b.name}</p>
+                                    <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">/j/{b.slug}</p>
+                                </div>
+                                <BotState bot={b} />
+                                <Button asChild size="sm" variant="outline" className="cursor-pointer rounded-xl">
+                                    <AppLink href={`${ROUTES.jawafBots}?bot=${encodeURIComponent(b.id)}`}>Open</AppLink>
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
 
             <DemoSheet prospectId={openId} open={sheetOpen && !!openId} onOpenChange={setSheetOpen} onExitComplete={() => setOpenId(null)} owners={data.owners} mainUrl={mainUrl} canWrite={canWrite} />
             <DemoFormSheet

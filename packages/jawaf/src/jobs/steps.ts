@@ -26,7 +26,7 @@ import type { JobRow } from "./rows"
  * Workflow runner in apps/jobs (one step per step.do). Neither runner knows what a step does.
  *
  *   read     pages: 3 pending pages per step (scrape -> hash -> chunk -> embed -> bill) | draft: 1 of 7 fact sections
- *            per step (first read only) | finish: sources ready, next weekly re-read set, setup moves to review
+ *            per step (first read only) | finish: sources ready, next re-read set (2-weekly), setup moves to review
  *   file     extract (R2 -> text) or ocr-submit (Sarvam) | ocr: poll (waitMs while Sarvam works) then fetch | index
  *   draft    1 of 7 fact sections per step
  *   reindex  5 read pages re-chunked and re-embedded per step
@@ -66,6 +66,12 @@ export interface ReadCursor extends DraftProgressCursor {
     phase?: "pages" | "draft" | "finish"
     draft?: boolean
     total?: number
+    /** Firecrawl maxAge for this read (ms): 0 = fresh (Re-read now / Train now), unset = Firecrawl's default (2 days). */
+    maxAgeMs?: number
+    /** Automatic re-read (schedule.ts queueReread): only the pages it put back to pending. */
+    auto?: boolean
+    /** Pages whose sitemap lastmod is newer than their last read: always read fresh (maxAge 0). */
+    freshIds?: string[]
 }
 export interface FileCursor {
     phase?: "extract" | "ocr" | "index" | "finish"
@@ -165,7 +171,7 @@ function disagrees(markdown: string, prices: Set<string> | null): boolean {
     return false
 }
 
-async function readOnePage(bot: BotRow, page: typeof jawafPage.$inferSelect, prices: Set<string> | null): Promise<"read" | "failed" | "removed" | "credits"> {
+async function readOnePage(bot: BotRow, page: typeof jawafPage.$inferSelect, prices: Set<string> | null, maxAge?: number): Promise<"read" | "failed" | "removed" | "credits"> {
     if (!page.url) {
         await db.update(jawafPage).set({ readStatus: "failed", error: "No address", updatedAt: new Date() }).where(eq(jawafPage.id, page.id))
         return "failed"
@@ -173,7 +179,7 @@ async function readOnePage(bot: BotRow, page: typeof jawafPage.$inferSelect, pri
     if (!page.billed && !(await botHasFreePages(bot.id)) && !(await canSpendOnIngest(bot.workspaceId))) return "credits"
     let res
     try {
-        res = await firecrawlScrape(page.url, { onlyMainContent: true, pdfMaxPages: 5, timeoutMs: SCRAPE_TIMEOUT_MS })
+        res = await firecrawlScrape(page.url, { onlyMainContent: true, pdfMaxPages: 5, timeoutMs: SCRAPE_TIMEOUT_MS, ...(maxAge !== undefined ? { maxAge } : {}) })
     } catch (err) {
         const msg = isAppError(err) ? err.userMessage : "Could not read this page."
         // Rate limits and outages leave the page pending for the next slice.
@@ -218,10 +224,10 @@ async function readStep(bot: BotRow, c: ReadCursor): Promise<StepOutcome> {
         const batch = await pendingPages(bot.id, PAGES_PER_STEP)
         if (!batch.length) {
             const next: ReadCursor = { ...c, total, phase: c.draft ? "draft" : "finish", draftStep: 0 }
-            return { cursor: next, progress: { done: total, total, label: c.draft ? "Drafting your fact sheet" : "Finishing" } }
+            return { cursor: next, progress: c.draft ? { done: 0, total: DRAFT_STEPS.length, label: draftingLabel(DRAFT_STEPS[0]) } : { done: total, total, label: "Finishing" } }
         }
         const prices = await approvedPriceNumbers(bot.id)
-        const results = await Promise.all(batch.map((p) => readOnePage(bot, p, prices)))
+        const results = await Promise.all(batch.map((p) => readOnePage(bot, p, prices, c.freshIds?.includes(p.id) ? 0 : c.maxAgeMs)))
         if (results.includes("credits")) {
             return { cursor: { ...c, total }, progress: { done: total - (await countPending(bot.id)), total, label: "Stopped: out of credits" }, failed: { error: "Out of credits. Add credits to read more pages.", code: "credits" } }
         }
@@ -233,7 +239,7 @@ async function readStep(bot: BotRow, c: ReadCursor): Promise<StepOutcome> {
         if (out.allDone) return { cursor: { ...out.cursor, phase: "finish" }, progress: { ...out.progress, label: "Finishing" } }
         return { cursor: out.cursor, progress: out.progress, waitMs: out.waitMs }
     }
-    // finish: sources read, weekly re-read scheduled, setup moves on.
+    // finish: sources read, the next automatic re-read scheduled, setup moves on.
     const now = new Date()
     const next = new Date(now.getTime() + JAWAF_LIMITS.rereadDays * 86_400_000)
     await db.batch([
@@ -343,7 +349,9 @@ async function draftOneSection<C extends DraftProgressCursor>(bot: BotRow, c: C)
     const i = c.draftStep ?? 0
     const total = DRAFT_STEPS.length
     if (i >= total) return { cursor: c, progress: { done: total, total, label: "Done" }, allDone: true }
-    const label = `Drafting your fact sheet (${i + 1} of ${total})`
+    // The label names the section being drafted; `done` counts the FINISHED ones (the "2 / 7" beside it), so the two
+    // never disagree (next-fixes 13: "(3 of 7)" next to "2 / 7").
+    const label = draftingLabel(DRAFT_STEPS[i] as DraftStep)
     if (c.retryAt && Date.now() < c.retryAt) {
         return { cursor: c, progress: { done: i, total, label: `${label} - waiting for Boli's model` }, allDone: false, waitMs: c.retryAt - Date.now() }
     }
@@ -364,8 +372,10 @@ async function draftOneSection<C extends DraftProgressCursor>(bot: BotRow, c: C)
     const notes = note ? [...(c.draftNotes ?? []), note] : c.draftNotes
     const next: C = { ...c, draftStep: i + 1, draftTries: 0, retryAt: undefined, ...(notes ? { draftNotes: notes } : {}) }
     const done = i + 1 >= total
-    return { cursor: next, progress: { done: i + 1, total, label: done ? "Done" : `Drafting your fact sheet (${i + 2} of ${total})` }, allDone: done }
+    return { cursor: next, progress: { done: i + 1, total, label: done ? "Done" : draftingLabel(DRAFT_STEPS[i + 1] as DraftStep) }, allDone: done }
 }
+
+const draftingLabel = (step: DraftStep) => `Drafting your fact sheet - ${DRAFT_TITLE[step]}`
 
 const DRAFT_TITLE: Record<DraftStep, string> = { ...JAWAF_FACT_TITLES, faqs: "Common questions" } as Record<DraftStep, string>
 

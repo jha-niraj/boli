@@ -27,14 +27,18 @@ export function DemoBotPanel({ prospect, bot, mainUrl, canWrite }: { prospect: P
     const publicUrl = `${mainUrl}/j/${bot.slug}`
     const [claim, setClaim] = React.useState<{ token: string; url: string; expiresAt: string } | null>(null)
     const [email, setEmail] = React.useState(prospect.email ?? "")
+    const [openAs, setOpenAs] = React.useState<string | null>(null)
 
     const openJawaf = useMutation({
         mutationFn: async () => {
             const r = await openInJawafUrl(bot.id)
             if (!r.success) throw new Error(r.error ?? "Could not open Jawaf")
-            return r.data.url
+            return r.data
         },
-        onSuccess: (url) => { window.open(url, "_blank", "noopener") },
+        onSuccess: (d) => {
+            setOpenAs(d.asEmail)
+            window.open(d.url, "_blank", "noopener")
+        },
         onError: (e) => toast.error(e instanceof Error ? e.message : "Could not open Jawaf"),
     })
 
@@ -97,6 +101,12 @@ export function DemoBotPanel({ prospect, bot, mainUrl, canWrite }: { prospect: P
                     <Copy className="h-3.5 w-3.5" /> Copy link
                 </Button>
             </div>
+
+            {canWrite ? (
+                <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                    Open in Jawaf switches the app to Boli Demos and this bot for your own Boli account{openAs ? ` (${openAs})` : ""}. If the app is signed in as someone else, it shows No access - switch account there.
+                </p>
+            ) : null}
 
             {canWrite && prospect.claim !== "claimed" ? (
                 <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-neutral-200 p-3 dark:border-neutral-800">

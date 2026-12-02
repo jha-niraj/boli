@@ -64,4 +64,3 @@ export const grantBotCreditsSchema = z.object({
     requestId: z.string().uuid("Open the sheet again and retry."),
 })
 export const changeOwnerSchema = z.object({ botId: id, email: z.string().trim().toLowerCase().email("Enter a valid email.") })
-export const evalBatchSchema = z.object({ botId: id, offset: z.number().int().min(0).max(1000) })

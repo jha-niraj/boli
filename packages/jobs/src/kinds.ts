@@ -19,7 +19,7 @@ export const ROW_JOB_WORKFLOWS = {
 export type RowJobKind = keyof typeof ROW_JOB_WORKFLOWS
 
 export const SCHEDULED_WORKFLOWS = {
-    /** Hourly: queue the weekly re-reads that are due, then resume orphaned row jobs. */
+    /** Hourly: queue the 2-weekly re-reads (changed pages only) that are due, then resume orphaned row jobs. */
     rereads: "JAWAF_REREADS",
     /** Daily: the owner digest + follow-up reminders (skeleton: counts only, sends nothing yet). */
     digest: "JAWAF_DIGEST",

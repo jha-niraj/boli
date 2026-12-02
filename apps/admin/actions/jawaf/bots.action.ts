@@ -12,15 +12,13 @@ import { accountForWorkspace, addCredits, appBaseUrl, creditsToMicro, ensurePers
 import { jawafBotPausedEmail, sendEmail } from "@repo/email"
 import { fail, failWith, ok, type ActionResult } from "@repo/errors"
 import { requireAdminAction } from "../guard"
-import { bridgeConfigured, bridgeEval, bridgeHealth, bridgeTick } from "@/lib/jawaf-bridge"
-import { evalSetFor } from "@/lib/jawaf-eval-sets"
-import { auditJawaf, botHealth, botRow, getHouseOrNull, listBots, loadBotOr404, queueRead, workspaceOwners } from "@/lib/jawaf"
-import { botLimitsSchema, changeOwnerSchema, evalBatchSchema, grantBotCreditsSchema, jawafIdSchema, pauseBotSchema } from "@/schemas/jawaf"
-import type { BotHealth, BotRow, BotsData, EmbedHealth, EvalRowResult, JobBrief } from "@/types/jawaf"
+import { bridgeConfigured, bridgeHealth, bridgeTick } from "@/lib/jawaf-bridge"
+import { evalSetForBot } from "@/lib/jawaf-eval-sets"
+import { auditJawaf, botHealth, botRow, evalJobView, getHouseOrNull, latestEvalJob, loadEvalJob, listBots, loadBotOr404, queueRead, readablePages, startEvalJob, workspaceOwners } from "@/lib/jawaf"
+import { botLimitsSchema, changeOwnerSchema, grantBotCreditsSchema, jawafIdSchema, pauseBotSchema } from "@/schemas/jawaf"
+import type { BotHealth, BotRow, BotsData, EmbedHealth, EvalJobView, JobBrief } from "@/types/jawaf"
 
 const BOTS = "/jawaf/bots"
-/** Questions per quality-check call (each is one model answer, a few seconds). */
-const EVAL_BATCH = 3
 
 function revalidate() {
     revalidatePath(BOTS)
@@ -164,6 +162,10 @@ export async function rereadJawafBot(input: { botId: string; mode: "all" | "fail
         if (!id.success) return badId()
         const mode = input.mode === "failed" ? "failed" : "all"
         const bot = await loadBotOr404(id.data)
+        // Nothing to read = no job (a 0-page read used to run, do nothing and toast "Read finished").
+        const pages = await readablePages(bot.id)
+        if (pages.included === 0) return failWith("conflict", "No pages picked yet - open the bot in Jawaf to pick pages.")
+        if (mode === "failed" && pages.failed === 0) return failWith("conflict", "No failed pages to retry.")
         const job = await queueRead(bot, mode, admin.userId)
         await auditJawaf(admin.id, { action: "UPDATE", resourceType: "JawafBot", resourceId: bot.id, description: `${mode === "all" ? "Re-read" : "Retried the failed pages of"} ${bot.name}`, metadata: { jobId: job.id } })
         return ok(job)
@@ -185,33 +187,67 @@ export async function driveJawafJob(jobId: string): Promise<ActionResult<{ statu
     }
 }
 
-/** How many quality-check questions the bot has (0 = no question set for its page name yet). */
-export async function getJawafEvalInfo(botId: string): Promise<ActionResult<{ total: number; batch: number; bridge: boolean }>> {
+/**
+ * The quality check's state for a bot: how many questions its site's set has (0 = none yet), whether the engine is
+ * reachable, and its latest eval job (running or finished, with the rows kept on the row) so a reopened sheet shows it.
+ */
+export async function getJawafEvalInfo(botId: string): Promise<ActionResult<{ total: number; bridge: boolean; job: EvalJobView | null }>> {
     try {
         await requireAdminAction("jawaf", "read")
         const id = jawafIdSchema.safeParse(botId)
         if (!id.success) return badId()
         const bot = await loadBotOr404(id.data)
-        return ok({ total: evalSetFor(bot.slug)?.length ?? 0, batch: EVAL_BATCH, bridge: bridgeConfigured() })
+        const [set, job] = await Promise.all([evalSetForBot(bot), latestEvalJob(bot.id)])
+        return ok({ total: set?.questions.length ?? 0, bridge: bridgeConfigured(), job: job ? evalJobView(job) : null })
     } catch (err) {
         return fail(err, "jawaf.bots.evalInfo")
     }
 }
 
-/** One batch of the quality check (questions offset..offset+3) through THE answer engine: no rows, no charges. */
-export async function runJawafEvalBatch(input: { botId: string; offset: number }): Promise<ActionResult<EvalRowResult[]>> {
+/**
+ * Start the quality check as a JOB (AGENTS.md section 5: minutes long, must survive a closed tab): a jawaf_job row of
+ * kind `eval` with the questions in its cursor, run by the JawafEvalWorkflow (JOBS_RUNNER=workflow) or by the bridge
+ * tick + main's hourly cron (local). 3 questions per step; the rows are kept on the job. A second press while one runs
+ * returns the running one. Audited.
+ */
+export async function startJawafEval(botId: string): Promise<ActionResult<EvalJobView>> {
     try {
-        await requireAdminAction("jawaf", "write")
-        const parsed = evalBatchSchema.safeParse(input)
-        if (!parsed.success) return badId()
-        const bot = await loadBotOr404(parsed.data.botId)
-        const set = evalSetFor(bot.slug)
-        if (!set) return failWith("conflict", `There is no question set for ${bot.slug} yet. Write ml/jawaf-eval/questions/<site>.json first.`)
-        const slice = set.slice(parsed.data.offset, parsed.data.offset + EVAL_BATCH)
-        if (!slice.length) return ok([])
-        return ok((await bridgeEval(bot.id, slice)).rows)
+        const admin = await requireAdminAction("jawaf", "write")
+        const id = jawafIdSchema.safeParse(botId)
+        if (!id.success) return badId()
+        const bot = await loadBotOr404(id.data)
+        const set = await evalSetForBot(bot)
+        if (!set) return failWith("conflict", "There is no question set for this bot's website yet. Write ml/jawaf-eval/questions/<site>.json first.")
+        const { job, created } = await startEvalJob(bot, set.questions, admin.userId)
+        if (created) {
+            await auditJawaf(admin.id, { action: "CREATE", resourceType: "JawafJob", resourceId: job.id, description: `Started the quality check of ${bot.name}`, metadata: { botId: bot.id, set: set.site, questions: set.questions.length } })
+        }
+        return ok(evalJobView(job))
     } catch (err) {
-        return fail(err, "jawaf.bots.eval")
+        return fail(err, "jawaf.bots.evalStart")
+    }
+}
+
+/**
+ * The panel's poll: advance the eval job (local: one slice through main's bridge; workflow: read the row, re-dispatch
+ * a missing instance) and return it with its rows. Read level: polling starts nothing new.
+ */
+export async function pollJawafEval(jobId: string): Promise<ActionResult<EvalJobView>> {
+    try {
+        await requireAdminAction("jawaf", "read")
+        const id = jawafIdSchema.safeParse(jobId)
+        if (!id.success) return failWith("validation", "That job could not be found.")
+        try {
+            await bridgeTick(id.data)
+        } catch (err) {
+            // The row is still the truth; the next poll (or main's hourly cron) carries on.
+            console.error("[jawaf] eval tick failed", err instanceof Error ? err.message : err)
+        }
+        const job = await loadEvalJob(id.data)
+        if (!job) return failWith("notfound", "That job could not be found.")
+        return ok(evalJobView(job))
+    } catch (err) {
+        return fail(err, "jawaf.bots.evalPoll")
     }
 }
 

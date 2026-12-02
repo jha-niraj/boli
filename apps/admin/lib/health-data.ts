@@ -2,11 +2,13 @@ import "server-only"
 
 import { and, count, db, desc, eq, gte, inArray, lt, or, sql } from "@repo/db"
 import { adminAuditLog, jawafBot, jawafJob } from "@repo/db/schema"
+import { jobs as jobsClient } from "./jobs"
 import { adminCan, type AdminPermissions } from "./permissions"
 
 /**
- * System > Health (plan/admin/jawaf/admin-v1.md task 1). Server only. The database check is a timed `select 1`; the
- * rest is one `db.batch`. Jawaf's background jobs show only to admins who hold `jawaf`.
+ * System > Health (plan/admin/jawaf/admin-v1.md task 1). Server only. The database check is one timed round trip (a
+ * query no cache can answer); the rest is one `db.batch`. Jawaf's background jobs and the scheduled jobs' Run now show
+ * only to admins who hold `jawaf`.
  */
 
 const DAY = 24 * 60 * 60 * 1000
@@ -27,21 +29,28 @@ export interface HealthData {
     errors: { last7: number; allTime: number } | null
     /** null = this admin cannot read Jawaf. */
     jobs: { running: number; queued: number; stuck: number; failed24h: number; recent: HealthJob[] } | null
+    /** Where long jobs run: "workflow" = boli-jobs (Run now works), "local" = main's cron. null = no `jawaf`. */
+    runner: "workflow" | "local" | null
     checkedAt: string
 }
 
 export async function loadHealthData(admin: { role: string; permissions: AdminPermissions }): Promise<HealthData> {
     const now = new Date()
-    const started = Date.now()
+    // A real round trip (next-fixes 25: "0 ms"): a query with a fresh value each time, so nothing between here and Neon
+    // can answer it from a cache, timed with performance.now() around the awaited HTTP call. On Workers the clock moves
+    // only on I/O, which this is, so the figure is the network + query time.
+    const nonce = crypto.randomUUID()
+    const started = performance.now()
     let ok = true
     try {
-        await db.execute(sql`select 1`)
+        await db.execute(sql`select ${nonce}::text as nonce, now() as at`)
     } catch (err) {
         console.error("[health] database check failed:", err)
         ok = false
     }
-    const latencyMs = ok ? Date.now() - started : null
-    if (!ok) return { database: { ok, latencyMs }, errors: null, jobs: null, checkedAt: now.toISOString() }
+    const latencyMs = ok ? Math.round(performance.now() - started) : null
+    const runner = adminCan(admin, "jawaf") ? jobsClient.runner() : null
+    if (!ok) return { database: { ok, latencyMs }, errors: null, jobs: null, runner, checkedAt: now.toISOString() }
 
     const since7 = new Date(now.getTime() - 7 * DAY)
     const since24h = new Date(now.getTime() - DAY)
@@ -83,6 +92,7 @@ export async function loadHealthData(admin: { role: string; permissions: AdminPe
         database: { ok, latencyMs },
         errors: { last7: Number(errors7[0]?.n ?? 0), allTime: Number(errorsAll[0]?.n ?? 0) },
         jobs,
+        runner,
         checkedAt: now.toISOString(),
     }
 }

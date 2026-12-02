@@ -11,7 +11,7 @@ needs no shared secret. The plan: `plan/repo/jobs/jobs-worker.md`. AGENTS.md sec
 |---|---|---|
 | The job steps (written once) | `packages/jawaf/src/jobs/steps.ts` | `(job row, bot, cursor) -> next cursor + progress (+ done / failed / waitMs)`; every write idempotent |
 | The job rows + both runners | `packages/jawaf/src/jobs/{rows,runner}.ts` | `enqueueJob`, `runSlice` (local), `advanceJob` (one Workflow step) |
-| Scheduling + digest | `packages/jawaf/src/jobs/{schedule,digest}.ts` | weekly re-reads; the daily digest skeleton |
+| Scheduling + digest | `packages/jawaf/src/jobs/{schedule,digest}.ts` | 2-weekly re-reads (changed pages only: sitemap lastmod, `sitemap.ts`); the daily digest skeleton |
 | The switch, registry, RPC contract, client, limiter | `packages/jobs` (`@repo/jobs`) | `jobsRunner()`, `ROW_JOB_WORKFLOWS`, `JobsRpc`, `createJobsClient`, `memoryLimiter` |
 | Workflow classes | `src/workflows.ts` | a loop of `step.do(advanceJob)` per kind, with that kind's retry policy |
 | The Durable Object | `src/rate-limiter.ts` | `RateLimiter`: SQLite sliding window, one object per key |
@@ -33,8 +33,9 @@ Set in main's and admin's three env files (all `"local"` today).
 | Sarvam OCR wait | the slice pauses 2 s | `step.sleep` (5 s) |
 | The poll / admin tick | runs a slice | reads the row; re-dispatches a missing instance, fails a dead one |
 | Site map | inline in the action (as before) | a `map` Workflow, waited for by the action (up to 50 s) |
-| Quality check, embed check | admin -> main's HTTP bridge (`JAWAF_ADMIN_SECRET`) | admin -> `JOBS.evalBatch` / `JOBS.embedHealth` |
-| Weekly re-reads, orphans | main's hourly cron `jawaf-jobs` | the `rereads` Workflow (boli-jobs cron, production) |
+| Quality check | an `eval` job row (admin `startJawafEval`), run by the panel's poll -> main's bridge tick + main's hourly cron | the `eval` Workflow; the panel's poll reads the row |
+| Embed check | admin -> main's HTTP bridge (`JAWAF_ADMIN_SECRET`) | admin -> `JOBS.embedHealth` |
+| 2-weekly re-reads, orphans | main's hourly cron `jawaf-jobs` | the `rereads` Workflow (boli-jobs cron, production) |
 | Daily digest | - | the `digest` Workflow (skeleton: counts, sends nothing) |
 | Rate limits | per-isolate memory (IP) + database counts (visitor, /v1) | EXACT: the `RateLimiter` DO; any limiter error falls back to local |
 
@@ -54,7 +55,13 @@ Progress always lives on the row, so the UI reads the same `JawafJobView` in bot
 | scheduled `digest` | `JawafDigestWorkflow` (`JAWAF_DIGEST`) | collect the day -> one step per workspace (`sendDigest`, not built yet) | 3, 10 s / 2 min |
 
 Crons (production only, `env.prod.triggers`): `5 * * * *` rereads, `15 2 * * *` digest (08:00 Nepal). Staging has
-none; start one by hand with `JOBS.runScheduled("rereads")`.
+none; start one by hand from admin System > Health > Scheduled jobs "Run now" (`JOBS.runScheduled`, audited).
+
+Re-reads (2026-12-03 decision): every `JAWAF_LIMITS.rereadDays` (14) days, changed pages only. `queueReread` reads the
+site's sitemap (a free fetch, `sitemap.ts`) and puts back to pending only failed pages, pages with no sitemap lastmod,
+and pages whose lastmod is newer than their last read (those read fresh, `maxAge: 0`; the rest with Firecrawl's cache
+allowed, `maxAge` 7 days - Firecrawl caps it there and still charges a cached copy). Nothing due = no job. "Re-read now" /
+"Train now" read every picked page fresh. An unchanged page is never re-indexed (content hash).
 
 ## Add a job
 

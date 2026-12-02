@@ -94,9 +94,10 @@ export async function startRowJob(env: Env, kind: RowJobKind, jobId: string): Pr
 const SHORT: WorkflowStepConfig = { retries: retries(3, "10 seconds"), timeout: "2 minutes" }
 
 /**
- * Hourly (production cron): queue the weekly re-reads that are due (each its own step: moving next_read_at first makes
- * a retried step queue nothing twice), start their read Workflows, then resume orphaned row jobs - active rows no
- * Workflow is moving (dispatch failed, or the instance died).
+ * Hourly (production cron; admin System > Health "Run now" on staging): queue the 2-weekly re-reads that are due,
+ * changed pages only (each its own step: moving next_read_at first makes a retried step queue nothing twice), start
+ * their read Workflows, then resume orphaned row jobs - active rows no Workflow is moving (dispatch failed, or the
+ * instance died).
  */
 export class JawafRereadsWorkflow extends WorkflowEntrypoint<Env, Record<string, never>> {
     async run(event: WorkflowEvent<Record<string, never>>, step: WorkflowStep) {

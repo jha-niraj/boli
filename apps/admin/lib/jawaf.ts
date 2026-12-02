@@ -1,6 +1,6 @@
 import "server-only"
 
-import { and, asc, count, db, desc, eq, getJawafHouseWorkspaceId, gte, inArray, isNotNull, isNull, max, ne, sql } from "@repo/db"
+import { and, asc, count, db, desc, eq, getJawafHouseWorkspaceId, gte, inArray, isNotNull, isNull, max, ne, or, sql } from "@repo/db"
 import {
     adminAccess, adminAuditLog, contactMessage, jawafBot, jawafClaim, jawafContact, jawafConversation, jawafJob, jawafMessage, jawafPage, jawafProspect, jawafSource, user, workspace, workspaceMember,
 } from "@repo/db/schema"
@@ -15,7 +15,7 @@ import { readPilotDetails } from "@/schemas/inbox"
 import {
     PROSPECT_STAGES,
     type BotHealth, type BotNumbers, type BotRow, type BotsData, type ClaimStatus, type ClaimView, type ConversationBrief, type ConversationsData, type ConversationTranscript,
-    type DemoDetail, type DemoPrefill, type DemosData, type JobBrief, type ProspectRow, type ProspectStage,
+    type DemoDetail, type DemoPrefill, type DemosData, type EvalJobView, type EvalQuestion, type EvalRowResult, type JobBrief, type ProspectRow, type ProspectStage,
 } from "@/types/jawaf"
 
 /**
@@ -145,7 +145,7 @@ async function toProspectRows(rows: ProspectJoin[]): Promise<ProspectRow[]> {
         contactName: p.contactName,
         phone: p.phone,
         email: p.email,
-        stage: oneOf<ProspectStage>(PROSPECT_STAGES, p.stage, "sent"),
+        stage: oneOf<ProspectStage>(PROSPECT_STAGES, p.stage, "building"),
         nextStepAt: iso(p.nextStepAt),
         notes: p.notes,
         ownerUserId: p.ownerUserId,
@@ -164,8 +164,18 @@ export async function activeAdmins(): Promise<{ userId: string; name: string; em
 }
 
 export async function listDemos(): Promise<DemosData> {
-    const [houseWorkspaceId, rows, owners] = await Promise.all([getJawafHouseWorkspaceId(), prospectRows(), activeAdmins()])
-    return { houseWorkspaceId, rows: await toProspectRows(rows), owners }
+    const houseWorkspaceId = await getJawafHouseWorkspaceId()
+    const [rows, owners, unlinked] = await Promise.all([prospectRows(), activeAdmins(), unlinkedHouseBots(houseWorkspaceId)])
+    return { houseWorkspaceId, rows: await toProspectRows(rows), unlinked, owners }
+}
+
+/** House bots (in Boli Demos, or flagged demo) that no prospect points at - shown under the demos so none is lost. */
+async function unlinkedHouseBots(houseId: string | null) {
+    const house = houseId ? or(eq(jawafBot.workspaceId, houseId), eq(jawafBot.demo, true)) : eq(jawafBot.demo, true)
+    const rows = await db.select().from(jawafBot)
+        .where(and(house, sql`NOT EXISTS (SELECT 1 FROM ${jawafProspect} WHERE ${jawafProspect.botId} = ${jawafBot.id})`))
+        .orderBy(desc(jawafBot.createdAt)).limit(100)
+    return rows.flatMap((b) => { const x = botBrief(b); return x ? [x] : [] })
 }
 
 export async function prospectRow(id: string): Promise<ProspectRow> {
@@ -433,8 +443,9 @@ export async function botHealth(botId: string): Promise<BotHealth> {
 
 /**
  * Queue a reading job for a bot (main's lib/jawaf/jobs.ts startRead, same rows): `all` puts every included page back
- * to pending (unchanged pages are then skipped by their hash, re-reads never charge); `failed` retries only the failed
- * ones. The partial unique index makes a second press return the job already running.
+ * to pending (unchanged pages are then not re-indexed - their hash; re-reads never charge); `failed` retries only the
+ * failed ones. Read fresh (Firecrawl maxAge 0): an admin pressing it wants today's page, not a cached copy. The caller
+ * refuses a bot with no pages first (rereadJawafBot). The partial unique index makes a second press return the job already running.
  */
 export async function queueRead(bot: BotDbRow, mode: "all" | "failed", createdById: string): Promise<JobBrief> {
     const now = new Date()
@@ -445,7 +456,7 @@ export async function queueRead(bot: BotDbRow, mode: "all" | "failed", createdBy
         ))
     await db.update(jawafSource).set({ status: "reading", updatedAt: now }).where(and(eq(jawafSource.botId, bot.id), inArray(jawafSource.kind, ["site", "url"])))
     const [made] = await db.insert(jawafJob).values({
-        workspaceId: bot.workspaceId, botId: bot.id, kind: "read", createdById, cursor: { draft: false },
+        workspaceId: bot.workspaceId, botId: bot.id, kind: "read", createdById, cursor: { draft: false, maxAgeMs: 0 },
         progress: { done: 0, total: 0, label: "Starting to read" },
     }).onConflictDoNothing().returning()
     // JOBS_RUNNER=workflow: hand the new job to boli-jobs (a Workflow instance); local: the sheet's tick drives it.
@@ -455,6 +466,56 @@ export async function queueRead(bot: BotDbRow, mode: "all" | "failed", createdBy
         .where(and(eq(jawafJob.botId, bot.id), eq(jawafJob.kind, "read"), isNull(jawafJob.sourceId), inArray(jawafJob.status, ["queued", "running"]))).limit(1)
     if (!activeJob) throw new AppError("conflict", "The read could not be started. Try again.")
     return toJobBrief(activeJob)
+}
+
+/** The bot's pages a read could touch: included web pages, and how many of them failed. */
+export async function readablePages(botId: string): Promise<{ included: number; failed: number }> {
+    const [r] = await db.select({
+        included: sql<number>`count(*) filter (where ${jawafPage.status} = 'included')`,
+        failed: sql<number>`count(*) filter (where ${jawafPage.status} = 'included' and ${jawafPage.readStatus} = 'failed')`,
+    }).from(jawafPage).where(and(eq(jawafPage.botId, botId), isNotNull(jawafPage.url)))
+    return { included: num(r?.included), failed: num(r?.failed) }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The quality check as a job (next-fixes 23): a jawaf_job row of kind `eval`, its questions and result rows in the cursor
+// ---------------------------------------------------------------------------------------------------------------------
+
+type JobDbRow = typeof jawafJob.$inferSelect
+
+export function evalJobView(j: JobDbRow): EvalJobView {
+    const brief = toJobBrief(j)
+    const c = j.cursor && typeof j.cursor === "object" && !Array.isArray(j.cursor) ? (j.cursor as Record<string, unknown>) : {}
+    const rows = Array.isArray(c.rows) ? (c.rows as EvalRowResult[]) : []
+    const total = Array.isArray(c.questions) ? c.questions.length : brief.total
+    return { id: j.id, status: brief.status, label: brief.label, done: rows.length, total, error: j.error, rows, startedAt: iso(j.createdAt)!, finishedAt: iso(j.finishedAt) }
+}
+
+/** The bot's newest eval job (running or finished), or one job by id. */
+export async function latestEvalJob(botId: string): Promise<JobDbRow | null> {
+    const [j] = await db.select().from(jawafJob).where(and(eq(jawafJob.botId, botId), eq(jawafJob.kind, "eval"))).orderBy(desc(jawafJob.createdAt)).limit(1)
+    return j ?? null
+}
+export async function loadEvalJob(jobId: string): Promise<JobDbRow | null> {
+    const [j] = await db.select().from(jawafJob).where(and(eq(jawafJob.id, jobId), eq(jawafJob.kind, "eval"))).limit(1)
+    return j ?? null
+}
+
+/** Queue the eval job (or return the one already running - the partial unique index) and hand it to boli-jobs. */
+export async function startEvalJob(bot: BotDbRow, questions: EvalQuestion[], createdById: string): Promise<{ job: JobDbRow; created: boolean }> {
+    const [made] = await db.insert(jawafJob).values({
+        workspaceId: bot.workspaceId, botId: bot.id, kind: "eval", createdById, cursor: { questions, offset: 0, rows: [] },
+        progress: { done: 0, total: questions.length, label: "Starting the quality check" },
+    }).onConflictDoNothing().returning()
+    if (made) {
+        // JOBS_RUNNER=workflow: a JawafEvalWorkflow instance; local: the panel's poll (bridge tick) and main's cron run it.
+        await jobsClient.dispatch(made).catch((err: unknown) => console.error("[jobs] eval dispatch failed; the job stays queued", err))
+        return { job: made, created: true }
+    }
+    const [active] = await db.select().from(jawafJob)
+        .where(and(eq(jawafJob.botId, bot.id), eq(jawafJob.kind, "eval"), isNull(jawafJob.sourceId), inArray(jawafJob.status, ["queued", "running"]))).limit(1)
+    if (!active) throw new AppError("conflict", "The quality check could not be started. Try again.")
+    return { job: active, created: false }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

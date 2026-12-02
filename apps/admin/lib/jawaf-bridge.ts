@@ -5,25 +5,25 @@ import { db, eq } from "@repo/db"
 import { jawafJob } from "@repo/db/schema"
 import { AppError } from "@repo/errors"
 import { instanceIsDead } from "@repo/jobs"
-import type { EvalQuestion, EvalRowResult } from "@/types/jawaf"
 import { jobs } from "./jobs"
 
 /**
  * The admin console -> the app's Jawaf engine (apps/main lib/jawaf/admin-bridge.ts): POST
  * `<MAIN_APP_URL>/api/jawaf/admin/<what>` with `Authorization: Bearer <JAWAF_ADMIN_SECRET>` (the same value in both
- * apps' env files). Used only for what needs the engine: a quality-check batch, the embedding server check, one slice
- * of a reading job. A blank secret = the bridge is off; the callers say so in a sentence.
+ * apps' env files). Used only for what needs the engine: the embedding server check and one slice of a job the admin
+ * started (a read, or the quality check - an `eval` job since 2026-12-03). A blank secret = the bridge is off; the
+ * callers say so in a sentence.
  *
- * JOBS_RUNNER=workflow: the same three go to the boli-jobs Worker over the JOBS service binding instead (lib/jobs.ts):
- * eval and health as RPC calls into the same engine code (@repo/jawaf), tick as a read of the row (the Workflow
- * advances the job) that re-dispatches a missing instance and fails a dead one. No secret is needed on that path.
+ * JOBS_RUNNER=workflow: health goes to the boli-jobs Worker over the JOBS service binding instead (lib/jobs.ts), an RPC
+ * call into the same engine code (@repo/jawaf); tick is a read of the row (the Workflow advances the job) that
+ * re-dispatches a missing instance and fails a dead one. No secret is needed on that path.
  */
 
 export function bridgeConfigured(): boolean {
     return jobs.runner() === "workflow" || Boolean(process.env.JAWAF_ADMIN_SECRET?.trim())
 }
 
-async function call<T>(what: "eval" | "health" | "tick", body: object, timeoutMs: number): Promise<T> {
+async function call<T>(what: "health" | "tick", body: object, timeoutMs: number): Promise<T> {
     const secret = process.env.JAWAF_ADMIN_SECRET?.trim()
     if (!secret) throw new AppError("conflict", "JAWAF_ADMIN_SECRET is not set, so the admin cannot reach the Jawaf engine. Set it in both apps' env files.")
     let res: Response
@@ -66,8 +66,6 @@ async function workflowTick(jobId: string): Promise<TickView> {
     return { status: j.status, progress: { done: p.done ?? 0, total: p.total ?? 0, label: p.label ?? "Waiting to start" }, error: j.error }
 }
 
-export const bridgeEval = async (botId: string, questions: EvalQuestion[]): Promise<{ rows: EvalRowResult[] }> =>
-    jobs.runner() === "workflow" ? { rows: await (await jobs.rpc()).evalBatch(botId, questions) } : call<{ rows: EvalRowResult[] }>("eval", { botId, questions }, 110_000)
 export const bridgeHealth = async (): Promise<{ embed: { configured: boolean; ok: boolean; ms: number | null; error: string | null } }> =>
     jobs.runner() === "workflow" ? (await jobs.rpc()).embedHealth() : call("health", {}, 15_000)
 export const bridgeTick = async (jobId: string): Promise<TickView> => (jobs.runner() === "workflow" ? workflowTick(jobId) : call<TickView>("tick", { jobId }, 40_000))
