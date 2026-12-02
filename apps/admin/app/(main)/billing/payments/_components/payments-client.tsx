@@ -11,8 +11,8 @@ import { ListPagination } from "@repo/ui/components/ui/list-pagination"
 import { Page } from "@repo/ui/components/ui/page"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/ui/table"
+import { skeletonRowCount, TableSkeletonRows } from "@repo/ui/components/skeleton-kit"
 import { useDebounce } from "@repo/ui/hooks/use-debounce"
-import { cn } from "@repo/ui/lib/utils"
 import { getBillingPayments } from "@/actions/billing.action"
 import { BoliEmpty } from "@/components/empty/boli-empty"
 import { TableCard } from "@/components/table-card"
@@ -100,7 +100,7 @@ export function PaymentsClient({ initialStatus, initialPayments }: { initialStat
             {(payments.data?.items.length ?? 0) === 0 && !payments.isFetching ? (
                 <BoliEmpty kind={unfiltered ? "payments" : "search"} framed title="No payments" description={unfiltered ? "Payments people make show here." : "Change the search or a filter."} />
             ) : (
-                <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", payments.isPlaceholderData && "opacity-60")}>
+                <div data-sheet-keep-open="" className="min-w-0">
                     <TableCard minWidth="min-w-[820px]">
                         <Table scroller="parent">
                             <TableHeader sticky>
@@ -115,7 +115,14 @@ export function PaymentsClient({ initialStatus, initialPayments }: { initialStat
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {payments.data?.items.map((p) => (
+                                {/* A new filter, search or page: skeleton rows until it lands (a background refetch stays quiet). */}
+                                {payments.isPlaceholderData ? (
+                                    <TableSkeletonRows
+                                        rows={skeletonRowCount(payments.data?.items.length ?? 0)}
+                                        rowClassName="h-14"
+                                        columns={[{ bar: "w-24" }, { bar: "w-40" }, {}, { bar: "w-20" }, { bar: "w-16" }, { align: "right", bar: "w-16" }, { pin: "end", align: "right" }]}
+                                    />
+                                ) : payments.data?.items.map((p) => (
                                     <TableRow key={p.id} className="h-14 cursor-pointer" data-state={open && row?.id === p.id ? "selected" : undefined} onClick={() => openRow(p)}>
                                         <TableCell className="whitespace-nowrap text-sm text-neutral-600 dark:text-neutral-400">{formatDate(p.createdAt, true)}</TableCell>
                                         <TableCell className="max-w-[220px]">

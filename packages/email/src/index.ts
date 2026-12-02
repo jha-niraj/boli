@@ -7,9 +7,9 @@
  *
  * Never a literal `from:` - RESEND_FROM_EMAIL is read at call time.
  */
-export { sendEmail, isEmailConfigured, htmlToText } from './send'
-export type { EmailKind, SendEmailInput, SendEmailResult, TransactionalEmailInput, MarketingEmailInput } from './send'
-export { layout, heading, paragraph, link, button, fallbackLink, codeBlock, divider, signoff, esc, escUrl } from './layout'
+export { sendEmail, sendEmailBatch, isEmailConfigured, htmlToText, RESEND_BATCH_MAX } from './send'
+export type { EmailKind, SendEmailInput, SendEmailResult, TransactionalEmailInput, MarketingEmailInput, BatchEmailInput, SendEmailBatchResult } from './send'
+export { layout, heading, paragraph, link, button, fallbackLink, codeBlock, divider, signoff, detailRows, bulletList, esc, escUrl } from './layout'
 export {
     welcomeEmail,
     verifyEmail,
@@ -20,5 +20,13 @@ export {
     workspaceInvitationEmail,
     jawafClaimEmail,
     jawafBotPausedEmail,
+    jawafPagesFoundEmail,
+    jawafFactSheetReadyEmail,
+    jawafReadFailedEmail,
+    jawafSetupReminderEmail,
+    jawafNewLeadEmail,
+    jawafDailySummaryEmail,
+    jawafFirstVisitorEmail,
+    jawafUnansweredEmail,
 } from './templates'
-export type { EmailContent, CodePurpose } from './templates'
+export type { EmailContent, CodePurpose, JawafDigestBot } from './templates'

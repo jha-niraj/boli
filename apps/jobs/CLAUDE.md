@@ -11,7 +11,8 @@ needs no shared secret. The plan: `plan/repo/jobs/jobs-worker.md`. AGENTS.md sec
 |---|---|---|
 | The job steps (written once) | `packages/jawaf/src/jobs/steps.ts` | `(job row, bot, cursor) -> next cursor + progress (+ done / failed / waitMs)`; every write idempotent |
 | The job rows + both runners | `packages/jawaf/src/jobs/{rows,runner}.ts` | `enqueueJob`, `runSlice` (local), `advanceJob` (one Workflow step) |
-| Scheduling + digest | `packages/jawaf/src/jobs/{schedule,digest}.ts` | 2-weekly re-reads (changed pages only: sitemap lastmod, `sitemap.ts`); the daily digest skeleton |
+| Scheduling + digest | `packages/jawaf/src/jobs/{schedule,digest}.ts` | 2-weekly re-reads (changed pages only: sitemap lastmod, `sitemap.ts`); the daily summary email |
+| Notification emails | `packages/jawaf/src/notify.ts` | setup + chat emails, once per event (`jawaf_email_log` key = Resend Idempotency-Key), per person per bot switches |
 | The switch, registry, RPC contract, client, limiter | `packages/jobs` (`@repo/jobs`) | `jobsRunner()`, `ROW_JOB_WORKFLOWS`, `JobsRpc`, `createJobsClient`, `memoryLimiter` |
 | Workflow classes | `src/workflows.ts` | a loop of `step.do(advanceJob)` per kind, with that kind's retry policy |
 | The Durable Object | `src/rate-limiter.ts` | `RateLimiter`: SQLite sliding window, one object per key |
@@ -36,7 +37,8 @@ Set in main's and admin's three env files (all `"local"` today).
 | Quality check | an `eval` job row (admin `startJawafEval`), run by the panel's poll -> main's bridge tick + main's hourly cron | the `eval` Workflow; the panel's poll reads the row |
 | Embed check | admin -> main's HTTP bridge (`JAWAF_ADMIN_SECRET`) | admin -> `JOBS.embedHealth` |
 | 2-weekly re-reads, orphans | main's hourly cron `jawaf-jobs` | the `rereads` Workflow (boli-jobs cron, production) |
-| Daily digest | - | the `digest` Workflow (skeleton: counts, sends nothing) |
+| Daily digest | main's daily cron `jawaf-digest` | the `digest` Workflow (one step per workspace) |
+| Hourly emails (24 h setup reminder, unanswered batch) | main's hourly cron `jawaf-jobs` | a step of the `rereads` Workflow |
 | Rate limits | per-isolate memory (IP) + database counts (visitor, /v1) | EXACT: the `RateLimiter` DO; any limiter error falls back to local |
 
 Progress always lives on the row, so the UI reads the same `JawafJobView` in both modes.
@@ -51,8 +53,8 @@ Progress always lives on the row, so the UI reads the same `JawafJobView` in bot
 | `reindex` | `JawafReindexWorkflow` (`JAWAF_REINDEX`) | re-chunk + re-embed 5 read pages | 5, 10 s / 5 min |
 | `map` | `JawafMapWorkflow` (`JAWAF_MAP`) | Firecrawl map + robots.txt -> pages upserted | 3, 5 s / 2 min |
 | `eval` | `JawafEvalWorkflow` (`JAWAF_EVAL`) | 3 quality-check questions (rows kept in the cursor) | 2, 10 s / 5 min |
-| scheduled `rereads` | `JawafRereadsWorkflow` (`JAWAF_REREADS`) | find due bots -> queue each (own step) -> resume orphaned jobs | 3, 10 s / 2 min |
-| scheduled `digest` | `JawafDigestWorkflow` (`JAWAF_DIGEST`) | collect the day -> one step per workspace (`sendDigest`, not built yet) | 3, 10 s / 2 min |
+| scheduled `rereads` | `JawafRereadsWorkflow` (`JAWAF_REREADS`) | find due bots -> queue each (own step) -> resume orphaned jobs -> hourly emails | 3, 10 s / 2 min |
+| scheduled `digest` | `JawafDigestWorkflow` (`JAWAF_DIGEST`) | collect the day -> one step per workspace (`sendDigest`) | 3, 10 s / 2 min |
 
 Crons (production only, `env.prod.triggers`): `5 * * * *` rereads, `15 2 * * *` digest (08:00 Nepal). Staging has
 none; start one by hand from admin System > Health > Scheduled jobs "Run now" (`JOBS.runScheduled`, audited).
@@ -101,7 +103,7 @@ level and `env.prod`), a binding on `Env`, and an RPC method on `JobsService` + 
 `.env.local` / `.env` / `.env.production`, the same keys (checked by `pnpm env:check`; `jobs` is in `APPS_WITH_ENV`):
 DATABASE_URL, MAIN_APP_URL, CREDITS_ENFORCED, FIRECRAWL_API_KEY, SARVAM_API_KEY, LLAMA_BASE_URL, LLAMA_API_KEY,
 BOLI_UPSTREAM_MODEL, LLAMA_EMBED_BASE_URL, JAWAF_EMBED_PROVIDER, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
-R2_BUCKET_NAME, RESEND_API_KEY, RESEND_FROM_EMAIL (the digest, later). Values match main's files (the same engine on the
+R2_BUCKET_NAME, RESEND_API_KEY, RESEND_FROM_EMAIL (the Jawaf emails; MAIN_APP_URL builds their links). Values match main's files (the same engine on the
 same database). A new key the engine reads goes into main's AND these files.
 
 ## Deploy (the owner runs these; never an agent)

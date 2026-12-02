@@ -31,6 +31,7 @@ import { BoliEmpty } from "@/components/empty/boli-empty"
 import { fmtDateTime, fmtNumber, humanize } from "@/components/admin-format"
 import { formatAdminRole } from "@/lib/navigation"
 import { AUDIT_LIMIT, AUDIT_WINDOWS, auditWindowFrom, type AuditWindow } from "./audit-window"
+import { skeletonRowCount } from "@repo/ui/components/skeleton-kit"
 import { AuditLogsSkeleton } from "./audit-logs-skeleton"
 import { TABLE_CARD, TABLE_EDGES } from "@/components/table-card"
 
@@ -73,7 +74,7 @@ export function AuditLogsClient({ initialWindow, initialLogs, admins, initialAdm
     initialAdminFilter: string | null
 }) {
     const [window_, setWindow] = React.useState<AuditWindow>(initialWindow)
-    const { data, isFetching, isPending } = useQuery({
+    const { data, isFetching, isPending, isPlaceholderData } = useQuery({
         queryKey: ["audit", "logs", window_],
         initialData: window_ === initialWindow ? initialLogs : undefined,
         placeholderData: keepPreviousData,
@@ -200,7 +201,10 @@ export function AuditLogsClient({ initialWindow, initialLogs, admins, initialAdm
     })
 
     const ruleCount = countFilterRules(query)
-    const height = Math.min(MAX_BODY, HEAD_H + Math.max(rows.length, 3) * ROW_H + 12)
+    // A new time window shows skeleton rows (as many as were shown) until it lands; a background refetch stays quiet.
+    const reloading = isPlaceholderData
+    const shownRows = reloading ? skeletonRowCount(rows.length) : rows.length
+    const height = Math.min(MAX_BODY, HEAD_H + Math.max(shownRows, 3) * ROW_H + 12)
     const windowLabel = AUDIT_WINDOWS.find((w) => w.value === window_)?.label ?? ""
 
     const filterBar = (
@@ -249,14 +253,16 @@ export function AuditLogsClient({ initialWindow, initialLogs, admins, initialAdm
                             <PopoverContent align="end" className="w-[min(92vw,22rem)]">{filterBar}</PopoverContent>
                         </Popover>
                     </div>
-                    <p className={cn("text-xs text-neutral-600 transition-opacity dark:text-neutral-400", isFetching && "opacity-60")}>
+                    <p className={cn("text-xs text-neutral-600 transition-opacity dark:text-neutral-400", reloading && "opacity-60")}>
                         {fmtNumber(rows.length)} {rows.length === 1 ? "entry" : "entries"} shown - {windowLabel.toLowerCase()}
                         {data && data.total > logs.length ? `, newest ${fmtNumber(logs.length)} of ${fmtNumber(data.total)} loaded` : ""}
                     </p>
-                    <div className={cn("min-w-0 transition-opacity", isFetching && "opacity-60")}>
+                    <div className="min-w-0">
                         <DataGrid
                             table={table}
                             recordCount={rows.length}
+                            isLoading={reloading}
+                            loadingRows={shownRows}
                             onRowClick={open}
                             emptyMessage={logs.length === 0 ? "Nothing recorded in this window." : "No entry matches these filters."}
                             tableLayout={{ dense: true, headerSticky: true, headerBackground: true, columnsPinnable: true, columnsVisibility: true, width: "fixed" }}

@@ -11,6 +11,7 @@ import { Page } from "@repo/ui/components/ui/page"
 import { StatBand } from "@repo/ui/components/ui/stat-band"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/ui/table"
 import { useDebounce } from "@repo/ui/hooks/use-debounce"
+import { cn } from "@repo/ui/lib/utils"
 import { BoliEmpty } from "@/components/empty/boli-empty"
 import { TableCard } from "@/components/table-card"
 import { useAdminAccess } from "@/context/admin-access-context"
@@ -94,19 +95,30 @@ export function DemosView({ initialData, mainUrl, openNew, prefill, openProspect
                 <InlineNote tone="warning">The Boli Demos workspace is not set up on this database yet. Run pnpm --filter @repo/db jawaf:house --apply, then refresh.</InlineNote>
             ) : null}
 
+            {/* The six stages, one row on desktop (a scrolling row on a phone). Follow-ups due cuts across the stages, so
+                it is a toggle in the toolbar rather than a seventh cell (seven wrapped as 6 + 1 at ~1500px). */}
             <StatBand
-                items={[
-                    ...PROSPECT_STAGES.map((s) => ({
-                        key: s, icon: STAGE_ICON[s], label: PROSPECT_STAGE_LABELS[s],
-                        value: fmtInt(counts[s]), onClick: () => toggle(s), active: stage === s,
-                    })),
-                    { key: "due", icon: CalendarClock, label: "Follow-ups due", value: fmtInt(due), hint: "today or earlier", tone: due ? ("amber" as const) : undefined, onClick: () => toggle("due"), active: stage === "due" },
-                ]}
+                items={PROSPECT_STAGES.map((s) => ({
+                    key: s, icon: STAGE_ICON[s], label: PROSPECT_STAGE_LABELS[s],
+                    value: fmtInt(counts[s]), onClick: () => toggle(s), active: stage === s,
+                }))}
             />
 
             <div className="flex min-w-0 items-center gap-2">
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search business, contact, city" aria-label="Search demos" className="h-9 min-w-0 flex-1 rounded-xl sm:max-w-xs" />
-                {stage ? <Button variant="ghost" size="sm" className="cursor-pointer rounded-xl" onClick={() => setStage(null)}>Show all</Button> : null}
+                <Button
+                    variant={stage === "due" ? "secondary" : "outline"}
+                    size="sm"
+                    aria-pressed={stage === "due"}
+                    title="Next step dated today or earlier"
+                    className="shrink-0 cursor-pointer gap-1.5 rounded-xl"
+                    onClick={() => toggle("due")}
+                >
+                    <CalendarClock className="h-4 w-4" />
+                    <span className="hidden sm:inline">Follow-ups due</span>
+                    <span className={cn("tabular-nums", due ? "text-amber-700 dark:text-amber-400" : "text-neutral-500 dark:text-neutral-400")}>{fmtInt(due)}</span>
+                </Button>
+                {stage ? <Button variant="ghost" size="sm" className="shrink-0 cursor-pointer rounded-xl" onClick={() => setStage(null)}>Show all</Button> : null}
             </div>
 
             {rows.length === 0 ? (

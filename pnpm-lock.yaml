@@ -65,6 +65,9 @@ importers:
       '@repo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@repo/webdata':
+        specifier: workspace:*
+        version: link:../../packages/webdata
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
@@ -899,6 +902,9 @@ importers:
       '@repo/db':
         specifier: workspace:*
         version: link:../db
+      '@repo/email':
+        specifier: workspace:*
+        version: link:../email
       '@repo/errors':
         specifier: workspace:*
         version: link:../errors

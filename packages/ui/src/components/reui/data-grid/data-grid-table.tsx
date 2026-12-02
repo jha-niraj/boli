@@ -41,6 +41,7 @@ import { cn } from "../../../lib/utils"
 import { Button } from "../../ui/button"
 import { Checkbox } from "../../ui/checkbox"
 import { Spinner } from "../../ui/spinner"
+import { Shimmer } from "../../skeleton-kit"
 import { PlusIcon } from "lucide-react"
 
 // Static spacing lookups; called once per cell, so they stay plain string
@@ -1971,6 +1972,11 @@ function DataGridTableFootRowCell({
   )
 }
 
+/** Boli: a column with no `meta.skeleton` still shimmers - a bar most of the cell wide, rippling down the rows. */
+function DataGridDefaultSkeletonBar({ index }: { index: number }) {
+  return <Shimmer className="h-4 w-3/4 max-w-40" delay={index * 0.04} />
+}
+
 function DataGridTableBodyRowSkeleton({ children }: { children: ReactNode }) {
   const { table, props } = useDataGrid()
 
@@ -2806,8 +2812,11 @@ function DataGridTableBodyRows<TData extends object>({
 }) {
   const { i18n, isLoading, props } = useDataGrid()
   const pagination = table.state.pagination
+  // `loadingRows` (Boli): a server-paged grid with no pagination state of its own draws as many skeleton rows as it
+  // showed before the filter changed; otherwise one page's worth.
+  const skeletonRows = props.loadingRows ?? pagination?.pageSize
 
-  if (isLoading && props.loadingMode === "skeleton" && pagination?.pageSize) {
+  if (isLoading && props.loadingMode === "skeleton" && skeletonRows) {
     const leftVisibleColumns = table.getStartVisibleLeafColumns()
     const centerVisibleColumns = table.getCenterVisibleLeafColumns()
     const rightVisibleColumns = table.getEndVisibleLeafColumns()
@@ -2815,11 +2824,11 @@ function DataGridTableBodyRows<TData extends object>({
 
     return (
       <>
-        {Array.from({ length: pagination.pageSize }).map((_, rowIndex) => (
+        {Array.from({ length: skeletonRows }).map((_, rowIndex) => (
           <DataGridTableBodyRowSkeleton key={rowIndex}>
             {[...leftVisibleColumns, ...centerVisibleColumns].map((column) => (
               <DataGridTableBodyRowSkeletonCell column={column} key={column.id}>
-                {column.columnDef.meta?.skeleton}
+                {column.columnDef.meta?.skeleton ?? <DataGridDefaultSkeletonBar index={rowIndex} />}
               </DataGridTableBodyRowSkeletonCell>
             ))}
             {props.tableLayout?.columnsResizable && hasRightPinnedColumns ? (
@@ -2827,7 +2836,7 @@ function DataGridTableBodyRows<TData extends object>({
             ) : null}
             {rightVisibleColumns.map((column) => (
               <DataGridTableBodyRowSkeletonCell column={column} key={column.id}>
-                {column.columnDef.meta?.skeleton}
+                {column.columnDef.meta?.skeleton ?? <DataGridDefaultSkeletonBar index={rowIndex} />}
               </DataGridTableBodyRowSkeletonCell>
             ))}
             {props.tableLayout?.columnsResizable && !hasRightPinnedColumns ? (

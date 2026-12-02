@@ -23,6 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/ui/
 import { StatBand } from "@repo/ui/components/ui/stat-band"
 import { useDebounce } from "@repo/ui/hooks/use-debounce"
 import { useUrlTab } from "@repo/ui/hooks/use-url-tab"
+import { Shimmer, skeletonRowCount } from "@repo/ui/components/skeleton-kit"
 import { cn } from "@repo/ui/lib/utils"
 import { getUsers, getUserStats } from "@/actions/user.action"
 import type { AdminUser, UserListPage, UserRow, UserStats } from "@/types/admin"
@@ -111,7 +112,19 @@ export function UsersClient({ initialList, initialStats, initialTeam, canTeam, i
             ),
             size: 300,
             enableHiding: false,
-            meta: { headerTitle: "User" },
+            meta: {
+                headerTitle: "User",
+                // The reload skeleton keeps the real row's shape: avatar + two lines.
+                skeleton: (
+                    <div className="flex min-w-0 items-center gap-3">
+                        <Shimmer className="h-8 w-8 shrink-0 rounded-full" />
+                        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                            <Shimmer className="h-3.5 w-32" />
+                            <Shimmer className="h-3 w-44" />
+                        </div>
+                    </div>
+                ),
+            },
         },
         {
             id: "role",
@@ -189,7 +202,11 @@ export function UsersClient({ initialList, initialStats, initialTeam, canTeam, i
     const pages = list.data?.pages ?? 1
     const s = stats.data
     const chipCount = countFilterRules(query)
-    const height = Math.min(MAX_H, HEAD_H + Math.max(rows.length, 1) * ROW_H + 12)
+    // A new search, chip or page shows skeleton rows (as many as were shown) until it lands; a background refetch of
+    // the same list stays quiet.
+    const reloading = list.isPlaceholderData
+    const shownRows = reloading ? skeletonRowCount(rows.length) : rows.length
+    const height = Math.min(MAX_H, HEAD_H + Math.max(shownRows, 1) * ROW_H + 12)
     const filtering = debounced !== "" || chipCount > 0
 
     const filtersBar = (
@@ -231,6 +248,8 @@ export function UsersClient({ initialList, initialStats, initialTeam, canTeam, i
                     <DataGrid
                         table={table}
                         recordCount={total}
+                        isLoading={reloading}
+                        loadingRows={shownRows}
                         onRowClick={(r: UserRow) => { setSelected(r); setSheetOpen(true) }}
                         emptyMessage={filtering ? "No users match these filters." : "No users yet."}
                         tableLayout={{
@@ -287,7 +306,7 @@ export function UsersClient({ initialList, initialStats, initialTeam, canTeam, i
                                 />
                             ) : (
                                 // The whole grid keeps an open user sheet open: a press on another row swaps it.
-                                <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", list.isPlaceholderData && "opacity-60")}>
+                                <div data-sheet-keep-open="" className="min-w-0">
                                     <DataGridContainer className={`${TABLE_CARD} ${TABLE_EDGES}`}>
                                         <DataGridScrollArea style={{ height }}>
                                             <DataGridTable />

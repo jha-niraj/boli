@@ -877,6 +877,12 @@ export interface DataGridProps<
   ) => DataGridCellStatus | undefined
   isLoading?: boolean
   /**
+   * Boli: how many skeleton rows `isLoading` draws (skeleton mode). Pass it on a server-paged grid while a filter,
+   * search or page change reloads it - `skeletonRowCount(previousRows)` from the skeleton kit. Without it the grid
+   * draws one page's worth (`pagination.pageSize`), or nothing when it has no pagination state.
+   */
+  loadingRows?: number
+  /**
    * Overrides for every built-in string: menu items, aria labels,
    * pagination copy, state messages. Merged over the defaults; a more
    * specific component prop (`rowCreateLabel`, `loadingMessage`, the

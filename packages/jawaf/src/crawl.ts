@@ -1,5 +1,6 @@
 import { fetchRobots, firecrawlMap, robotsAllows } from "@repo/webdata"
 import { AppError } from "@repo/errors"
+import { recordVendorUsage } from "@repo/billing/vendor-usage"
 import { urlKey } from "./text"
 
 /**
@@ -176,9 +177,10 @@ export function rankLinks(rootUrl: string, links: { url: string; title?: string 
 
 /**
  * Map a site (Firecrawl map + robots.txt) and rank its pages. `limit` = the bot's page limit (how many links to ask the
- * map for); `preTick` = how many to pre-tick (the free allowance, JAWAF_PRICES.freePagesPerBot).
+ * map for); `preTick` = how many to pre-tick (the free allowance, JAWAF_PRICES.freePagesPerBot). `usage` = who the
+ * Firecrawl credit is metered to (admin System > Costs; 1 credit per map).
  */
-export async function mapSite(url: string, limit: number, preTick: number): Promise<SiteMap> {
+export async function mapSite(url: string, limit: number, preTick: number, usage?: { workspaceId: string; botId: string }): Promise<SiteMap> {
     const [links, robots] = await Promise.all([
         firecrawlMap(url, { limit: Math.min(1000, Math.max(limit * 3, 100)) }).catch((err: unknown) => {
             if (err instanceof AppError && err.kind !== "unknown") throw err
@@ -186,5 +188,6 @@ export async function mapSite(url: string, limit: number, preTick: number): Prom
         }),
         fetchRobots(url),
     ])
+    await recordVendorUsage({ service: "firecrawl", operation: "map", units: 1, workspaceId: usage?.workspaceId, botId: usage?.botId })
     return rankLinks(url, links, preTick, (p) => robotsAllows(robots, p))
 }

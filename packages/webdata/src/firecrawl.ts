@@ -34,6 +34,8 @@ export interface FirecrawlScrapeResult {
     title: string | null
     description: string | null
     statusCode: number | null
+    /** Credits Firecrawl says this scrape cost (`metadata.creditsUsed`); null when it did not say. */
+    creditsUsed: number | null
 }
 
 /** True when FIRECRAWL_API_KEY is set. */
@@ -76,7 +78,7 @@ export async function firecrawlScrape(url: string, opts: FirecrawlScrapeOptions 
             html?: string
             links?: string[]
             summary?: string
-            metadata?: { title?: string; description?: string; sourceURL?: string; statusCode?: number }
+            metadata?: { title?: string; description?: string; sourceURL?: string; statusCode?: number; creditsUsed?: number }
         }
     }>('Web page fetching', `${BASE}/scrape`, { authorization: `Bearer ${apiKey}` }, body, opts.timeoutMs ?? 45_000)
     // A 200 with success:false is a page-level refusal (blocked, not found) - never an empty "blank page".
@@ -91,6 +93,7 @@ export async function firecrawlScrape(url: string, opts: FirecrawlScrapeOptions 
         title: d.metadata?.title ?? null,
         description: d.metadata?.description ?? null,
         statusCode: d.metadata?.statusCode ?? null,
+        creditsUsed: typeof d.metadata?.creditsUsed === 'number' ? d.metadata.creditsUsed : null,
     }
 }
 

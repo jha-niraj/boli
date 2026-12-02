@@ -134,14 +134,16 @@ export class JawafRereadsWorkflow extends WorkflowEntrypoint<Env, Record<string,
             }
             return { started, failed }
         })
-        return { rereadsQueued: queued, ...resumed }
+        // The hourly emails (plan/repo/polish/jawaf-complete-round.md task F): the 24 h setup reminder and the
+        // unanswered batch. Each email has its own sent-marker, so a retried step mails nobody twice.
+        const emails = await step.do("hourly emails", SHORT, async () => (await engine(this.env)).runHourlyEmails(now))
+        return { rereadsQueued: queued, ...resumed, ...emails }
     }
 }
 
 /**
- * Daily (production cron, 08:00 Nepal): the owner digest + follow-up reminders. SKELETON (Wave 4): the steps collect
- * what each workspace's email would say; `sendDigest` sends nothing yet (packages/jawaf/src/jobs/digest.ts says what is
- * left). One step per workspace, so a retry never repeats another workspace's email once sending exists.
+ * Daily (production cron, 08:00 Nepal): the daily summary email (packages/jawaf/src/jobs/digest.ts). One step per
+ * workspace, each keyed `digest:<workspaceId>:<day>` in jawaf_email_log, so a retry never mails anyone twice.
  */
 export class JawafDigestWorkflow extends WorkflowEntrypoint<Env, Record<string, never>> {
     async run(event: WorkflowEvent<Record<string, never>>, step: WorkflowStep) {
@@ -153,7 +155,7 @@ export class JawafDigestWorkflow extends WorkflowEntrypoint<Env, Record<string, 
         let sent = 0
         const byWorkspace = e.digestByWorkspace(lines)
         for (const [workspaceId, wsLines] of byWorkspace) {
-            const ok = await step.do(`digest ${workspaceId}`, SHORT, async () => (await engine(this.env)).sendDigest(workspaceId, wsLines, day))
+            const ok = await step.do(`digest ${workspaceId}`, SHORT, async () => (await engine(this.env)).sendDigest(workspaceId, wsLines, day, now))
             if (ok) sent++
         }
         return { day, workspaces: byWorkspace.size, sent, followUpsDue: lines.reduce((n, l) => n + l.followUpsDue, 0) }

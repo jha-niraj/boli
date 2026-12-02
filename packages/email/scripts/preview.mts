@@ -31,6 +31,14 @@ const mails: [string, Mail][] = [
     ['Admin invitation', email.adminInvitationEmail({ name: 'Ram', roleLabel: 'Team member', url: 'https://admin.example/join/xyz', invitedBy: 'Niraj' })],
     ['Jawaf claim', email.jawafClaimEmail({ businessName: 'Himal Traders', contactName: 'Sita', botName: 'Himal Traders Jawaf', botUrl: `${app}/j/himal-traders`, claimUrl: `${app}/claim/xyz`, senderName: 'Niraj' })],
     ['Bot paused', email.jawafBotPausedEmail({ botName: 'Himal Traders Jawaf', paused: true, reason: 'The website content needs a review.', appUrl: `${app}/jawaf` })],
+    ['Jawaf pages found', email.jawafPagesFoundEmail({ botName: 'Himal Traders Jawaf', found: 48, included: 20, url: `${app}/jawaf/setup` })],
+    ['Jawaf fact sheet ready', email.jawafFactSheetReadyEmail({ botName: 'Himal Traders Jawaf', pagesRead: 19, pagesFailed: 1, emptySections: ['Opening hours'], url: `${app}/jawaf/knowledge?tab=facts` })],
+    ['Jawaf read failed', email.jawafReadFailedEmail({ botName: 'Himal Traders Jawaf', what: 'price-list.pdf', error: 'The scan could not be read. Try a clearer copy.', outOfCredits: false, url: `${app}/jawaf/knowledge` })],
+    ['Jawaf setup reminder', email.jawafSetupReminderEmail({ botName: 'Himal Traders Jawaf', missing: ['Approve the About section of your facts', 'Press Go live on Share'], url: `${app}/jawaf/share` })],
+    ['Jawaf new contact', email.jawafNewLeadEmail({ botName: 'Himal Traders Jawaf', who: 'Sita Sharma', fields: [['Name', 'Sita Sharma'], ['Phone', '9800000001'], ['Interested in', 'Bulk rice, 50 kg']], question: 'Wholesale rate kati ho?', channel: 'Link', url: `${app}/jawaf/contacts?c=abc` })],
+    ['Jawaf daily summary', email.jawafDailySummaryEmail({ upTo: '08:00 on 3 December, Nepal time', bots: [{ name: 'Himal Traders Jawaf', conversations: 14, notFound: 3, contacts: 2, followUpsDue: 1 }, { name: 'Himal Kitchen', conversations: 5, notFound: 0, contacts: 0, followUpsDue: 0 }], url: `${app}/jawaf` })],
+    ['Jawaf first visitor', email.jawafFirstVisitorEmail({ botName: 'Himal Traders Jawaf', question: 'Saturday ma khulcha?', channel: 'QR code', url: `${app}/jawaf/conversations?c=abc` })],
+    ['Jawaf unanswered', email.jawafUnansweredEmail({ botName: 'Himal Traders Jawaf', count: 4, questions: ['Do you deliver to Bhaktapur?', 'EMI available?', 'Basmati 5 kg ko rate?'], hourLabel: '14:00 and 15:00 Nepal time', url: `${app}/jawaf/conversations` })],
     ['Broadcast (blocks)', {
         subject: 'Gemma 4 for Nepali is live',
         html: email.layout({

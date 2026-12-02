@@ -330,7 +330,13 @@ binding, or the row's tick poll + hourly cron. Exact shared limits are boli-jobs
 | A whole page / route transition | `AppLoader` (the flow loader family) |
 - Every functional page has a `loading.tsx` drawn to its exact layout with the real static title (grey only data);
   `loading.tsx` and the client's loading branch share ONE skeleton component.
-- Never a centred spinner where a region loads. `isFetching` is a quiet hint, not a skeleton.
+- Never a centred spinner where a region loads. `isFetching` on a background refetch of the SAME key is a quiet hint,
+  never a skeleton.
+- **A filter, search or page change that reloads a table shows skeleton ROWS** (owner, 2026-12-03) - not a dimmed old
+  list. Condition: `isPlaceholderData` (the query uses `placeholderData: keepPreviousData` and is fetching a NEW key).
+  Header, card and pagination stay put; only the rows shimmer, as many as were shown (`skeletonRowCount`, max 14).
+  ReUI DataGrid: `isLoading` + `loadingRows`; shadcn `Table`: `TableSkeletonRows` (both `@repo/ui/components/skeleton-kit`).
+  A list filtered in memory needs none - it is instant.
 - Status screens: `StatusView` for 404 / 500 / 403 (the drawing says what happened; the asked-for path; actions).
 
 ## 11. Data fetching and navigation speed

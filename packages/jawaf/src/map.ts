@@ -24,7 +24,7 @@ export interface StoredSiteMap {
 export async function mapAndStoreSitePages(bot: BotRow, url: string, userId: string | null): Promise<StoredSiteMap> {
     const limit = botLimits(bot).pagesPerBot
     const free = JAWAF_PRICES.freePagesPerBot
-    const map = await mapSite(url, limit, free)
+    const map = await mapSite(url, limit, free, { workspaceId: bot.workspaceId, botId: bot.id })
     let [source] = await db.select().from(jawafSource).where(and(eq(jawafSource.botId, bot.id), eq(jawafSource.kind, "site"))).limit(1)
     if (!source) {
         ;[source] = await db.insert(jawafSource).values({ workspaceId: bot.workspaceId, botId: bot.id, kind: "site", url, status: "queued", pagesFound: map.found, createdById: userId }).returning()

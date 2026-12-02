@@ -8,7 +8,7 @@ import { formatMicroCredits } from "@repo/billing/plans"
 import { ListPagination } from "@repo/ui/components/ui/list-pagination"
 import { Page } from "@repo/ui/components/ui/page"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/ui/table"
-import { cn } from "@repo/ui/lib/utils"
+import { skeletonRowCount, TableSkeletonRows } from "@repo/ui/components/skeleton-kit"
 import { getCreditGrants, type CreditGrantRow } from "@/actions/billing.action"
 import { BoliEmpty } from "@/components/empty/boli-empty"
 import { TableCard } from "@/components/table-card"
@@ -51,7 +51,7 @@ export function CreditsClient({ initial }: { initial?: Paged<CreditGrantRow> }) 
             {(grants.data?.items.length ?? 0) === 0 && !grants.isFetching ? (
                 <BoliEmpty kind="payments" framed title="No grants yet" description="Credits given by an admin, and welcome credits, show here." />
             ) : (
-                <div className={cn("min-w-0 transition-opacity", grants.isPlaceholderData && "opacity-60")}>
+                <div className="min-w-0">
                     <TableCard minWidth="min-w-[760px]">
                         <Table scroller="parent">
                             <TableHeader sticky>
@@ -64,7 +64,14 @@ export function CreditsClient({ initial }: { initial?: Paged<CreditGrantRow> }) 
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {grants.data?.items.map((g) => (
+                                {/* A new page: skeleton rows until it lands (a background refetch stays quiet). */}
+                                {grants.isPlaceholderData ? (
+                                    <TableSkeletonRows
+                                        rows={skeletonRowCount(grants.data?.items.length ?? 0)}
+                                        rowClassName="h-14"
+                                        columns={[{ bar: "w-24" }, { bar: "w-40" }, {}, { bar: "w-24" }, { align: "right", bar: "w-16" }]}
+                                    />
+                                ) : grants.data?.items.map((g) => (
                                     <TableRow key={g.id} className="h-14">
                                         <TableCell className="whitespace-nowrap text-sm text-neutral-600 dark:text-neutral-400">{formatDate(g.createdAt, true)}</TableCell>
                                         <TableCell className="max-w-[220px]">

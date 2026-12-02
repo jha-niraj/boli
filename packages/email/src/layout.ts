@@ -110,6 +110,36 @@ export function divider(): string {
     return `<div style="margin:22px 0;border-top:1px solid ${C.line};font-size:0;line-height:0;">&nbsp;</div>`
 }
 
+/**
+ * Label / value rows (a lead's name and phone, a bot's day in numbers): a two-column table, labels muted. Pass plain
+ * strings - both sides are escaped here. A row whose value is empty is left out.
+ */
+export function detailRows(rows: [label: string, value: string | number | null | undefined][]): string {
+    const shown = rows.filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+    if (!shown.length) return ''
+    const tr = shown
+        .map(
+            ([label, value], i) =>
+                `<tr><td valign="top" style="padding:9px 12px 9px 0;${i ? `border-top:1px solid ${C.line};` : ''}font-family:${SANS};font-size:13px;line-height:1.5;color:${C.muted};white-space:nowrap;">${esc(label)}</td>` +
+                `<td valign="top" style="padding:9px 0;${i ? `border-top:1px solid ${C.line};` : ''}font-family:${SANS};font-size:14px;line-height:1.5;color:${C.ink};word-break:break-word;">${esc(value)}</td></tr>`,
+        )
+        .join('')
+    return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;">${tr}</table>`
+}
+
+/** A short list (visitors' questions, what is still missing). Plain strings, escaped here; each item on its own row. */
+export function bulletList(items: string[]): string {
+    if (!items.length) return ''
+    const tr = items
+        .map(
+            (item) =>
+                `<tr><td valign="top" style="padding:3px 10px 3px 0;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.muted};">&bull;</td>` +
+                `<td valign="top" style="padding:3px 0;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.text};word-break:break-word;">${esc(item)}</td></tr>`,
+        )
+        .join('')
+    return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;">${tr}</table>`
+}
+
 /** The sign-off line ("- Niraj, Boli"). */
 export function signoff(text: string): string {
     return `<p style="margin:4px 0 16px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.ink};">${esc(text)}</p>`

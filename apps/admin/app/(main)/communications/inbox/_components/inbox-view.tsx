@@ -12,6 +12,7 @@ import { ScrollArea } from "@repo/ui/components/ui/scroll-area"
 import { StatBand } from "@repo/ui/components/ui/stat-band"
 import { Switch } from "@repo/ui/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/ui/table"
+import { skeletonRowCount, TableSkeletonRows } from "@repo/ui/components/skeleton-kit"
 import { toast } from "@repo/ui/components/ui/toast"
 import { useDebounce } from "@repo/ui/hooks/use-debounce"
 import { cn } from "@repo/ui/lib/utils"
@@ -226,7 +227,7 @@ export function InboxView({ initialTab = "messages", initialStats, initialMessag
                             ) : undefined}
                         />
                     ) : (
-                        <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", messages.isPlaceholderData && "opacity-60")}>
+                        <div data-sheet-keep-open="" className="min-w-0">
                             <ScrollArea orientation="both" viewportClassName="max-h-[48rem]" className={TABLE_CARD}>
                                 <div className="min-w-[860px]">
                                     <Table scroller="parent">
@@ -241,7 +242,13 @@ export function InboxView({ initialTab = "messages", initialStats, initialMessag
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {messages.data?.items.map((m) => (
+                                            {/* A new filter, search or page: skeleton rows until it lands (a background refetch stays quiet). */}
+                                            {messages.isPlaceholderData ? (
+                                                <TableSkeletonRows
+                                                    rows={skeletonRowCount(messages.data?.items.length ?? 0)}
+                                                    columns={[{ bar: "w-28" }, { bar: "w-40" }, { bar: "w-20" }, { bar: "w-56" }, { bar: "w-20" }, { pin: "end", align: "right" }]}
+                                                />
+                                            ) : messages.data?.items.map((m) => (
                                                 <TableRow key={m.id} className="cursor-pointer" data-state={contactOpen && contactRow?.id === m.id ? "selected" : undefined} onClick={() => openContact(m)}>
                                                     <TableCell className={cn("whitespace-nowrap", MUTED)}>{fmtDateTime(m.createdAt)}</TableCell>
                                                     <TableCell className="max-w-[220px]">
@@ -300,7 +307,7 @@ export function InboxView({ initialTab = "messages", initialStats, initialMessag
                             ) : undefined}
                         />
                     ) : (
-                        <div data-sheet-keep-open="" className={cn("min-w-0 transition-opacity", feedback.isPlaceholderData && "opacity-60")}>
+                        <div data-sheet-keep-open="" className="min-w-0">
                             <ScrollArea orientation="both" viewportClassName="max-h-[48rem]" className={TABLE_CARD}>
                                 <div className="min-w-[860px]">
                                     <Table scroller="parent">
@@ -315,7 +322,12 @@ export function InboxView({ initialTab = "messages", initialStats, initialMessag
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {feedback.data?.items.map((f) => {
+                                            {feedback.isPlaceholderData ? (
+                                                <TableSkeletonRows
+                                                    rows={skeletonRowCount(feedback.data?.items.length ?? 0)}
+                                                    columns={[{ bar: "w-28" }, { bar: "w-40" }, { bar: "w-20" }, { bar: "w-56" }, { bar: "w-28" }, { pin: "end", bar: "w-9" }]}
+                                                />
+                                            ) : feedback.data?.items.map((f) => {
                                                 const saving = feedbackHandled.isPending && feedbackHandled.variables?.row.id === f.id
                                                 return (
                                                     <TableRow key={f.id} className="cursor-pointer" data-state={feedbackOpen && feedbackRow?.id === f.id ? "selected" : undefined} onClick={() => openFeedback(f)}>

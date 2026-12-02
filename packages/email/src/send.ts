@@ -160,3 +160,100 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         return { status: 'failed', error: err instanceof Error ? err.message : 'Unknown error' }
     }
 }
+
+/** One mail in a batch: transactional only (a batch of marketing mail is a broadcast, which has its own path). */
+export type BatchEmailInput = Omit<TransactionalEmailInput, 'kind'>
+
+export type SendEmailBatchResult =
+    | { status: 'sent'; ids: (string | null)[] }
+    | { status: 'skipped'; reason: string }
+    | { status: 'failed'; error: string }
+
+/** Resend's batch endpoint takes at most this many mails per request. */
+export const RESEND_BATCH_MAX = 100
+
+/**
+ * Many transactional mails in ONE request: Resend's `POST /emails/batch` (read 2026-12-03, Resend docs via Context7):
+ * - at most 100 mails per request (more are sent in chunks of 100), no attachments;
+ * - strict validation by default: one invalid mail fails the whole request (nothing is sent);
+ * - `Idempotency-Key` (max 256 chars, kept 24 h): a retry with the same key and body returns the first response
+ *   instead of sending again; a failed request is not stored, so it can be retried with the same key; the same key with
+ *   a different body, or while the first is still running, answers 409 (treated as "already sent");
+ * - accounts start at 10 requests per second (429 + `retry-after` above it) - one request per event stays well under.
+ * Each mail goes to its own recipients (one per person: nobody sees another's address). Same rules as `sendEmail`:
+ * env read at call time, no key = skipped (logged; the text printed in development), never a throw.
+ *
+ * @param idempotencyKey one key per EVENT (e.g. `jawaf/lead:<contactId>`); chunk i of a large batch adds `/<i>`.
+ */
+export async function sendEmailBatch(mails: BatchEmailInput[], opts: { idempotencyKey?: string } = {}): Promise<SendEmailBatchResult> {
+    if (!mails.length) return { status: 'sent', ids: [] }
+    const prepared = mails.map((m) => ({ ...m, subject: cleanSubject(m.subject), to: Array.isArray(m.to) ? m.to : [m.to] }))
+    const label = `${prepared.length} mail(s) "${prepared[0]!.subject}"`
+
+    const apiKey = env('RESEND_API_KEY')
+    if (!apiKey) {
+        console.warn(`[email] batch skipped (RESEND_API_KEY is not set): ${label}`)
+        if (isDev) {
+            for (const m of prepared) {
+                console.info(`[email] --- to ${m.to.join(',')}: "${m.subject}" (development only) ---\n${m.text ?? htmlToText(m.html)}\n[email] --- end ---`)
+            }
+        }
+        return { status: 'skipped', reason: 'RESEND_API_KEY is not set' }
+    }
+    const fromEnv = env('RESEND_FROM_EMAIL')
+    if (!fromEnv) {
+        console.error(`[email] batch failed ${label}: RESEND_FROM_EMAIL is not set`)
+        return { status: 'failed', error: 'RESEND_FROM_EMAIL is not set' }
+    }
+    const from = withSenderName(fromEnv)
+
+    const ids: (string | null)[] = []
+    for (let i = 0; i < prepared.length; i += RESEND_BATCH_MAX) {
+        const chunk = prepared.slice(i, i + RESEND_BATCH_MAX)
+        const key = opts.idempotencyKey
+            ? `${opts.idempotencyKey}${prepared.length > RESEND_BATCH_MAX ? `/${i / RESEND_BATCH_MAX}` : ''}`.slice(0, 256)
+            : undefined
+        try {
+            const res = await fetch('https://api.resend.com/emails/batch', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json',
+                    ...(key ? { 'Idempotency-Key': key } : {}),
+                },
+                body: JSON.stringify(
+                    chunk.map((m) => ({
+                        from,
+                        to: m.to,
+                        subject: m.subject,
+                        html: m.html,
+                        text: m.text ?? htmlToText(m.html),
+                        ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+                    })),
+                ),
+            })
+            const body: unknown = await res.json().catch(() => null)
+            if (res.status === 409 && key) {
+                // The same key already went (or is going) through: that IS this event's mail. Never send it again.
+                console.warn(`[email] batch ${label}: idempotency key already used, not sent again`)
+                chunk.forEach(() => ids.push(null))
+                continue
+            }
+            if (!res.ok) {
+                const message =
+                    body && typeof body === 'object' && 'message' in body && typeof body.message === 'string' ? body.message : `HTTP ${res.status}`
+                console.error(`[email] Resend rejected batch ${label}: ${message}`)
+                return { status: 'failed', error: message }
+            }
+            const data = body && typeof body === 'object' && 'data' in body && Array.isArray(body.data) ? (body.data as unknown[]) : []
+            chunk.forEach((_, j) => {
+                const d = data[j]
+                ids.push(d && typeof d === 'object' && 'id' in d && typeof d.id === 'string' ? d.id : null)
+            })
+        } catch (err) {
+            console.error(`[email] batch send threw for ${label}:`, err)
+            return { status: 'failed', error: err instanceof Error ? err.message : 'Unknown error' }
+        }
+    }
+    return { status: 'sent', ids }
+}

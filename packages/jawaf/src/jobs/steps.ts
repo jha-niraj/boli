@@ -4,6 +4,7 @@ import { AppError, isAppError } from "@repo/errors"
 import { firecrawlScrape } from "@repo/webdata"
 import { extractPdfText } from "@repo/pdf"
 import { digitiseOutput, digitiseStatus, docxToText, submitDigitise, DOC_MAX_PAGES } from "@repo/sarvamai"
+import { recordVendorUsage } from "@repo/billing/vendor-usage"
 import { getObject } from "@repo/storage"
 import { JAWAF_FACT_TITLES, JAWAF_LIMITS, JAWAF_TEXT_CHARS_PER_PAGE, type JawafJobKind } from "@repo/boli/jawaf"
 import type { JawafJobProgress } from "../types"
@@ -101,7 +102,7 @@ export interface EvalCursor {
 export function runStep(job: JobRow, bot: BotRow, cursor: object): Promise<StepOutcome> {
     switch (job.kind as JawafJobKind) {
         case "read":
-            return readStep(bot, cursor as ReadCursor)
+            return readStep(job, bot, cursor as ReadCursor)
         case "file":
             return fileStep(job, bot, cursor as FileCursor)
         case "draft":
@@ -171,7 +172,7 @@ function disagrees(markdown: string, prices: Set<string> | null): boolean {
     return false
 }
 
-async function readOnePage(bot: BotRow, page: typeof jawafPage.$inferSelect, prices: Set<string> | null, maxAge?: number): Promise<"read" | "failed" | "removed" | "credits"> {
+async function readOnePage(jobId: string, bot: BotRow, page: typeof jawafPage.$inferSelect, prices: Set<string> | null, maxAge?: number): Promise<"read" | "failed" | "removed" | "credits"> {
     if (!page.url) {
         await db.update(jawafPage).set({ readStatus: "failed", error: "No address", updatedAt: new Date() }).where(eq(jawafPage.id, page.id))
         return "failed"
@@ -187,6 +188,8 @@ async function readOnePage(bot: BotRow, page: typeof jawafPage.$inferSelect, pri
         await db.update(jawafPage).set({ readStatus: "failed", error: msg.slice(0, 300), updatedAt: new Date() }).where(eq(jawafPage.id, page.id))
         return "failed"
     }
+    // Admin System > Costs: what Firecrawl charged (its own count, else 1 a page). Never throws.
+    await recordVendorUsage({ service: "firecrawl", operation: "scrape", units: res.creditsUsed ?? 1, workspaceId: bot.workspaceId, botId: bot.id, jobId })
     if (res.statusCode === 404 || res.statusCode === 410) {
         await unindex(bot.id, "page", [page.id])
         await db.update(jawafPage).set({ readStatus: "removed", change: "removed", error: null, lastReadAt: new Date(), updatedAt: new Date() }).where(eq(jawafPage.id, page.id))
@@ -217,7 +220,7 @@ async function readOnePage(bot: BotRow, page: typeof jawafPage.$inferSelect, pri
     return "read"
 }
 
-async function readStep(bot: BotRow, c: ReadCursor): Promise<StepOutcome> {
+async function readStep(job: JobRow, bot: BotRow, c: ReadCursor): Promise<StepOutcome> {
     const phase = c.phase ?? "pages"
     if (phase === "pages") {
         const total = c.total ?? (await countPending(bot.id))
@@ -227,7 +230,7 @@ async function readStep(bot: BotRow, c: ReadCursor): Promise<StepOutcome> {
             return { cursor: next, progress: c.draft ? { done: 0, total: DRAFT_STEPS.length, label: draftingLabel(DRAFT_STEPS[0]) } : { done: total, total, label: "Finishing" } }
         }
         const prices = await approvedPriceNumbers(bot.id)
-        const results = await Promise.all(batch.map((p) => readOnePage(bot, p, prices, c.freshIds?.includes(p.id) ? 0 : c.maxAgeMs)))
+        const results = await Promise.all(batch.map((p) => readOnePage(job.id, bot, p, prices, c.freshIds?.includes(p.id) ? 0 : c.maxAgeMs)))
         if (results.includes("credits")) {
             return { cursor: { ...c, total }, progress: { done: total - (await countPending(bot.id)), total, label: "Stopped: out of credits" }, failed: { error: "Out of credits. Add credits to read more pages.", code: "credits" } }
         }
@@ -309,6 +312,11 @@ async function fileStep(job: JobRow, bot: BotRow, c: FileCursor): Promise<StepOu
         if (!st.finished) {
             return { cursor: c, progress: { done: 1, total: 3, label: `Reading the scan${st.pagesTotal ? ` (${st.pagesProcessed} of ${st.pagesTotal} pages)` : ""}` }, waitMs: OCR_POLL_MS }
         }
+        // Admin System > Costs: the pages Sarvam processed, once per Sarvam job (ref) however often this step reruns.
+        await recordVendorUsage({
+            service: "sarvam_ocr", operation: "ocr", units: st.pagesProcessed || (st.succeeded ? st.pagesTotal : 0),
+            workspaceId: bot.workspaceId, botId: bot.id, jobId: job.id, ref: `sarvam_ocr:${c.sarvamJobId}`,
+        })
         if (!st.succeeded) return fail("The scan could not be read. Try a clearer copy.", "provider")
         const out = await digitiseOutput(c.sarvamJobId!, "md")
         return { cursor: { phase: "index", text: out.text, pages: Math.max(1, st.pagesProcessed || st.pagesTotal) }, progress: { done: 2, total: 3, label: "Indexing the file" } }

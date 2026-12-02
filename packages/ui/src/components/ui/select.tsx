@@ -6,9 +6,61 @@ import { Check, ChevronDown, ChevronUp, Search } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { POPPER_MOTION, POPPER_ORIGIN } from "../../lib/motion"
 
-const Select = SelectPrimitive.Root
 const SelectGroup = SelectPrimitive.Group
-const SelectValue = SelectPrimitive.Value
+
+/*
+ * The chosen option's label renders ON THE SERVER.
+ *
+ * Radix fills `<SelectValue />` by portalling the selected item's text into it, and it can only do that after the
+ * items mount on the client - so a server-rendered Select showed an EMPTY trigger until hydration finished (the blank
+ * filter flash, owner 2026-12-03, seen on Jawaf > Conversations). `Select` now finds the selected `SelectItem` among
+ * its own children (through fragments, arrays and plain wrappers, the same walk the search uses) and hands its label
+ * to `SelectValue` as children, which Radix renders as-is (and then skips the portal). An item a call site hides
+ * inside its own component cannot be seen: that Select falls back to Radix's portal, as before. A `SelectValue` given
+ * children of its own keeps them.
+ */
+const SelectValueLabelContext = React.createContext<React.ReactNode>(undefined)
+
+function findItemLabel(children: React.ReactNode, value: string): React.ReactNode {
+	let found: React.ReactNode = undefined
+	React.Children.forEach(children, (child) => {
+		if (found !== undefined || !React.isValidElement<{ children?: React.ReactNode; value?: unknown }>(child)) return
+		const type: unknown = child.type
+		if (type === SelectItem) {
+			if (child.props.value === value) found = child.props.children
+			return
+		}
+		if (child.props.children !== undefined) found = findItemLabel(child.props.children, value)
+	})
+	return found
+}
+
+function Select({ children, value, defaultValue, onValueChange, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+	// Uncontrolled selects still need the current value to find its label.
+	const [inner, setInner] = React.useState(defaultValue)
+	const handleValueChange = React.useCallback((next: string) => {
+		setInner(next)
+		onValueChange?.(next)
+	}, [onValueChange])
+	const current = value ?? inner
+	const label = current ? findItemLabel(children, current) : undefined
+	return (
+		<SelectValueLabelContext.Provider value={label}>
+			<SelectPrimitive.Root value={value} defaultValue={defaultValue} onValueChange={handleValueChange} {...props}>
+				{children}
+			</SelectPrimitive.Root>
+		</SelectValueLabelContext.Provider>
+	)
+}
+
+const SelectValue = React.forwardRef<
+	React.ElementRef<typeof SelectPrimitive.Value>,
+	React.ComponentPropsWithoutRef<typeof SelectPrimitive.Value>
+>(({ children, ...props }, ref) => {
+	const label = React.useContext(SelectValueLabelContext)
+	return <SelectPrimitive.Value ref={ref} {...props}>{children ?? label}</SelectPrimitive.Value>
+})
+SelectValue.displayName = SelectPrimitive.Value.displayName
 
 /**
  * SelectTrigger

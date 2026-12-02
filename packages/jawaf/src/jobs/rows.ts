@@ -3,6 +3,7 @@ import { jawafBot, jawafJob, jawafPage, jawafSource } from "@repo/db/schema"
 import { AppError } from "@repo/errors"
 import type { JawafJobKind, JawafJobStatus } from "@repo/boli/jawaf"
 import type { JawafJobProgress, JawafJobView } from "../types"
+import { notifyJobEnded } from "../notify"
 
 /**
  * The jawaf_job row: the ONE record of a job in both runners (local slices and Workflows). Progress, cursor and the
@@ -124,6 +125,9 @@ export async function finishJob(jobId: string, status: JawafJobStatus, o: { erro
     }).where(eq(jawafJob.id, jobId)).returning()
     if (!row) throw new AppError("notfound", "That job could not be found.")
     if (status !== "done") await settleEndedRead(row)
+    // The email this end owes (pages found, fact sheet ready, read failed) - once per job (a marker row), never throws.
+    // Here so both runners send it from the job itself, whether or not a tab is open.
+    await notifyJobEnded(row)
     return row
 }
 
@@ -152,6 +156,9 @@ export async function settleEndedRead(job: JobRow): Promise<void> {
 export async function failIfActive(jobId: string, error: string): Promise<JobRow | null> {
     const [row] = await db.update(jawafJob).set({ status: "failed", error, errorCode: "provider", leaseUntil: null, finishedAt: new Date(), updatedAt: new Date() })
         .where(and(eq(jawafJob.id, jobId), inArray(jawafJob.status, ["queued", "running"]))).returning()
-    if (row) await settleEndedRead(row)
+    if (row) {
+        await settleEndedRead(row)
+        await notifyJobEnded(row)
+    }
     return row ?? null
 }

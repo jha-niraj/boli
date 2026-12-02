@@ -23,6 +23,7 @@
         "@repo/errors": "workspace:*",
         "@repo/jobs": "workspace:*",
         "@repo/ui": "workspace:*",
+        "@repo/webdata": "workspace:*",
         "@tailwindcss/postcss": "^4.3.5",
         "@tanstack/react-query": "^5.108.3",
         "@tanstack/react-table": "^9.3.1",

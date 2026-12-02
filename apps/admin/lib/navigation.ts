@@ -1,5 +1,5 @@
 import {
-    Activity, BarChart3, Bot, CircleDollarSign, Coins, CreditCard, FileBarChart, HeartPulse, Inbox, KeyRound, Landmark, Lock, Megaphone,
+    Activity, BarChart3, Bot, CircleDollarSign, Receipt, Coins, CreditCard, FileBarChart, HeartPulse, Inbox, KeyRound, Landmark, Lock, Megaphone,
     MessageSquare, Presentation, Radio, Settings, Shield, SlidersHorizontal, Users, UsersRound, Wallet, MessagesSquare,
 } from "lucide-react"
 import { HomeIcon, JawafIcon } from "@repo/brand/product-icons"
@@ -52,6 +52,8 @@ export const ROUTES = {
     // System
     settings: "/system/settings",
     health: "/system/health",
+    /** What Boli pays its vendors (Firecrawl, Sarvam); `?tab=prices` edits prices and exchange rates. */
+    costs: "/system/costs",
 
     accessDenied: "/accessdenied",
     signIn: "/",
@@ -176,6 +178,7 @@ const MODULES: ModuleDef[] = [
                 items: [
                     { name: "Settings", href: ROUTES.settings, icon: Settings, permission: "system", tab: true },
                     { name: "Health", href: ROUTES.health, icon: HeartPulse, permission: "system", tab: true },
+                    { name: "Costs", href: ROUTES.costs, icon: Receipt, permission: "system", tab: true },
                 ],
             },
         ],

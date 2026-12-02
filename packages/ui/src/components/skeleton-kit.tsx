@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { StatBandSkeleton } from "./ui/stat-band"
+import { TableCell, TableRow } from "./ui/table"
 import { cn } from "../lib/utils"
 
 /**
@@ -471,6 +472,79 @@ export function TableSkeleton({
                 </div>
             )}
         </SkeletonCard>
+    )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Skeleton rows while a filter reloads a table
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The most skeleton rows a reload draws - a list's ceiling is about 14 rows. */
+export const SKELETON_ROWS_MAX = 14
+
+/**
+ * How many skeleton rows to draw while a filter, search or page reloads a table: as many as the
+ * table showed before (so the box keeps its height), at least 3, at most 14.
+ */
+export function skeletonRowCount(previous: number, max: number = SKELETON_ROWS_MAX): number {
+    return Math.min(max, Math.max(previous, 3))
+}
+
+/** One column of `TableSkeletonRows`: its bar width, its alignment, and whether it is the pinned action column. */
+export type TableSkeletonColumn = {
+    /** Width of the bar, e.g. `w-40`. Defaults to a varied width so the row reads as columns. */
+    bar?: string
+    align?: "left" | "right"
+    pin?: "end"
+    className?: string
+}
+
+/**
+ * Skeleton ROWS for a shadcn `Table` while a filter, a search or a page change reloads it (owner, 2026-12-03:
+ * "when we filter, show the skeleton for those rows"). Goes inside the real `<TableBody>` in place of the rows, so the
+ * header, the card and the scroll area stay put and only the rows shimmer.
+ *
+ * Show it when the query is fetching a NEW key - TanStack's `isPlaceholderData` with `placeholderData:
+ * keepPreviousData` - never on a background refetch of the key already shown (that stays quiet).
+ *
+ *     <TableBody>
+ *         {list.isPlaceholderData
+ *             ? <TableSkeletonRows rows={skeletonRowCount(rows.length)} columns={[{}, {}, { align: "right" }, { pin: "end" }]} />
+ *             : rows.map(...)}
+ *     </TableBody>
+ *
+ * `columns` is a count or one entry per real column (pass `pin: "end"` on the action column so it stays pinned).
+ */
+export function TableSkeletonRows({
+    rows,
+    columns,
+    rowClassName,
+}: {
+    rows: number
+    columns: number | TableSkeletonColumn[]
+    /** Extra classes on each row, e.g. a fixed height that matches the real rows. */
+    rowClassName?: string
+}) {
+    const cols: TableSkeletonColumn[] = typeof columns === "number" ? Array.from({ length: columns }, () => ({})) : columns
+    return (
+        <>
+            {Array.from({ length: rows }).map((_, r) => (
+                <TableRow key={r} aria-hidden className={cn("hover:bg-transparent", rowClassName)}>
+                    {cols.map((col, c) => (
+                        <TableCell key={c} pin={col.pin} className={cn("py-3", col.className)}>
+                            <Shimmer
+                                delay={r * 0.04}
+                                className={cn(
+                                    "h-4",
+                                    col.align === "right" && "ms-auto",
+                                    col.bar ?? (col.pin ? "w-14" : CELL_WIDTHS[c % CELL_WIDTHS.length]),
+                                )}
+                            />
+                        </TableCell>
+                    ))}
+                </TableRow>
+            ))}
+        </>
     )
 }
 
