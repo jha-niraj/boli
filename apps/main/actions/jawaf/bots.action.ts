@@ -13,6 +13,7 @@ import { deleteFile, isStorageConfigured } from "@repo/storage"
 import { JAWAF_BUSINESS_TYPE_INFO, JAWAF_LIMITS, JAWAF_PRICES } from "@repo/boli/jawaf"
 import { checkSlug, DEFAULT_CONTACT_FIELDS, DEFAULT_LOOK, loadBot, toBotSummary, toBotView } from "@/lib/jawaf/bots"
 import { botCounts } from "@/lib/jawaf/knowledge"
+import { goLiveCheck, missingSentence } from "@/lib/jawaf/share"
 import { answersThisMonth, nepalMonth } from "@/lib/jawaf/meter"
 import { slugify } from "@/lib/jawaf/text"
 import { requireWorkspaceAccess } from "@/lib/workspace"
@@ -131,6 +132,11 @@ export async function updateJawafBot(input: UpdateJawafBotInput): Promise<Action
         if (rest.slug && rest.slug !== bot.slug) {
             const check = await checkSlug(rest.slug, bot.id)
             if (!check.available) return failWith("conflict", check.reason === "reserved" ? "That page name is reserved. Choose another." : "That page name is taken. Choose another.")
+        }
+        // Going live from setup passes the same checklist as Share (one source read + About approved).
+        if (rest.status === "live" && bot.status !== "live") {
+            const live = await goLiveCheck(bot.id)
+            if (!live.ready) return failWith("validation", missingSentence(live))
         }
         const [row] = await db.update(jawafBot).set({ ...rest, updatedAt: new Date() }).where(and(eq(jawafBot.id, bot.id), eq(jawafBot.workspaceId, ws.id))).returning()
         if (!row) return failWith("notfound", "That bot could not be found.")

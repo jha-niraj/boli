@@ -19,6 +19,7 @@ import { JAWAF_CARD, JAWAF_KEYS, unwrap } from "@/components/jawaf/keys"
 import { StateBadge } from "@/components/jawaf/state-badge"
 import { BoliEmpty } from "@/components/empty/boli-empty"
 import { formatDay } from "@/lib/platform-display"
+import { titleFromPath } from "@/lib/jawaf/words"
 import type { JawafJobView, JawafLimits, JawafPageView, JawafSourceView } from "@/types/jawaf"
 
 type Filter = "all" | "included" | "excluded" | "changed" | "failed"
@@ -94,7 +95,7 @@ export function PagesTab({ botId, website, limits, initialPages, initialSources,
         if (filter === "excluded" && p.status !== "excluded") return false
         if (filter === "changed" && !p.change) return false
         if (filter === "failed" && p.readStatus !== "failed") return false
-        return !q || (p.title ?? "").toLowerCase().includes(q) || (p.url ?? "").toLowerCase().includes(q)
+        return !q || (p.title || titleFromPath(p.url)).toLowerCase().includes(q) || (p.url ?? "").toLowerCase().includes(q)
     })
     const count = (f: Filter) => all.filter((p) => (f === "included" ? p.status === "included" : f === "excluded" ? p.status === "excluded" : f === "changed" ? !!p.change : p.readStatus === "failed")).length
 
@@ -168,7 +169,7 @@ export function PagesTab({ botId, website, limits, initialPages, initialSources,
                                     <TableRow key={p.id}>
                                         <TableCell className="max-w-0">
                                             <div className="flex min-w-0 flex-col">
-                                                <span className="truncate text-sm text-neutral-900 dark:text-white">{p.title || pathOf(p.url) || "Untitled"}</span>
+                                                <span className="truncate text-sm text-neutral-900 dark:text-white">{p.title || titleFromPath(p.url) || "Untitled"}</span>
                                                 {p.url ? (
                                                     <a href={p.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 text-xs text-neutral-600 hover:text-boli-sky-ink dark:text-neutral-400">
                                                         <span className="truncate">{pathOf(p.url)}</span><ExternalLink aria-hidden className="h-3 w-3 shrink-0" />

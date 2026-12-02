@@ -16,7 +16,8 @@ import { JAWAF_LIMITS, JAWAF_PRICES } from "@repo/boli/jawaf"
 import { mapJawafSite, setJawafPagesIncluded, startJawafReading } from "@/actions/jawaf/knowledge.action"
 import { updateJawafBot } from "@/actions/jawaf/bots.action"
 import { JAWAF_CARD, unwrap } from "@/components/jawaf/keys"
-import type { JawafBotSummary, JawafJobView, JawafPageView } from "@/types/jawaf"
+import { titleFromPath } from "@/lib/jawaf/words"
+import type { JawafBotSummary, JawafJobView, JawafMapResult, JawafPageView } from "@/types/jawaf"
 
 const host = (url: string | null) => {
     try { return url ? new URL(url).hostname.replace(/^www\./, "") : "" } catch { return url ?? "" }
@@ -25,13 +26,31 @@ const pathOf = (url: string | null) => {
     try { return url ? new URL(url).pathname || "/" : "" } catch { return url ?? "" }
 }
 
+/**
+ * One site map per bot at a time, across remounts of this step (next-fixes 4: two maps 18 s apart). The map runs on the
+ * server for up to a minute; if this step unmounts and mounts again meanwhile (a re-render that swaps the step, a
+ * second effect), the new mount joins the request already in flight instead of starting another. The server also
+ * reuses a queued / running map job and one that finished a moment ago (lib/jawaf/jobs.ts mapSiteJob).
+ */
+const mapsInFlight = new Map<string, Promise<JawafMapResult>>()
+
+function mapOnce(botId: string, url: string): Promise<JawafMapResult> {
+    const running = mapsInFlight.get(botId)
+    if (running) return running
+    const p = mapJawafSite({ botId, url })
+        .then((r) => unwrap(r, "We could not read that website."))
+        .finally(() => mapsInFlight.delete(botId))
+    mapsInFlight.set(botId, p)
+    return p
+}
+
 /** Ticks sent in batches (the action takes up to 1000 ids). */
 async function setIncluded(botId: string, ids: string[], included: boolean) {
     for (let i = 0; i < ids.length; i += 1000) unwrap(await setJawafPagesIncluded({ botId, pageIds: ids.slice(i, i + 1000), included }), "Your page choices could not be saved.")
 }
 
 /**
- * Step 3 - Pick pages. Maps the website first (a few seconds; Firecrawl + robots.txt) and lists every page found,
+ * Step 3 - Pick pages. Maps the website first (up to a minute; Firecrawl + robots.txt, one map per bot) and lists every page found,
  * the best ones pre-ticked up to the free allowance (blog / news / legal pages start unticked; @repo/jawaf crawl.ts). Search, select all / none, and the cost in plain numbers: the first
  * 20 pages are free, every page after that is a credit (read once - re-reads never charge). Start reading saves the
  * ticks and starts the background read.
@@ -49,7 +68,7 @@ export function SetupPages({ bot, initialPages, onStarted, onSkip }: {
     const limit = JAWAF_LIMITS.pagesPerBot
 
     const map = useMutation({
-        mutationFn: async () => unwrap(await mapJawafSite({ botId: bot.id, url: bot.website ?? "" }), "We could not read that website."),
+        mutationFn: () => mapOnce(bot.id, bot.website ?? ""),
         onSuccess: (res) => {
             setPages(res.pages)
             setSelected(new Set(res.pages.filter((p) => p.status === "included").map((p) => p.id)))
@@ -84,7 +103,8 @@ export function SetupPages({ bot, initialPages, onStarted, onSkip }: {
     })
 
     const q = query.trim().toLowerCase()
-    const shown = q ? pages.filter((p) => (p.title ?? "").toLowerCase().includes(q) || (p.url ?? "").toLowerCase().includes(q)) : pages
+    const titleOf = (p: JawafPageView) => p.title?.trim() || titleFromPath(p.url)
+    const shown = q ? pages.filter((p) => titleOf(p).toLowerCase().includes(q) || (p.url ?? "").toLowerCase().includes(q)) : pages
     const count = selected.size
     const paid = Math.max(0, count - JAWAF_PRICES.freePagesPerBot)
     const over = count > limit
@@ -120,7 +140,7 @@ export function SetupPages({ bot, initialPages, onStarted, onSkip }: {
                     <SpinnerDots size={18} />
                     <div className="min-w-0">
                         <p className="text-sm font-medium text-neutral-900 dark:text-white">Finding pages on {host(bot.website)}...</p>
-                        <p className="text-xs text-neutral-600 dark:text-neutral-400">This takes a few seconds. We skip log-in, cart and other pages that do not help.</p>
+                        <p className="text-xs text-neutral-600 dark:text-neutral-400">This can take up to a minute. We skip log-in, cart and other pages that do not help.</p>
                     </div>
                 </div>
             ) : map.isError && !pages.length ? (
@@ -150,7 +170,7 @@ export function SetupPages({ bot, initialPages, onStarted, onSkip }: {
                                     <li key={p.id} className="flex min-w-0 items-center gap-3 px-4 py-2.5">
                                         <Checkbox id={id} checked={on} onCheckedChange={(v) => toggle(p.id, v === true)} disabled={!on && count >= limit} className="cursor-pointer" />
                                         <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
-                                            <span className="block truncate text-sm text-neutral-900 dark:text-white">{p.title || pathOf(p.url)}</span>
+                                            <span className="block truncate text-sm text-neutral-900 dark:text-white">{titleOf(p)}</span>
                                             <span className="block truncate text-xs text-neutral-600 dark:text-neutral-400">{pathOf(p.url)}</span>
                                         </label>
                                         {p.suggested ? <span className="hidden shrink-0 text-xs text-boli-sky-ink sm:inline">Suggested</span> : null}

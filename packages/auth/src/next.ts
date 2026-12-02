@@ -10,7 +10,7 @@
  */
 import { cache } from 'react'
 import { headers } from 'next/headers'
-import { AppError } from '@repo/errors'
+import { AppError, isNextControlFlow } from '@repo/errors'
 import { auth, type Session } from './server'
 import { isSameOriginRequest, signOutResponse } from './sign-out'
 
@@ -25,7 +25,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
     try {
         return await auth.api.getSession({ headers: await headers() })
     } catch (err) {
-        console.error('[auth] getSession failed:', err)
+        // Next's own signals (DYNAMIC_SERVER_USAGE while `next build` probes a route, redirects, notFound) are not
+        // failures: rethrow them quietly so the build log only shows real read errors.
+        if (!isNextControlFlow(err)) console.error('[auth] getSession failed:', err)
         throw err
     }
 })

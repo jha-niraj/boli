@@ -286,6 +286,9 @@ export const jawafConversation = pgTable(
         script: text('script'),
         contactCaptured: boolean('contact_captured').notNull().default(false),
         messageCount: integer('message_count').notNull().default(0),
+        /** The owner marked it handled in Jawaf > Conversations (null = not yet). Script: scripts/jawaf-inbox.sql. */
+        handledAt: timestamp('handled_at'),
+        handledById: text('handled_by_id').references(() => user.id, { onDelete: 'set null' }),
         startedAt: timestamp('started_at').notNull().defaultNow(),
         lastAt: timestamp('last_at').notNull().defaultNow(),
     },
@@ -340,6 +343,8 @@ export const jawafContact = pgTable(
         status: text('status').notNull().default('new'),
         notes: text('notes').notNull().default(''),
         followUpAt: timestamp('follow_up_at'),
+        /** The workspace member following it up (Jawaf > Contacts). Script: scripts/jawaf-inbox.sql. */
+        assignedToId: text('assigned_to_id').references(() => user.id, { onDelete: 'set null' }),
         summary: text('summary'),
         intent: text('intent'),
         channel: text('channel').notNull(),
@@ -370,7 +375,8 @@ export const jawafUsageMonth = pgTable(
 // Admin: demo prospects and claim links (plan/admin/jawaf/admin-v1.md "Jawaf in admin"). SQL: scripts/jawaf-admin.sql.
 // ---------------------------------------------------------------------------------------------------------------------
 
-export const JAWAF_PROSPECT_STAGES = ['sent', 'met', 'pilot', 'paying', 'lost'] as const
+/** 'building' = the demo bot is being made, nothing sent yet (scripts/jawaf-prospect-building.sql). */
+export const JAWAF_PROSPECT_STAGES = ['building', 'sent', 'met', 'pilot', 'paying', 'lost'] as const
 export type JawafProspectStage = (typeof JAWAF_PROSPECT_STAGES)[number]
 
 /**
@@ -389,7 +395,7 @@ export const jawafProspect = pgTable(
         contactName: text('contact_name'),
         phone: text('phone'),
         email: text('email'),
-        stage: text('stage').$type<JawafProspectStage>().notNull().default('sent'),
+        stage: text('stage').$type<JawafProspectStage>().notNull().default('building'),
         /** The next step's day (stored as a UTC instant at midnight Nepal time). */
         nextStepAt: timestamp('next_step_at'),
         notes: text('notes').notNull().default(''),

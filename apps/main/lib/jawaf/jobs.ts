@@ -1,5 +1,5 @@
 import "server-only"
-import { db, eq } from "@repo/db"
+import { and, db, desc, eq, gt } from "@repo/db"
 import { jawafJob } from "@repo/db/schema"
 import { AppError } from "@repo/errors"
 import { instanceIsDead } from "@repo/jobs"
@@ -74,8 +74,20 @@ export async function advanceForPoll(job: core.JobRow): Promise<core.JobRow> {
  * job (Firecrawl retries with backoff in the Workflow), waited for here up to MAP_WAIT_MS, then the same stored pages.
  */
 const MAP_WAIT_MS = 50_000
+/** A map of the same address that finished this recently is the answer: the pages are already stored. */
+const MAP_REUSE_MS = 2 * 60_000
 
 export async function mapSiteJob(bot: BotRow, url: string, userId: string | null): Promise<{ sourceId: string; included: number; dropped: number }> {
+    // One map per bot (next-fixes 4: two map Workflows 18 s apart). A queued / running map is joined by enqueueJob (the
+    // partial unique index); one that finished in the last two minutes for the same address is reused as it is - a
+    // second setup tab, a reload or a remount of the step would otherwise map the whole site again.
+    const [recent] = await db.select().from(jawafJob)
+        .where(and(eq(jawafJob.botId, bot.id), eq(jawafJob.kind, "map"), eq(jawafJob.status, "done"), gt(jawafJob.finishedAt, new Date(Date.now() - MAP_REUSE_MS))))
+        .orderBy(desc(jawafJob.finishedAt)).limit(1)
+    if (recent) {
+        const c = core.obj(recent.cursor)
+        if (c.url === url && c.sourceId) return { sourceId: String(c.sourceId), included: Number(c.included ?? 0), dropped: Number(c.dropped ?? 0) }
+    }
     const job = await enqueueJob({ workspaceId: bot.workspaceId, botId: bot.id, kind: "map", createdById: userId, cursor: { url, userId }, label: "Mapping the website" })
     const deadline = Date.now() + MAP_WAIT_MS
     for (;;) {

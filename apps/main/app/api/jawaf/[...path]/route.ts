@@ -94,7 +94,11 @@ async function adminBridge(req: Request, what: string): Promise<Response> {
     return Response.json({ success: false, error: 'Not found', kind: 'notfound' }, { status: 404 })
 }
 
-/** Admin "Open in Jawaf": switch workspace + bot (cookies only), then /jawaf. Not a member -> /jawaf as it is. */
+/**
+ * Admin "Open in Jawaf": switch workspace + bot (cookies only), then /jawaf. Signed in as an account that is NOT a member
+ * of that workspace (the admin's app session is another account) -> the "No access" screen with Switch account, never
+ * /jawaf in the wrong workspace (next-fixes 2).
+ */
 async function open(req: Request): Promise<Response> {
     const url = new URL(req.url)
     const s = await getSession()
@@ -109,6 +113,11 @@ async function open(req: Request): Promise<Response> {
     const [member] = ws
         ? await db.select({ id: workspaceMember.id }).from(workspaceMember).where(and(eq(workspaceMember.workspaceId, ws), eq(workspaceMember.userId, s.user.id))).limit(1)
         : []
+    if (ws && !member) {
+        const denied = NextResponse.redirect(new URL('/accessdenied', url.origin), 303)
+        denied.headers.set('Cache-Control', 'no-store')
+        return denied
+    }
     const res = NextResponse.redirect(target, 303)
     res.headers.set('Cache-Control', 'no-store')
     if (member) {

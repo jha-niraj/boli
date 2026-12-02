@@ -57,18 +57,17 @@ export function JawafBotSwitcher({ bots, currentId, onSwitch, compact = false }:
         )
     }
     if (bots.length === 0) {
+        // One 40px row, the same height as the switcher button and its skeleton, so nothing below moves when it fills.
         return (
             <AppLink
                 href={ROUTES.jawafSetup}
-                className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-neutral-300 px-2.5 py-2 outline-none transition-colors hover:bg-neutral-950/[0.03] focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-neutral-700 dark:hover:bg-white/[0.04]"
+                className="flex h-10 min-w-0 cursor-pointer items-center gap-2.5 rounded-full border border-dashed border-neutral-300 px-2 outline-none transition-colors hover:bg-neutral-950/[0.03] focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-neutral-700 dark:hover:bg-white/[0.04]"
             >
-                <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-boli-sky-soft text-boli-sky-ink">
+                <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-boli-sky-soft text-boli-sky-ink">
                     <JawafIcon className="size-4" />
                 </span>
-                <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-neutral-900 dark:text-white">No bot yet</span>
-                    <span className="block truncate text-xs text-boli-sky-ink">Set up Jawaf</span>
-                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-900 dark:text-white">No bot yet</span>
+                <span className="shrink-0 pr-1 text-xs text-boli-sky-ink">Set up</span>
             </AppLink>
         )
     }
@@ -141,6 +140,28 @@ export function JawafSidebarSwitcher({ compact = false }: { compact?: boolean })
         router.refresh()
     }, [queryClient, router])
 
-    if (isPending) return <Skeleton className={compact ? 'size-10 rounded-xl' : 'h-10 w-full rounded-full'} />
+    if (isPending) return <SwitcherSkeleton compact={compact} />
     return <JawafBotSwitcher bots={data?.bots ?? []} currentId={optimisticId ?? data?.currentId ?? null} onSwitch={onSwitch} compact={compact} />
+}
+
+/**
+ * The switcher while its first read is in flight, drawn in the button's exact shape (a 40px pill: the avatar circle, a
+ * name-length bar, the chevron's place), so the sidebar does not jump or flash an empty grey pill when it fills
+ * (next-fixes 9). Compact: the 40px rail cell with the avatar circle.
+ */
+function SwitcherSkeleton({ compact }: { compact: boolean }) {
+    if (compact) {
+        return (
+            <span aria-hidden className="flex size-10 items-center justify-center">
+                <Skeleton className="size-7 rounded-full" />
+            </span>
+        )
+    }
+    return (
+        <div aria-busy aria-label="Loading your bots" className="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full border border-neutral-200 px-2 dark:border-neutral-800">
+            <Skeleton className="size-7 shrink-0 rounded-full" />
+            <Skeleton className="h-3.5 w-24 min-w-0 rounded-full" />
+            <span className="ml-auto size-3.5 shrink-0" />
+        </div>
+    )
 }

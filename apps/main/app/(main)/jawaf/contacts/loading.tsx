@@ -1,5 +1,5 @@
-import { JawafPlaceholderSkeleton } from "../_components/jawaf-placeholder"
+import { ContactsSkeleton } from "./_components/contacts-skeleton"
 
 export default function Loading() {
-    return <JawafPlaceholderSkeleton page="contacts" />
+    return <ContactsSkeleton />
 }

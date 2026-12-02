@@ -191,7 +191,10 @@ export function SetupFlow({ initialStep, bot: initialBot, initialPages, initialJ
                                                 className="h-9 min-w-0 flex-1 font-mono text-sm"
                                             />
                                         </div>
-                                        <SlugStatus slug={slug} onUse={(s) => { setSlugTouched(true); setSlug(s) }} />
+                                        {/* The hint row keeps its line even when empty, so "That name is taken" never pushes the Website field down. */}
+                                        <div className="min-h-4">
+                                            <SlugStatus slug={slug} onUse={(s) => { setSlugTouched(true); setSlug(s) }} />
+                                        </div>
                                     </div>
                                     <div className="flex min-w-0 flex-col gap-1.5">
                                         <Label htmlFor="setup-website">Website <span className="font-normal text-neutral-500">(optional)</span></Label>

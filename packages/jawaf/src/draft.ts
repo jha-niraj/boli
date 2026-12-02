@@ -1,5 +1,5 @@
-import { and, db, eq } from "@repo/db"
-import { jawafFactSection, jawafQa } from "@repo/db/schema"
+import { and, asc, db, eq } from "@repo/db"
+import { jawafFactSection, jawafPage, jawafQa } from "@repo/db/schema"
 import { JAWAF_FACT_KEYS, JAWAF_FACT_TITLES, type JawafFactKey } from "@repo/boli/jawaf"
 import type { BotRow } from "./bots"
 import { AppError } from "@repo/errors"
@@ -27,7 +27,7 @@ export const DRAFT_STEPS = ["about", "services", "prices", "hours", "location", 
 export type DraftStep = (typeof DRAFT_STEPS)[number]
 
 const TOPIC: Record<Exclude<DraftStep, "faqs">, { hint: string; query: string }> = {
-    about: { hint: "what the business is and does, who it serves, how long it has run", query: "about us who we are introduction what we do mission our story" },
+    about: { hint: "what the business itself is and does (its main product or service - not one event, programme or side project; the about and home pages come first), who it serves, how long it has run", query: "about us who we are introduction what we do mission our story" },
     services: { hint: "the services, products, courses or features it offers", query: "services products courses programs features what we offer solutions" },
     prices: { hint: "prices, fees, plans and packages with their amounts", query: "price pricing fee fees cost plans packages per month per year rupees Rs NPR" },
     hours: { hint: "opening hours, office hours, days open and closed", query: "opening hours office hours timing open close days sunday friday time" },
@@ -73,15 +73,62 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "")
 
 const SORT: Record<JawafFactKey, number> = Object.fromEntries(JAWAF_FACT_KEYS.map((k, i) => [k, i])) as Record<JawafFactKey, number>
 
-async function context(bot: BotRow, query: string, maxChars = 9000): Promise<string> {
+async function context(bot: BotRow, query: string, maxChars = 9000, lead = ""): Promise<string> {
     const found = await searchChunks({ botId: bot.id, texts: [query], kinds: ["page", "file"], k: 8 })
-    let out = ""
+    let out = lead ? `${lead}\n\n` : ""
     for (const h of found.hits) {
         const block = `${h.heading ? `## ${h.heading}\n` : ""}${h.text}\n\n`
         if (out.length + block.length > maxChars) break
+        if (lead && lead.includes(h.text.slice(0, 200))) continue // already in the lead
         out += block
     }
     return out.trim()
+}
+
+// About: the business's own about page and home page come FIRST (next-fixes 20: gurukulhq.com's About described a
+// side-project page, "Gurukul Yatra", because search ranked it above the home page). Search fills the rest.
+const ABOUT_PATH = /^\/(?:[a-z]{2}\/)?(?:about(?:[-_]?us)?|who[-_]?we[-_]?are|our[-_]?story|company|introduction)(?:\/|\.html?|\.php)?$/i
+const ABOUT_TITLE = /\babout\b|who we are|our story|परिचय|हाम्रो बारेमा/i
+const HOME_PATH = /^\/(?:[a-z]{2}\/?)?(?:index\.(?:html?|php))?$|^\/home\/?$/i
+const LEAD_PAGE_CHARS = 3000
+const LEAD_MAX_CHARS = 6000
+
+const pathOf = (url: string): string => {
+    try { return new URL(url).pathname || "/" } catch { return "" }
+}
+
+async function aboutLead(bot: BotRow): Promise<string> {
+    const pages = await db.select({ url: jawafPage.url, title: jawafPage.title, markdown: jawafPage.markdown }).from(jawafPage)
+        .where(and(eq(jawafPage.botId, bot.id), eq(jawafPage.status, "included"), eq(jawafPage.readStatus, "read")))
+        .orderBy(asc(jawafPage.rank)).limit(200)
+    const weight = (p: { url: string | null; title: string | null }) => {
+        const path = p.url ? pathOf(p.url) : ""
+        if (ABOUT_PATH.test(path)) return 0
+        if (HOME_PATH.test(path)) return 1
+        if (p.title && ABOUT_TITLE.test(p.title) && path.split("/").filter(Boolean).length <= 1) return 2
+        return -1
+    }
+    const picked = pages.filter((p) => p.markdown && weight(p) >= 0).sort((a, b) => weight(a) - weight(b)).slice(0, 3)
+    let out = ""
+    for (const p of picked) {
+        const block = `## ${p.title?.trim() || pathOf(p.url ?? "")}\n${(p.markdown ?? "").slice(0, LEAD_PAGE_CHARS).trim()}\n\n`
+        if (out.length + block.length > LEAD_MAX_CHARS) break
+        out += block
+    }
+    return out.trim()
+}
+
+/**
+ * "NPR30per student" -> "NPR 30 per student" (next-fixes 21): a currency glued to its amount, and an amount glued to
+ * the word after it, get their spaces back. Numbers themselves are not touched (the number check runs on them).
+ */
+export function spacePrice(text: string): string {
+    return text
+        .replace(/\b(NPR|Rs\.?|INR|USD|US\$)\s*(?=[\d०-९])/gi, (_, cur: string) => `${cur} `)
+        .replace(/(रु\.?|रू\.?)\s*(?=[\d०-९])/g, (_, cur: string) => `${cur} `)
+        .replace(/([\d०-९])(?=(?:per|each|only|onwards|month|monthly|year|yearly|annual|student|person|night|day|hour|session|visit)s?\b)/gi, "$1 ")
+        .replace(/[ \t]{2,}/g, " ")
+        .trim()
 }
 
 function numbersOk(text: string, allowed: Set<string>): boolean {
@@ -123,7 +170,7 @@ export async function runDraftStep(bot: BotRow, step: DraftStep): Promise<DraftS
     const started = Date.now()
     if (step === "faqs") return draftFaqs(bot, started)
     const topic = TOPIC[step]
-    const ctx = await context(bot, topic.query)
+    const ctx = await context(bot, topic.query, 9000, step === "about" ? await aboutLead(bot) : "")
     if (!ctx) return { step, saved: false, kept: 0, dropped: 0, ms: Date.now() - started }
     const allowed = new Set(extractNumbers(ctx))
     const title = JAWAF_FACT_TITLES[step]
@@ -159,7 +206,7 @@ export async function runDraftStep(bot: BotRow, step: DraftStep): Promise<DraftS
         const good = rows.filter((row) => row.item.trim() && /\d|[०-९]|free|निःशुल्क/i.test(row.price) && numbersOk(`${row.item} ${row.price} ${row.notes}`, allowed))
         const dropped = rows.length - good.length
         if (!good.length) return { step, saved: false, kept: 0, dropped, ms: Date.now() - started }
-        const saved = await saveDraftSection(bot, "prices", "", { columns: ["Item", "Price", "Notes"], rows: good.map((g) => [g.item.trim(), g.price.trim(), g.notes.trim()]) })
+        const saved = await saveDraftSection(bot, "prices", "", { columns: ["Item", "Price", "Notes"], rows: good.map((g) => [spacePrice(g.item), spacePrice(g.price), spacePrice(g.notes)]) })
         return { step, saved, kept: good.length, dropped, ms: Date.now() - started }
     }
 

@@ -46,8 +46,8 @@ export const JAWAF_LIMITS = {
     questionChars: 1000,
     answerChars: 4000,
     noteChars: 50_000,
-    /** Days between automatic re-reads of a bot's website. */
-    rereadDays: 7,
+    /** Days between automatic re-reads of a bot's website (only pages whose sitemap says they changed, or say nothing). */
+    rereadDays: 14,
     /** Visitor memory on the same device. */
     visitorMemoryDays: 30,
 } as const
@@ -220,8 +220,9 @@ export type JawafContactStatus = (typeof JAWAF_CONTACT_STATUSES)[number]
 export const JAWAF_CONTACT_STATUS_LABELS: Record<JawafContactStatus, string> = {
     new: "New",
     contacted: "Contacted",
-    converted: "Converted",
-    not_interested: "Not interested",
+    /** Stored as `converted` / `not_interested`; shown as Won / Lost (owner, 2026-12-03). */
+    converted: "Won",
+    not_interested: "Lost",
 }
 export const JAWAF_INTENTS = ["high", "medium", "low"] as const
 export type JawafIntent = (typeof JAWAF_INTENTS)[number]

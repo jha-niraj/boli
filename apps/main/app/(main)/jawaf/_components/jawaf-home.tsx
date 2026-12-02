@@ -20,6 +20,7 @@ import { jawafPublicLabel, jawafPublicUrl } from "@/components/jawaf/public-link
 import type { JawafCan } from "@/lib/jawaf/current-bot"
 import { ROUTES } from "@/lib/navigation"
 import type { JawafBotCounts, JawafBotSummary } from "@/types/jawaf"
+import { sourcesLabel } from "@/lib/jawaf/words"
 import { JAWAF_PAGES } from "./jawaf-pages"
 
 const COPY = JAWAF_PAGES.home
@@ -40,7 +41,7 @@ export function setupChecklist(bot: JawafBotSummary | null, counts: JawafBotCoun
     return [
         { id: "business", label: "Business details", hint: "Type, name, link and tone", done: !!bot, href: ROUTES.jawafSetup, action: "Start" },
         {
-            id: "pages", label: "Pages read", hint: read ? `${read} ${read === 1 ? "source" : "sources"} read` : "Your website or files",
+            id: "pages", label: "Pages read", hint: read ? `${sourcesLabel(counts?.pagesRead ?? 0, counts?.files ?? 0)} read` : "Your website or files",
             done: read > 0, href: step === "pages" || step === "reading" ? ROUTES.jawafSetup : `${ROUTES.jawafKnowledge}?tab=pages`, action: "Read pages",
         },
         {
@@ -48,7 +49,11 @@ export function setupChecklist(bot: JawafBotSummary | null, counts: JawafBotCoun
             done: (counts?.factsApproved ?? 0) > 0 && (counts?.factsDraft ?? 0) === 0, href: step === "review" ? ROUTES.jawafSetup : ROUTES.jawafKnowledge, action: "Review",
         },
         { id: "try", label: "Test in playground", hint: "Ask it what customers ask", done: step === "share" || step === "done", href: ROUTES.jawafPlayground, action: "Try it" },
-        { id: "share", label: "Share your link", hint: bot ? jawafPublicLabel(bot.slug) : "A link and a QR code", done: step === "done", href: ROUTES.jawafShare, action: "Share" },
+        {
+            id: "share", label: "Share your link",
+            hint: !bot ? "A link and a QR code" : bot.status === "live" ? jawafPublicLabel(bot.slug) : "Go live from Share, then copy your link",
+            done: step === "done", href: ROUTES.jawafShare, action: bot && bot.status !== "live" ? "Go live first" : "Share",
+        },
     ]
 }
 
@@ -156,7 +161,12 @@ function SetupBanner({ bot, counts, canEdit }: { bot: JawafBotSummary | null; co
                             </p>
                             <p className="truncate text-xs text-neutral-600 dark:text-neutral-400">{s.hint}</p>
                         </div>
-                        {s.id === "share" && bot && !s.done ? (
+                        {s.id === "share" && bot && !s.done && bot.status !== "live" ? (
+                            // A draft's link answers "not found": never offer to copy it, send them to go live first.
+                            <Button asChild variant={s === next ? "default" : "outline"} size="sm" className="shrink-0 cursor-pointer gap-1.5">
+                                <AppLink href={ROUTES.jawafShare}>Go live first <ArrowRight className="h-3.5 w-3.5" /></AppLink>
+                            </Button>
+                        ) : s.id === "share" && bot && !s.done ? (
                             <Button type="button" variant="outline" size="sm" className="shrink-0 cursor-pointer gap-1.5" onClick={copy}>
                                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy link
                             </Button>
