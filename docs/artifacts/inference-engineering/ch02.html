@@ -1,0 +1,123 @@
+<h2>The plain idea</h2>
+<p>"It's fast" is not a measurement. A person feels two things: how long until something appears, and whether it then keeps up with reading. The owner of the machine cares about a third: how much total work it does. These pull against each other.
+<ul><li><b>TTFT</b>, time to first token: queue plus prefill, plus the network.
+<li><b>TPOT</b>, time per output token: the pace after that. Its inverse is tokens per second for one user.
+<li><b>Throughput</b>: tokens per second summed over everyone.
+<li><b>Percentiles</b>: p50 is the middle request; p99 is the slowest 1 in 100. Averages hide the bad ones.</ul>
+<script type="text/plain" class="dia" data-cap="Measured on the Mac with 1,080-token prompts and 128-token answers. More people at once: more total output, but a longer wait for everyone.">
+view 720 250 | Bars showing total throughput rising from 23.5 to 55.8 tokens per second while time to first token rises from 1.1 to 4.0 seconds
+t 10 24 Requests at once
+t 150 24 Total output over the whole run
+t 450 24 Wait for the first token
+c 60 70 1
+box 150 48 106 36 green 23.5 tok/s
+box 450 48 60 36 yellow 1.1 s
+c 60 130 2
+box 150 108 175 36 green 38.8 tok/s
+box 450 108 108 36 yellow 2.0 s
+c 60 190 4
+box 150 168 251 36 green 55.8 tok/s
+box 450 168 214 36 yellow 4.0 s
+</script>
+<p>Going from one request to four gave 2.4 times the total output and 3.5 times the wait. That trade is serving in one sentence.
+<h2>Terms</h2>
+<dl class="terms"><dt>TTFT<dd>Time to first token. From sending the request to the first piece of answer.
+<dt>TPOT<dd>Time per output token, averaged after the first one.
+<dt>ITL<dd>Inter-token latency: each single gap between tokens. Its p99 shows stutters that TPOT averages away.
+<dt>End-to-end latency<dd>TTFT + TPOT x (output tokens - 1).
+<dt>Throughput<dd>Total work per second across all users. Say whether you count input, output or both.
+<dt>p50, p95, p99<dd>The time that 50%, 95% or 99% of requests beat.
+<dt>SLO<dd>Service level objective: the promise you hold yourself to, such as "p95 TTFT under 2 s".
+<dt>Goodput<dd>Throughput counting only requests that met the SLO.
+<dt>Concurrency<dd>How many requests are in progress at the same moment.</dl>
+<h2>Numbers and rules of thumb</h2>
+<div class="scroll"><table><tr><th>Target<th>Number<th>Reason
+<tr><td>Chat TTFT<td>under 1 s good, under 2 s fine<td>After that people wonder if it broke
+<tr><td>Reading pace<td>about 5 to 7 tokens/s<td>A quick English reader, 240 to 300 words a minute
+<tr><td>Comfortable stream<td>15 tokens/s or more per user<td>People skim ahead
+<tr><td>Voice<td>first audio near 1 s feels natural<td>Conversation is far less patient than reading
+<tr><td>p99 needs samples<td>1,000 requests or more<td>With 100 requests, p99 is one unlucky request</table></div>
+<p>The targets are design guidance, not laws. Set yours by watching users.
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>Jawaf's 41-question tests gave p50 4.6 to 7.1 s across runs, with p90 of 7.0 and 9.1 s in two of them. Those are full-answer times, so streaming matters. 41 questions is too few for an honest p99.</section>
+<section><h3>The hospital box</h3><p>A reasonable SLO to write down: p95 TTFT under 2 s and at least 15 tokens/s per person, with 16 people asking at once <span class="unv">estimate</span>.</section>
+<section><h3>Sajilo</h3><p>The number that counts is time to first audio, not TTFT. Speaking sentence by sentence cut it from about 5 s to 3 to 4 s (owner's figure).</section>
+<section><h3>Big public services</h3><p>They plan on goodput: the most requests per GPU that still meet the latency promise. Raw throughput alone rewards making everyone wait.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>Ten requests took these seconds: 2, 2, 2, 3, 3, 3, 3, 4, 4, 24. Find the mean, the median and the slowest. Which would you put on the hospital's status page, and what would you investigate?
+<details><summary>Worked answer</summary><p>Mean 5.0 s, median 3 s, slowest 24 s. The mean describes nobody. Show p50 and p95 over a longer window with the sample size beside them. Then open the 24 s request: check queue time, prompt length, output length and whether the model was reloading. One slow outlier usually has one cause.</details></div>
+<script type="text/plain" class="quiz">
+? Which two parts of server work make up most of TTFT?
++ Queue time and prefill
+- Decode and sampling
+- Tokenizing and billing
+- The last token and the close
+! Decode pace only matters after the first token.
+? TPOT is 40 ms. What is the per-user speed?
++ 25 tokens/s
+- 40 tokens/s
+- 4 tokens/s
+- 250 tokens/s
+! 1,000 / 40 = 25.
+? TTFT 0.8 s, TPOT 50 ms, 201 output tokens. End-to-end?
++ 10.8 s
+- 0.85 s
+- 8.0 s
+- 5.8 s
+! 0.8 + 200 x 0.05 = 10.8 s.
+? What does p95 = 6 s mean?
++ 95% of requests finished within 6 s
+- 95 requests took 6 s
+- The average was 6 s
+- 5% of requests finished within 6 s
+! The other 5% were slower.
+? Your mean is 5 s and your median is 3 s. What is likely?
++ A few very slow requests
+- The clock is wrong
+- Most requests are slower than 5 s
+- The model is too small
+! Outliers pull the mean, not the median.
+? On the Mac, going from 1 to 4 requests changed what?
++ Total output rose and so did the wait
+- Total output fell but each person was faster
+- Total output rose and the wait stayed the same
+- Nothing, they ran one by one
+! 23.5 to 55.8 tokens/s in total, 1.1 to 4.0 s to the first token.
+? What does goodput ignore?
++ Requests that missed the latency promise
+- Requests that came from the prefix cache
+- Requests with more input than output
+- Cached requests
+! It counts only useful, on-time work.
+? A vendor quotes "4,000 tokens/s". What do you ask first?
++ At how many concurrent users, with what prompt and output lengths
+- Whether the tokens were English, and which day it was run
+- Which programming language the server was written in
+- How many weights it has
+! One user never sees the total.
+? Why prefer ITL p99 over TPOT when users report stutter?
++ TPOT averages the long gaps away
+- ITL includes the queue and TPOT does not
+- TPOT only counts the prompt tokens
+- ITL is always smaller
+! A few 800 ms pauses vanish in an average.
+? You have 60 test requests. Which percentile is it honest to report?
++ p50, and p90 with care
+- p99
+- p99.9
+- None, percentiles need a million samples
+! p99 of 60 is simply the slowest request.
+? For Sajilo's voice turns, which number best matches what the user feels?
++ Time to first audio
+- Total tokens per second
+- Context length
+- Mean cost
+! Silence is what they notice.
+? An SLO says p95 TTFT under 2 s at 16 concurrent. You test at 1 concurrent and get 0.4 s. Have you met it?
++ Unknown: the test was not at 16
+- Yes, 0.4 is below 2
+- No, it must be exactly 2
+- Yes, if decode is also fast
+! An SLO includes its load. Test at that load.
+</script>
+<h2>Sources</h2><ul class="src"><li>Measured: Mac benchmark of 3 December 2026; <code>plan/main/jawaf/jawaf-v1.md</code>; <code>plan/repo/polish/staging-polish-jawaf-live.md</code>.<li>Meets ShipIt Inference 2.2 and 2.4 (planned there).</ul>

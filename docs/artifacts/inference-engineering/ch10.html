@@ -1,0 +1,118 @@
+<h2>The plain idea</h2>
+<p>A model server is a kitchen. A restaurant also needs a door, a queue, a till and a plan for when the oven fails. The <b>gateway</b> checks who you are, limits how fast you order, passes the order on, streams the food back and records the bill.
+<p>The most important rule is <b>bounded waiting</b>. If more work arrives than you can do, an endless queue helps nobody: people leave and the kitchen cooks for empty tables. Let a short queue form, then say "busy, try again in 10 seconds".
+<script type="text/plain" class="dia" data-cap="The shape of almost every serving system. The dashed path is used only when the main model fails.">
+view 720 250 | Client to gateway to queue to model server, with metering and a fallback
+box 10 70 90 56 grey Client
+arrow 102 98 128 98
+box 130 60 150 76 blue Gateway | key, limit, balance | check the request
+arrow 282 98 308 98
+box 310 70 120 56 yellow Short queue | or "busy"
+arrow 432 98 478 98
+box 480 60 150 76 green Model server | batch, KV cache
+arrow 205 138 205 178
+box 130 180 150 50 violet Meter | one row, one charge
+arrow 400 128 480 190 dash
+box 482 175 148 50 pink Fallback | smaller or other
+c 360 40 the answer streams back along the same path
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>Gateway<dd>The service in front of the model: keys, limits, validation, forwarding, metering.
+<dt>Rate limit<dd>The most requests or tokens one caller may use in a period.
+<dt>Admission control<dd>Deciding at the door whether to accept work you may not finish in time.
+<dt>Backpressure<dd>Telling callers to slow down, instead of hiding the overload in a queue.
+<dt>429 and 503<dd>429: you are sending too much. 503: the service cannot answer now. Both can carry Retry-After.
+<dt>Streaming (SSE)<dd>Server-sent events: the answer arrives in small pieces over one HTTP response.
+<dt>Idempotency key<dd>An id that makes a repeated write happen once, such as a charge.
+<dt>Fallback<dd>A planned second choice when the first fails.
+<dt>Circuit breaker<dd>Stop calling a failing service for a while, so it can recover and callers fail fast.
+<dt>Autoscaling<dd>Adding or removing copies as load changes.
+<dt>Cold start<dd>The time to get a new copy ready: machine, container, weights, warm-up.
+<dt>Disaggregated serving<dd>Prefill on some GPUs, decode on others, with the KV cache sent between them.</dl>
+<h2>Numbers and rules of thumb</h2>
+<ul><li>Scale on queue length or KV cache use. GPU "utilisation" reads near 100% even at light load.<li>Loading weights on paper: 31 GB from a disk reading 3 GB/s is about 10 s, then start-up and warm-up. Downloading them first takes minutes. Keep weights local.<li>Retry once, with a random delay, and only if nothing has been shown to the user yet. Three layers that each retry 3 times can make 27 calls.<li>Every wait needs a timeout, with a longer one for streams.<li>Disaggregation needs a very fast link between machines. NVIDIA warns that without one, cache transfer can dominate TTFT.</ul>
+<pre><code>HTTP/1.1 429 Too Many Requests
+Retry-After: 12</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>The /v1 order is: key, rate limit (30 a minute), balance, validation, model, charge. The charge uses the request id so it can only happen once, and a failed call costs 0. If the caller leaves mid-stream, the model finishes and the call is still charged. One Mac and a tunnel means no fallback: when the Mac sleeps, Boli returns 503.</section>
+<section><h3>The hospital box</h3><p>One machine, so no autoscaling. Use a queue of about 16 with a visible "3 ahead of you". If the model is down, document search still works and shows the policy pages. That is the best fallback.</section>
+<section><h3>Sajilo</h3><p>Streams text, sends each finished sentence to speech at once, and plays audio in order. The agent tries Claude, then GPT, then Sarvam. Today it moves on only when a key is refused (401 or 403). A 429, a 5xx or a timeout does not trigger the fallback, which is the gap to close. Offline, a clip is kept on the phone and handled later.</section>
+<section><h3>Big public services</h3><p>Disaggregated prefill and decode is common at scale: Mooncake (behind Kimi), DeepSeek, NVIDIA Dynamo and llm-d all do it. With one GPU there is nothing to split.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>The hospital server finishes 2 requests a second at best. A rush brings 5 a second for one minute. How long is the queue at the end, and how long does the last person wait? Design what they should see instead.
+<details><summary>Worked answer</summary><p>It grows by 3 a second, so 180 after 60 s, and the last person waits 90 s. Most would retry and make it worse. With a limit of 16 waiting, the worst wait is about 8 s. Others see "The assistant is busy. Search results are ready now; ask again in 10 seconds", with the matching policy pages. Add one question at a time per person, which removes double-clicks.</details></div>
+<script type="text/plain" class="quiz">
+? What is the gateway's job?
++ Keys, limits, checks, forwarding and metering
+- Batching requests and managing the KV cache
+- Choosing the next token from the scores
+- Cooling the GPU
+! The model server should only do model work.
+? Why limit the queue's length?
++ A wait nobody will sit through is wasted work
+- A long queue uses up the GPU's KV cache
+- A long queue makes each answer shorter
+- HTTP allows only 16
+! Better to refuse quickly and honestly.
+? Arrivals 5/s, service 2/s. Queue after 20 s?
++ 60
+- 100
+- 40
+- 3
+! It grows by 3 a second.
+? What does 429 tell a caller?
++ You are sending too much, slow down
+- The service has crashed and is restarting
+- The model you asked for does not exist
+- The answer is cached
+! Add Retry-After so they know when.
+? Why charge with an idempotency key?
++ A retry cannot charge twice
+- It hides the price
+- It speeds up decode
+- It encrypts the answer
+! Boli's key is built from the request id.
+? Why is GPU utilisation a poor scaling signal?
++ It can read near 100% with one user
+- It only counts memory that holds weights
+- It falls to zero during every prefill
+- It is only updated monthly
+! Queue length and cache use say more.
+? Three layers each make up to 3 attempts. Worst case calls?
++ 27
+- 9
+- 6
+- 3
+! 3 x 3 x 3. Retry in one layer only.
+? When is it safe to retry a streamed answer automatically?
++ Before any of it reached the user
+- At any point, because the answer will be the same
+- After the first sentence, if the rest is missing
+- Never, even before sending
+! Otherwise they see two answers stitched together.
+? What is the best fallback if the hospital model is down?
++ Show the matching policy pages from search
+- Make up an answer
+- Send the question to a foreign API
+- Show a blank page
+! Useful, safe and inside the building.
+? What does a circuit breaker do?
++ Stops calling a failing service for a while
+- Splits heavy requests across several GPUs
+- Sends every request to two services at once
+- Splits prompts
+! Callers fail fast and the service can recover.
+? Who benefits from separating prefill and decode?
++ Large fleets with fast links between GPUs
+- A single GPU with long prompts and few users
+- Any service that streams answers to phones
+- Anyone using HTTP
+! You need enough GPUs to split and a fast way to move the cache.
+? Why can't autoscaling save a 20-second spike?
++ A new copy may take longer than the spike to be ready
+- New copies must wait for the KV cache of the old ones to empty
+- A new copy shares the old copy's GPU until the spike ends
+- Spikes are always fake
+! Cold start means machine, weights and warm-up. Use headroom and a bounded queue.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://docs.nvidia.com/dynamo/user-guides/disaggregated-serving">NVIDIA Dynamo: disaggregated serving</a><li><a href="https://hao-ai-lab.github.io/blogs/distserve-retro">DistServe authors' retrospective</a> (their own view of adoption)<li><a href="https://www.digitalocean.com/community/tutorials/prefill-decode-disaggregation">Overview of who uses it</a> (secondary)<li>Boli's order of checks: <code>plan/gateway-go/v1/chat-completions-port.md</code>. Sajilo: <code>sajilo/CLAUDE.md</code>.<li>Meets ShipIt Inference 4.1 and 4.3 (keys, limits, metering), which build these parts.</ul>

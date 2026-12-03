@@ -1,0 +1,119 @@
+<h2>The plain idea</h2>
+<p>"Can it handle us?" becomes two questions: how many requests are in progress at once, and how fast is the machine at that level? <b>Little's law</b> answers the first with one multiplication:
+<pre><code>requests in progress = arrivals per second x seconds each one takes</code></pre>
+<p>A load test answers the second. Then cost per million tokens is the hourly cost divided by the millions of tokens you really serve in an hour. The word "really" is where most plans go wrong: an idle GPU costs the same as a busy one.
+<script type="text/plain" class="dia" data-cap="The curve to look for in every load test. Run at or left of the knee.">
+view 720 280 | Latency stays flat as load rises, then bends sharply upward at the knee
+line 70,20 70,230 700,230
+line 75,205 250,200 380,190 460,172 520,140 560,95 590,30
+t 80 32 p95 latency
+c 385 266 Requests at once
+box 150 130 170 40 green Comfortable
+box 425 195 96 28 yellow Knee
+box 605 80 100 44 pink Queue grows | without end
+</script>
+<h3>The hospital on paper</h3>
+<p>Assume 200 staff and 1,200 questions in the busiest hour, so 0.33 a second. At 8 s each: 2.7 in progress on average. People arrive in bunches, so plan for four times that: <b>11 at once</b>, and test to 16. <span class="unv">estimate</span> Replace these with counts from the pilot.
+<div class="calc" data-calc="cap"></div>
+<p>The form uses the 31B model's 1,031 output tokens/s at 32 requests (1,024-token prompts) and a $2.50 rented card. At 10% busy the cost is ten times the brochure number.
+<h2>Terms</h2>
+<dl class="terms"><dt>Little's law<dd>Number in the system = arrival rate x time in the system.
+<dt>Load test<dd>Sending realistic traffic at rising levels to find where the service stops meeting its SLO.
+<dt>Closed-loop test<dd>A fixed number of virtual users, each waiting for an answer before asking again.
+<dt>Open-loop test<dd>Requests arrive on a schedule whether or not earlier ones are done. Closer to a public service.
+<dt>Knee<dd>The load where latency starts to climb steeply.
+<dt>Headroom<dd>Capacity kept free for bursts and failures.
+<dt>Utilisation<dd>The share of time, or of capacity, doing useful work.
+<dt>Cost per 1M tokens<dd>Hourly cost / millions of tokens served in that hour.
+<dt>Break-even<dd>The use at which owning costs the same as renting or paying per token.</dl>
+<h2>Numbers and rules of thumb</h2>
+<div class="scroll"><table><tr><th>One RTX PRO 6000 at $2.50 an hour<th>Output tok/s<th>Full load, per 1M<th>10% busy, per 1M
+<tr><td>26B A4B, 1 at a time<td>207<td>$3.35<td>$33.55
+<tr><td>26B A4B, 32 at once<td>2,932<td>$0.24<td>$2.37
+<tr><td>31B, 32 at once<td>1,031<td>$0.67<td>$6.74</table></div>
+<ul><li>Put all the cost on output only if you say so. These runs also read 1 input token for each output token.<li>Test with your real prompt lengths. At 8,192-token prompts the 31B gave 505 tok/s at 32 at once, about half.<li>Test 1, 2, 4, 8, 16, 32 at once, at least 10 minutes each, after a warm-up.<li>Use different prompts, or prefix caching will flatter you.<li>Plan to run at 60 to 70% of the knee.</ul>
+<pre><code>vllm bench serve --model MODEL --dataset-name random \
+  --random-input-len 3000 --random-output-len 250 --max-concurrency 16 --num-prompts 500</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>55.8 tok/s at 4 at once is 0.2M tokens an hour. Fine for pilots. The price, Rs 2 in and Rs 6 out per 1M tokens, was set before any serving cost was measured. The exercise below checks it.</section>
+<section><h3>The hospital box</h3><p>The hospital buys privacy and availability, not cheap tokens. At 10% use it loses to a hosted API on price alone, and that is fine if nobody claims otherwise.</section>
+<section><h3>Sajilo</h3><p>A shopkeeper's app has tiny, uneven traffic. Paying per token beats any GPU. Watch cost per conversation, not per token.</section>
+<section><h3>Big public services</h3><p>Mixing time zones, batch jobs and free tiers keeps utilisation high. That is a business skill as much as an engineering one.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>Boli rents the card at $2.50 an hour (about Rs 350 at Rs 140 to the dollar) and serves the 26B model flat out: 2,932 output tok/s and about the same number of input tokens. It charges Rs 6 out and Rs 2 in per 1M. Does it cover the rent?
+<details><summary>Worked answer</summary><p>Output per hour: 2,932 x 3,600 = 10.6M, worth Rs 63. Input: about the same, worth Rs 21. Income Rs 84 against Rs 350. At full load, every hour, it recovers 24%. Rent alone needs roughly 4 times the price; at a realistic 20% use, about 21 times. A smaller model will do better, but E4B on this card is not measured yet. So today's price is a launch offer, not a business model. Jawaf's Rs 0.5 an answer is different: 2,400 in and 100 out would earn under Rs 0.01 at the /v1 rate.</details></div>
+<script type="text/plain" class="quiz">
+? 2 requests arrive per second and each takes 6 s. In progress?
++ 12
+- 3
+- 8
+- 6
+! Little's law: 2 x 6.
+? 900 requests an hour at 10 s each. Average in progress?
++ 2.5
+- 90
+- 0.25
+- 25
+! 900 / 3,600 = 0.25 a second, x 10.
+? Why multiply that average by a surge factor?
++ People arrive in bunches
+- GPUs need even numbers
+- The law is wrong
+- To use more electricity
+! Averages hide shift change.
+? What is the knee?
++ Where latency starts to climb steeply
+- Where throughput per user is at its best
+- Where the GPU first draws its full power
+- The first error
+! Run left of it.
+? $3 an hour, 1,000 tokens/s flat out. Per 1M tokens?
++ $0.83
+- $3.00
+- $0.08
+- $8.30
+! 3.6M tokens an hour; 3 / 3.6.
+? The same machine is busy 10% of the time. Per 1M?
++ $8.33
+- $0.83
+- $0.08
+- $3.00
+! Ten times fewer tokens over the same hourly cost.
+? Why use different prompts in a load test?
++ Identical ones hit the prefix cache and look too fast
+- The scheduler runs identical prompts one at a time
+- Identical prompts give shorter answers each time
+- To fill the disk
+! Unless your real traffic truly repeats.
+? Which test is closer to a public service?
++ Open loop
+- Closed loop with one user
+- A single curl
+- Reading the datasheet
+! The public does not wait for you to catch up.
+? You tested 1,024-token prompts; real ones are 8,000. What now?
++ Test again at 8,000
+- Divide by two and ship
+- Assume it is the same
+- Shorten the documentation
+! Prefill and cache load are both far higher.
+? A hospital compares its box with an API on price alone. Honest answer?
++ The API is usually cheaper at low use; the box buys privacy and offline work
+- The box is always cheaper, because tokens are free once the hardware is bought
+- They cost about the same, so choose whichever is quicker to install this month
+- Price cannot be calculated
+! Sell the real benefit.
+? Why plan below the knee?
++ Bursts, long prompts and failures need headroom
+- The GPU must rest between batches of requests
+- Quality falls as soon as the knee is reached
+- Tests are always 60% wrong
+! Working right at the edge means one burst breaks the SLO.
+? Boli's price check at full load recovered what share of rent?
++ About a quarter
+- All of it
+- Double
+- None can be computed
+! Rs 84 of Rs 350, before any idle time.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://github.com/kelnei/vllm-gemma4">Community benchmark: concurrency sweep</a><li><a href="https://tools.finitizer.com/gpu-rental-prices">GPU rental medians, November 2026</a><li><a href="https://docs.vllm.ai/en/stable/cli/bench/serve.html">vLLM: bench serve</a><li>Boli's prices: <code>packages/boli/src/boli.ts</code>, <code>packages/boli/src/jawaf.ts</code>. The Rs 140 rate is a round planning figure.<li>Meets ShipIt Inference 3.3 and 2.4 (planned there).</ul>

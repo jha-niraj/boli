@@ -1,0 +1,125 @@
+<h2>The plain idea</h2>
+<p>Think of a very fast cook whose ingredients are in a shop across the road. Buying a faster cook does nothing; the walk is the limit. In decode, the chip is the cook and the weights are the ingredients. To write one token it must read nearly every active weight from memory, use each one briefly, then read them all again for the next.
+<p>So for one user:
+<pre><code>speed ceiling (tokens/s) = memory bandwidth / bytes of weights read per token</code></pre>
+<p>Prefill is the opposite. Many tokens share one reading of the weights, so the arithmetic becomes the limit. Engineers draw both limits as a <b>roofline</b>.
+<script type="text/plain" class="dia" data-cap="The roofline. Left of the corner, faster memory helps. Right of it, more compute helps. Batching moves decode to the right.">
+view 720 290 | Roofline chart: speed rises with work per byte until it meets the flat compute limit
+line 70,20 70,235 700,235
+line 70,225 350,60 690,60
+c 385 272 Work done per byte read from memory
+t 80 30 Speed
+t 415 48 flat roof: limited by compute
+t 250 178 slope: limited by memory bandwidth
+box 85 110 130 44 green Decode, 1 user
+arrow 135 156 135 182
+box 455 100 130 44 blue Prefill
+arrow 520 98 520 63
+box 300 198 170 30 yellow More users in a batch
+arrow 472 213 530 213
+</script>
+<h3>Check it against a real machine</h3>
+<p>The Gemma 4 E4B file Boli runs is 4.59 GB. Of that, 1.59 GB is a per-layer lookup table where only a few rows are read per token. So about 3.0 GB is read each step. The M5's memory moves 153 GB/s. Ceiling: 153 / 3.0 = <b>51 tokens/s</b>. Measured: <b>34</b>. That is 67% of the ceiling, which is healthy.
+<div class="calc" data-calc="speed"></div>
+<p>The form opens on Gemma 4 31B at about 4.5 bits per weight, on the hospital's card. One public test measured 55.9 tokens/s for a 4-bit version on that card, against a ceiling near 92.
+<h2>Terms</h2>
+<dl class="terms"><dt>Memory bandwidth<dd>How many bytes per second the chip can read from its memory.
+<dt>VRAM<dd>Memory on the graphics card. Weights, KV cache and buffers must all fit.
+<dt>Unified memory<dd>One pool shared by CPU and GPU, as on Apple chips and DGX Spark.
+<dt>Memory-bound<dd>Waiting for data. Faster arithmetic would not help.
+<dt>Compute-bound<dd>Waiting for arithmetic. Faster memory would not help.
+<dt>Roofline<dd>A chart of the speed limit set by memory on one side and compute on the other.
+<dt>Operational intensity<dd>Arithmetic done per byte read. The roofline's horizontal axis.
+<dt>HBM<dd>High bandwidth memory, stacked beside data-centre GPUs such as H100.
+<dt>Mixture of experts (MoE)<dd>A model that uses only some of its weights for each token, so it reads less per step than its size suggests.</dl>
+<h2>Numbers and rules of thumb</h2>
+<div class="scroll"><table><tr><th>Machine<th>Memory<th>Bandwidth
+<tr><td>Apple M5 (Boli's Mac has 16 GB)<td>up to 32 GB<td>153 GB/s
+<tr><td>DGX Spark<td>128 GB unified<td>273 GB/s
+<tr><td>RTX PRO 6000 Blackwell Server<td>96 GB GDDR7<td>1,597 GB/s
+<tr><td>H100 SXM<td>80 GB HBM<td>3,350 GB/s
+<tr><td>H200<td>141 GB HBM3e<td>4,800 GB/s</table></div>
+<p><b>VRAM on paper.</b> Weights in GB = billions of parameters x bits / 8. Then add the KV cache (Chapter 4) and keep 10 to 20% for buffers. A 31B model is 62 GB at 16-bit, 31 GB at 8-bit, about 17 GB at 4.5 bits.
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>Nothing about the M5's AI cores raises the 51 tokens/s ceiling for one user. They do help prefill. A Mac with double the bandwidth would roughly double decode.</section>
+<section><h3>The hospital box</h3><p>The card has about 10 times the Mac's bandwidth. That buys a model 6 to 8 times larger at a better speed than the Mac gives today.</section>
+<section><h3>Sajilo</h3><p>It never sees a memory bus. But this is why small hosted models are cheap and quick: fewer bytes read per token, shared over more users.</section>
+<section><h3>Big public services</h3><p>Large MoE models spread over many linked GPUs. The links between GPUs then become a new kind of memory limit.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>A seller offers the hospital a DGX Spark: "128 GB, more memory than the RTX PRO 6000, and cheaper." Work out the one-user ceiling for a dense 31B model at 4.5 bits on each. What do you tell the hospital?
+<details><summary>Worked answer</summary><p>Weights: 31 x 4.5 / 8 = 17.4 GB. Spark: 273 / 17.4 = 16 tokens/s at best, perhaps 8 to 11 in practice. RTX PRO 6000: 1,597 / 17.4 = 92 at best. The Spark holds the model but is tight for even one reader. It is a good demo box or a home for a small or MoE model. Capacity says whether it fits; bandwidth says whether it is pleasant.</details></div>
+<script type="text/plain" class="quiz">
+? What usually limits decode for a single user?
++ Reading weights from memory
+- Arithmetic speed of the GPU cores
+- Sending each token over the network
+- Disk speed
+! Each step reads the active weights and does little work on each.
+? A model reads 20 GB per token on 400 GB/s memory. Ceiling?
++ 20 tokens/s
+- 8,000 tokens/s
+- 5 tokens/s
+- 200 tokens/s
+! 400 / 20 = 20.
+? How many GB of weights is a 70B model at 4 bits?
++ 35
+- 70
+- 280
+- 17.5
+! 70 x 4 / 8 = 35.
+? Why is prefill often compute-bound?
++ Many tokens share each reading of the weights
+- Prompt tokens use a smaller set of weights
+- The KV cache is already full by then
+- It writes to disk
+! More arithmetic per byte moves it right on the roofline.
+? Boli's E4B file is 4.59 GB. Why use 3.0 GB in the ceiling?
++ The 1.59 GB lookup table is barely read per token
+- llama.cpp compresses the other 1.59 GB while running
+- The other 1.59 GB is the KV cache for 8,192 tokens
+- 3.0 is the memory size
+! The formula needs bytes read per token, not file size.
+? Measured speed is 60% of the ceiling. What should you think?
++ Normal
+- The machine is broken
+- The model is too small
+- The formula is off by ten
+! 50 to 70% is common for one stream.
+? Which upgrade most helps one user's decode speed?
++ Memory with twice the bandwidth
+- Twice the memory capacity
+- A faster disk
+- A chip with twice the arithmetic and the same memory
+! Capacity decides what fits, bandwidth decides pace.
+? Why can a 26B MoE decode faster than a 12B dense model?
++ It reads only its active experts per token
+- It stores its weights in fewer bits by design
+- It skips the KV cache for most tokens
+- It uses no VRAM
+! Gemma 4 26B A4B has about 4B active parameters.
+? A 26B MoE still needs memory for how many parameters?
++ All 26B
+- Only the 4B active ones
+- None after loading
+- Half
+! Any expert may be needed for the next token.
+? What does batching do on the roofline?
++ Moves decode right, towards compute
+- Lowers the roof
+- Moves decode left
+- Removes the memory limit fully
+! One reading of the weights serves several users.
+? Weights use 88 GB on a 96 GB card. Good plan?
++ No, too little is left for KV cache and buffers
+- Yes, 8 GB holds the KV cache of any 8K chat
+- Yes, the KV cache goes to system memory by default
+- No, weights must be under 10 GB
+! Memory left over is what lets you serve people.
+? DGX Spark has more memory than an RTX PRO 6000. Which is faster for one user of a dense 31B?
++ RTX PRO 6000, with about 6 times the bandwidth
+- The Spark, because more memory means more speed
+- Equal, because the model is the same size on both
+- It depends only on the power cable
+! 1,597 against 273 GB/s.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://www.apple.com/newsroom/2025/10/apple-unleashes-m5-the-next-big-leap-in-ai-performance-for-apple-silicon/">Apple: M5, 153 GB/s</a><li><a href="https://docs.nvidia.com/dgx/dgx-spark/hardware.html">NVIDIA: DGX Spark hardware</a><li><a href="https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/">NVIDIA: RTX PRO 6000 Blackwell Server Edition</a><li><a href="https://www.nvidia.com/en-us/data-center/h100/">NVIDIA: H100</a> and <a href="https://www.nvidia.com/en-us/data-center/h200/">H200</a><li><a href="https://github.com/kelnei/vllm-gemma4">Community benchmark: Gemma 4 on RTX PRO 6000</a> (one person's tests)<li>E4B tensor sizes read from Boli's own model file.<li>Meets ShipIt Inference 3.1 (planned there).</ul>

@@ -1,0 +1,116 @@
+<h2>The plain idea</h2>
+<p>You do not send a surgeon to take a temperature. Most requests in a real product are simple. Send each one to the smallest thing that does it well, and keep the big model for the few that need it. Often the smallest thing is not a model at all but a lookup, a rule or a saved answer.
+<p>Then limit the work: cap the answer length, set how hard the model may think, and send less context. These cost nothing to run and are the first savings to take.
+<script type="text/plain" class="dia" data-cap="A routing ladder. Each step handles what it can and passes the rest up. Sajilo's version starts on the phone.">
+view 720 250 | Requests climb from a rule, to a small model, to a large model, with a check before replying
+box 10 90 100 60 grey Request
+arrow 112 120 138 120
+box 140 90 130 60 green 1. Rules | phone or code, free
+arrow 272 120 298 120
+box 300 90 130 60 blue 2. Small model | cheap, quick
+arrow 432 120 458 120
+box 460 90 130 60 violet 3. Large model | hard cases
+box 330 190 230 44 yellow Check, then reply
+arrow 205 152 328 212
+arrow 375 152 405 188
+arrow 525 152 495 188
+c 285 75 not understood
+c 447 75 hard, or check failed
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>Model routing<dd>Choosing a model for each request by task, difficulty or policy.
+<dt>Cascade<dd>Try the cheap model first; move up only when a check fails.
+<dt>Classifier<dd>A small model or rule that labels a request so the router can act.
+<dt>Distillation<dd>Training a small model on a larger one's outputs so it does one job nearly as well. Check the licence: many providers forbid it.
+<dt>Effort<dd>A setting on some models for how much thinking to spend.
+<dt>Thinking tokens<dd>Hidden working-out tokens. You wait for them and usually pay for them as output.
+<dt>max_tokens<dd>A hard cap on output. It cuts the answer off; it does not make the model concise.
+<dt>Semantic cache<dd>Reusing a saved answer for a question that means the same. Risky when the facts are personal or change.</dl>
+<h2>Numbers and rules of thumb</h2>
+<ul><li>Sonnet 5.5 costs 20 times Haiku 5.5 per token, in and out, for prompts up to 100,000 tokens.<li>Output costs 5 times input on both. Short answers matter most.<li>Thinking is expensive on slow hardware: with reasoning on, 35 to 50% of Gemma's tokens on the Mac were hidden, and a short task took 10 s instead of about 1 to 3 s.<li>One map from task to model, in one file. Never a model name at a call site.</ul>
+<pre><code>blended cost = (1 - s) x small + s x large       s = share sent to the large model
+cascade cost = small + s x large                  every request tries small first</code></pre>
+<pre><code>const MODEL = { voice: "haiku", chat: "sonnet", label: "rules-then-haiku" }</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>One model, so routing means routing away from it: Jawaf answers from approved facts and saved Q&amp;A, and a "not found" check stops weak answers. Boli uses only its own open models, so the future ladder is E4B, then 26B.</section>
+<section><h3>The hospital box</h3><p>Phone numbers and rota lookups should come from a table, with no model. Policy questions go to the main model. Dose arithmetic should be refused or calculated by code.</section>
+<section><h3>Sajilo</h3><p>The phone's own parser handles simple turns, even offline. Haiku 5.5 takes the spoken ones it cannot read, one sentence of at most 20 words. Sonnet 5.5 at low effort takes chat. If one provider's key is missing or refused, it falls to the next.</section>
+<section><h3>Big public services</h3><p>"Auto" modes route for you. Convenient, but the quality you tested may not be the model you get tomorrow.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>10,000 requests a day, each 2,000 tokens in and 200 out. 85% are easy. Compare a day's cost for all Sonnet 5.5, a perfect router, and a cascade where Haiku tries everything and 15% move up. Ignore caching.
+<details><summary>Worked answer</summary><p>Sonnet, each: 2,000 x $2/M + 200 x $10/M = $0.004 + $0.002 = $0.006. Haiku, each: $0.0002 + $0.0001 = $0.0003. All Sonnet: $60. Router: 8,500 x 0.0003 + 1,500 x 0.006 = $2.55 + $9 = $11.55. Cascade: 10,000 x 0.0003 + $9 = $12. The cascade costs 45 cents more than a perfect router and needs no guessing up front, but hard requests wait twice. For voice, route; for background work, cascade.</details></div>
+<script type="text/plain" class="quiz">
+? What is the cheapest step on the ladder?
++ A rule or lookup with no model
+- The smallest model
+- The largest model with caching
+- A second GPU
+! No tokens are generated at all.
+? Sonnet 5.5 against Haiku 5.5, short prompts: price ratio?
++ 20 to 1
+- 2 to 1
+- 5 to 1
+- 100 to 1
+! $2 against $0.10 in, $10 against $0.50 out.
+? What does max_tokens do?
++ Cuts the output at a limit
+- Makes the model write concisely
+- Limits the prompt
+- Sets the context window
+! Ask for brevity in the prompt as well, or sentences get chopped.
+? Why does Sajilo limit spoken replies to 20 words?
++ Less to generate, less to speak, less silence
+- Haiku becomes inaccurate beyond twenty words
+- Shorter replies are read from the prompt cache
+- Hindi has no long sentences
+! Every extra word costs time in two stages.
+? What is a cascade's weak point?
++ Hard requests pay for two tries in time
+- Easy requests are always answered by the large model
+- It cannot be used with more than one provider
+- It cannot check answers
+! The failed cheap attempt adds delay.
+? What must a cascade have to work?
++ A check that can tell a weak answer
+- Two models of nearly the same size
+- A saved answer for every question
+- Equal model sizes
+! Without it you never know when to move up.
+? Small costs $1 per 1,000 requests, large $20. 10% go up in a cascade. Cost per 1,000?
++ $3
+- $2
+- $21
+- $1
+! $1 + 0.1 x $20 = $3.
+? What is distillation?
++ Teaching a small model from a larger one's outputs
+- Removing layers from a large model until it fits in memory
+- Storing a large model's weights in fewer bits
+- Merging two prompts
+! It shrinks the model for a narrow job. Mind the licence.
+? When is a semantic cache dangerous?
++ When answers depend on the person or change often
+- When the same question is asked many times a day
+- When answers are long and cost a lot to write
+- When the model is small
+! "My balance" must never return someone else's.
+? Reasoning was on for a label task on the Mac. Effect?
++ Many hidden tokens and a much longer wait
+- The same number of tokens but a better label
+- Fewer visible tokens, so a shorter wait
+- A smaller model was used
+! 10 s against roughly 1 to 3 s with it off.
+? Why keep the task-to-model map in one place?
++ One edit changes a model, and you can test it
+- Each call site can then choose its own model freely
+- The provider gives a discount for a single caller
+- It makes prompts shorter
+! Scattered names drift and never all get updated.
+? Dose arithmetic in the hospital assistant: best handler?
++ Checked code, or a refusal
+- The largest model at high temperature
+- A semantic cache
+- Whichever model is idle
+! Exact, high-risk arithmetic is not a language task.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://platform.claude.com/docs/en/about-claude/pricing">Claude API pricing</a><li>Sajilo's routing: <code>sajilo/CLAUDE.md</code> and <code>sajilo/plan/phase-5-voice-first.md</code>.<li>Measured: <code>ml/llm/NOTES-gemma4-e4b.md</code>.<li>Meets ShipIt Inference 1.3, which covers choosing a single model.</ul>

@@ -1,0 +1,118 @@
+<h2>The plain idea</h2>
+<p>Every change in this course can quietly change answers: a lower precision, a new server version, a shorter prompt, a cheaper model. You cannot check by chatting for five minutes. You need a fixed set of real questions with known good answers, and a number that must not fall.
+<p><b>Evals</b> tell you before release. <b>Guards</b> protect the user at run time, when an answer is wrong anyway. You need both, because evals only cover the questions you thought of.
+<script type="text/plain" class="dia" data-cap="A change reaches users only through the gate. Real failures come back as new test questions.">
+view 720 230 | Change goes to eval set, then gate, then a small release, then everyone, with failures feeding back
+box 10 40 120 56 grey Change | model, prompt
+arrow 132 68 158 68
+box 160 40 140 56 blue Eval set | same questions
+arrow 302 68 328 68
+box 330 40 110 56 yellow Gate | all bars met?
+arrow 442 68 468 68
+box 470 40 100 56 green 10% of use
+arrow 572 68 598 68
+box 600 40 110 56 green Everyone
+box 400 150 190 50 violet Guards and feedback
+arrow 655 98 592 168
+arrow 398 175 232 98
+c 290 190 new test questions
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>Eval<dd>A repeatable test of answer quality on fixed questions.
+<dt>Golden set<dd>The agreed questions and right answers. Keep it versioned.
+<dt>Regression<dd>Something that used to work and now does not.
+<dt>Gate<dd>A bar a change must pass before release.
+<dt>Grounding<dd>Answering only from given sources, with a pointer to them.
+<dt>Refusal rate<dd>How often it declines. Measure right refusals and wrong refusals separately.
+<dt>LLM as judge<dd>Using a model to score answers. Handy, biased; check it against people.
+<dt>Guard<dd>Code that checks an input or output while serving.
+<dt>Canary release<dd>Giving a change to a small share of users first.
+<dt>Nondeterminism<dd>The same input giving different outputs, even at temperature 0, because batching changes tiny rounding.</dl>
+<h2>Numbers and rules of thumb</h2>
+<ul><li>40 questions catch disasters. One question is 2.5%, so 92% against 95% is a single answer. For small differences use several hundred.<li>Rough error at a 90% score: about +/- 9 points with 41 questions, +/- 3 with 400.<li>Run each version several times. Compare ranges, not single scores.<li>Report per language. An average can hide a broken one.<li>Test speed and quality in the same run. A fast wrong answer is not a win.<li>Use code checks first (contains this price, is in this script), a judge model second, people last and best.</ul>
+<p>Two real rows from Jawaf's set (the first one shortened):
+<pre><code>{ "id": "ro-03", "script": "romanized", "q": "Setup fee lagcha ki nai?", "expect": ["no|chaina|lagdaina|zero"] }
+{ "id": "rf-02", "script": "english", "q": "How many employees work at Gurukul?", "mustRefuse": true }</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>Jawaf's bars: at least 85% correct, 90% right refusals, 95% right script, 0 invented prices. Using meaning search alone, the first run got 69.7%. After fixes, 93.9% with 100% right refusals. Moving embeddings to Workers AI dropped refusals to 87.5%, below the bar, until a count-question check fixed it. The eval caught that, not a customer.</section>
+<section><h3>The hospital box</h3><p>The hospital's own staff write the questions and sign the pass marks. Wrong-dose and out-of-date-policy questions are pass or fail, not averaged. Every answer shows its document and version.</section>
+<section><h3>Sajilo</h3><p>Writes are the risk, not words. The model proposes, a card shows the change, and only a "yes" saves it, once. That guard works with any model.</section>
+<section><h3>Big public services</h3><p>Canary releases, live comparisons and large test suites. Their model updates can still shift your product, so run your own set after any version change.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>You want to move the hospital from FP8 to 4-bit to get faster. The golden set has 200 questions: 120 policy, 50 refusals, 30 drug safety. FP8 scores 111, 48 and 30. 4-bit scores 109, 47 and 29. Ship it?
+<details><summary>Worked answer</summary><p>No. Policy 92.5% to 90.8% and refusals 96% to 94% are inside normal noise. Drug safety went from 30 of 30 to 29 of 30, and that group's rule is zero failures. Read the failed answer. If it repeats across runs, 4-bit is out for those questions. Options: stay on FP8, use speculative decoding for speed, or route drug questions to fixed text. An average (94.5% to 92.5%) would have hidden this.</details></div>
+<script type="text/plain" class="quiz">
+? Why is five minutes of chatting not a test?
++ It is not fixed, counted or repeatable
+- Chat uses a higher temperature than the API
+- It only tests the slowest requests
+- It is too strict
+! You cannot compare two versions with it.
+? What is a regression?
++ Something that worked before and now fails
+- An answer that is longer than the last version's
+- A refusal to answer an unsafe question
+- A refusal
+! Evals exist mainly to catch these.
+? 40 questions: 37 right, then 38 right. What can you say?
++ Nothing firm, it is one question
+- A real gain of 2.5 points for the new version
+- Proof that the old version was broken
+- The test is broken
+! That is within run-to-run noise.
+? Why score right refusals and wrong refusals separately?
++ A bot that refuses everything would look safe
+- Right refusals are faster than wrong ones
+- Refusals use a different model in most systems
+- The law says so
+! You want both helpful and careful.
+? Overall score is 91%, Devanagari is 60%. Ship?
++ No, one language is broken
+- Yes, the average is above the 85% bar
+- Yes, if most users write in English
+- Only on Mondays
+! Averages hide groups.
+? What does an eval do that a guard does not?
++ Judges a change before release
+- Blocks a bad answer live
+- Encrypts data
+- Speeds up prefill
+! Guards run at serving time.
+? Which is the best first check for "does it state the right price"?
++ Code that looks for the price
+- A judge model asked whether the price looks right
+- A person reading one answer in every hundred
+- A longer prompt
+! Simple, cheap and exact.
+? What is the risk of a judge model?
++ It has its own biases, so check it against people
+- It can only score answers that are written in English
+- It always prefers the shorter of the two answers
+- It always says no
+! Use it for scale after confirming it agrees with humans.
+? Temperature 0 gives two different answers on a busy server. Why?
++ Batching can change tiny rounding and flip a close choice
+- Temperature 0 picks at random among the top two tokens
+- The KV cache from another user's chat leaked into the answer
+- The user typed faster
+! Run several times and do not test for exact text.
+? What did Jawaf's eval catch after the embedding move?
++ Right refusals fell below the bar
+- The tunnel was down
+- Prices doubled
+- The script was always wrong
+! 87.5% against a bar of 90%, then fixed.
+? Why does Sajilo's confirm card count as a guard?
++ Nothing is saved until the person agrees, whatever the model says
+- It makes the model more accurate by showing it its own answer again
+- It lets the larger model check the smaller model's reply first
+- It caches prompts
+! It limits the damage of a wrong answer.
+? A drug-safety group fell from 30/30 to 29/30. Average still fine. Decision?
++ Stop, its rule is zero failures
+- Ship it, the average is still above the bar
+- Ship it, one failure in 30 is just noise
+- Round it up
+! High-harm groups get their own bar.
+</script>
+<h2>Sources</h2><ul class="src"><li>Measured: <code>ml/jawaf-eval/README.md</code>, <code>plan/main/jawaf/jawaf-v1.md</code>, <code>plan/repo/polish/staging-polish-jawaf-live.md</code>. One site, so treat the scores as early.<li>Error ranges: the usual 95% formula, 1.96 x sqrt(p(1-p)/n).<li><a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Why batching changes results at temperature 0</a><li>The hospital numbers in the exercise are made up for practice.</ul>

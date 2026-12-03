@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Inference Engineering</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday learning, calm and exact
+   IDEA a city rail map: four lines, fourteen stations, one request travelling through
+   PICTURE the rail map, every station a link with your score
+   COLOUR white ground, ink, sky / leaf / marigold / brick lines
+   TYPE Fraunces titles, Instrument Sans text (Boli's faces)
+   LAYOUT map across the full width, then a station strip as tabs over one reading column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1418);--ink:light-dark(#11181d,#e9eef1);--mut:light-dark(#47545d,#a9b6bf);--line:light-dark(#d5dde2,#2c363d);--soft:light-dark(#f1f6f9,#182026);--l1:#1583c4;--l2:#238a50;--l3:#d08a00;--l4:#c4432f;--link:light-dark(#0a66a0,#74c4f2);--good:light-dark(#176b3a,#7ad6a0);--bad:light-dark(#a8321f,#f39a88);--c:var(--l1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*,*::before{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.12;letter-spacing:-.015em;text-wrap:balance;font-weight:600}
+h1{font-size:clamp(32px,5vw,48px);margin:0 0 12px}
+h2{font-size:27px;margin:48px 0 12px}
+h3{font-size:19px;margin:24px 0 6px}
+p{margin:0 0 14px}
+a{color:var(--link)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+code{font:.87em "JetBrains Mono",ui-monospace,monospace;background:var(--soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:15px;line-height:1.5}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs div{display:flex;gap:2px;overflow-x:auto;max-width:1240px;margin:auto;padding:6px max(2vw,10px);scrollbar-width:thin}
+.tabs a{flex:none;min-width:44px;height:44px;display:grid;place-items:center;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;border-bottom:5px solid var(--c);padding:0 10px}
+.tabs a.plain{--c:transparent}
+.tabs a:hover{background:var(--soft)}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+main{max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 72px}
+.chap{max-width:820px;margin:auto}
+.lede{font-size:19px;color:var(--mut);max-width:62ch}
+.part{font-weight:600;color:var(--mut);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.part::before{content:"";width:34px;height:7px;border-radius:4px;background:var(--c)}
+.map{display:grid;gap:10px;margin:28px 0 12px}
+.row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:18px;align-items:start;padding:16px 0}
+.row h2{font-size:20px;margin:0}
+.row p{font-size:15px;color:var(--mut);margin:4px 0 0}
+.stops{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:relative}
+.stops::before{content:"";position:absolute;left:0;right:0;top:15px;height:10px;background:var(--c);border-radius:5px}
+.stops a{position:relative;padding:48px 12px 4px 0;text-decoration:none;color:var(--ink);font-weight:600;line-height:1.25}
+.stops a::before{content:attr(data-n);position:absolute;top:0;left:0;width:40px;height:40px;border-radius:50%;background:#fff;color:#000;border:6px solid var(--c);display:grid;place-items:center;font-size:15px;font-weight:700}
+.stops a:hover{text-decoration:underline}
+.stops small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:3px}
+.dia{margin:18px 0 22px}
+.dia>div{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
+.dia svg{display:block;width:100%;min-width:620px;height:auto}
+.dia figcaption{font-size:15px;color:var(--mut);margin-top:8px}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:9px 12px 9px 0}
+th{font-weight:600}
+.terms{display:grid;grid-template-columns:190px minmax(0,1fr);margin:0}
+.terms dt,.terms dd{border-top:1px solid var(--line);padding:9px 12px 9px 0;margin:0}
+.terms dt{font-weight:600}
+.terms dd{font-size:16px}
+.real{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.real section{background:var(--soft);border-radius:12px;padding:16px 18px;font-size:16px}
+.real h3{margin:0 0 6px}
+.real p:last-child,.ex p:last-child{margin:0}
+.ex{border:2px solid var(--c);border-radius:12px;padding:18px 20px;margin:14px 0}
+.unv{font-size:.82em;border:1px dashed var(--mut);border-radius:5px;padding:0 5px;white-space:nowrap}
+summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
+.calc{background:var(--soft);border-radius:12px;padding:18px;margin:18px 0}
+.calc h3{margin:0 0 10px}
+.calc form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.calc label{font-size:15px;display:grid;gap:4px;align-content:end}
+.calc input,.find{font:16px "Instrument Sans",sans-serif;height:44px;padding:0 10px;border:1px solid var(--mut);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.calc output{display:block;margin-top:14px;font-size:17px}
+.calc output b{font-size:24px}
+.qs{list-style:none;padding:0;margin:0}
+.qs li{border-top:1px solid var(--line);padding:20px 0}
+.qs li>p{font-weight:600;margin-bottom:10px}
+.opt,.btn{font:16px/1.4 "Instrument Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px}
+.opt{display:block;width:100%;text-align:left;padding:10px 14px;margin:6px 0}
+.opt:hover:enabled,.btn:hover{background:var(--soft)}
+.opt:disabled{cursor:default;color:var(--ink);opacity:1}
+.opt.right{border:2px solid var(--good)}
+.opt.wrong{border:2px solid var(--bad)}
+.btn{padding:0 16px}
+.why{margin:10px 0 0;font-weight:400}
+.why b.y{color:var(--good)}
+.why b.n{color:var(--bad)}
+.tally{font-weight:600;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.src{font-size:15px;color:var(--mut)}
+.src li{margin:4px 0;overflow-wrap:anywhere}
+.pager{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line)}
+.pager a{padding:10px 0}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr);gap:12px}.stops{grid-auto-flow:row;gap:10px}.stops::before{left:15px;right:auto;top:8px;bottom:20px;width:10px;height:auto}.stops a{padding:8px 0 8px 54px;min-height:44px}.real,.terms{grid-template-columns:minmax(0,1fr)}.terms dt{padding-bottom:0}.terms dd{border:0;padding-top:2px}table{font-size:14px}th,td{padding-right:8px}}
+</style></head><body>
+<nav class="tabs" aria-label="Chapters"><div id="tabs"></div></nav>
+<main id="main"><h1>Inference Engineering</h1><p>Loading the course.</p></main>
+<script>{
+const PARTS=[['Foundations','What happens inside one request, and what limits it.'],['Fast and cheap','The four levers that cut seconds and rupees.'],['Serving at scale','From one server to a service people depend on.'],['Owning it','Buying, placing and running the hardware.']];
+const CH=[
+[1,'What inference is','prefill, decode, tokens','Running a trained model is two very different jobs back to back. Almost every idea in this course comes from that split.'],
+[1,'The numbers that matter','TTFT, TPOT, p99','Four numbers describe how a model service feels and what it costs. Learn to read them before you try to improve them.'],
+[1,'Why it is memory-bound','bandwidth, VRAM, roofline','The chip spends most of its time waiting for weights to arrive from memory. That one fact predicts speed before you buy anything.'],
+[1,'The KV cache','size maths, paging, reuse','The model\'s working memory for each conversation. It decides how many people one GPU can serve.'],
+[2,'Quantization','FP8, INT4, GGUF, AWQ','Store each weight in fewer bits. The model gets smaller and faster, and at some point worse.'],
+[2,'Batching','static, continuous, chunked','One reading of the weights can serve many people. This is the biggest single lever in serving.'],
+[2,'Decoding tricks','speculation, prompt caching','Do less work for the same answer: guess ahead and check, or reuse what you already computed.'],
+[2,'Picking the model per request','routing, distillation, limits','The cheapest token is the one a smaller model writes, or that nobody writes at all.'],
+[3,'Inference servers','llama.cpp, vLLM, SGLang','The programs that put all of Part 2 to work, and how to choose one without a benchmark war.'],
+[3,'The serving system','gateway, queues, fallbacks','The model server is one box. The service is everything that protects it and covers for it.'],
+[3,'Measuring and capacity','load tests, cost per 1M','Turn "can it handle us?" into a number you can defend in a meeting.'],
+[3,'Quality under limits','evals, regressions, guards','Every speed-up is a chance to break answers. Tests are what let you move fast.'],
+[4,'Hardware and hosting','GPU tiers, cloud, on-prem','Which chip, whose building, and when owning beats renting.'],
+[4,'Sovereign deployment','the hospital box, end to end','Everything in the course, put inside one building that must work with the internet cable unplugged.']];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pad=n=>String(n).padStart(2,'0');
+const store={get(k){try{return JSON.parse(localStorage.getItem('infeng:'+k))}catch{return null}},set(k,v){try{localStorage.setItem('infeng:'+k,JSON.stringify(v))}catch{}}};
+const score=n=>{const a=Object.values(store.get('q'+n)||{});return{ok:a.filter(x=>x.ok).length,done:a.length,all:store.get('t'+n)||12}};
+const cache={};
+const load=async n=>cache[n]??=await fetch(`chapters/ch${pad(n)}.html`).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text()});
+
+function tabs(cur){
+  $('#tabs').innerHTML=`<a class="plain" href="#map"${cur==='map'?' aria-current="page"':''}>Map</a>`+CH.map((c,i)=>`<a href="#chapter-${i+1}" style="--c:var(--l${c[0]})" title="${esc(c[1])}"${cur===i+1?' aria-current="page"':''}>${cur===i+1?(i+1)+'. '+esc(c[1]):i+1}</a>`).join('')+`<a class="plain" href="#glossary"${cur==='glossary'?' aria-current="page"':''}>Glossary</a>`;
+  const a=$('#tabs [aria-current]'),b=$('#tabs');if(a)b.scrollLeft=a.offsetLeft-b.clientWidth/2+a.offsetWidth/2;
+}
+function map(){
+  const rows=PARTS.map((p,k)=>`<div class="row" style="--c:var(--l${k+1})"><div><h2>${p[0]}</h2><p>${p[1]}</p></div><div class="stops">${CH.map((c,i)=>{if(c[0]!==k+1)return'';const s=score(i+1);return`<a href="#chapter-${i+1}" data-n="${i+1}">${esc(c[1])}<small>${s.done?`quiz ${s.ok}/${s.all}`:esc(c[2])}</small></a>`}).join('')}</div></div>`).join('');
+  const t=CH.map((c,i)=>score(i+1)),ok=t.reduce((a,s)=>a+s.ok,0),done=t.reduce((a,s)=>a+s.done,0);
+  $('#main').innerHTML=`<h1>Inference Engineering</h1><p class="lede">How to run a model so that it is fast, affordable, correct and still up tomorrow. Fourteen chapters, read in order or by line.</p>
+  <div class="map">${rows}</div><p><b>${done?`${ok} right of ${done} answered so far.`:'No quiz answered yet.'}</b> Scores stay in this browser.</p>
+  <div class="chap" style="margin:32px 0 0"><h2>Four systems you will meet in every chapter</h2>
+  <div class="real"><section><h3>Boli on the Mac</h3><p>Gemma 4 E4B, 4-bit, on llama.cpp on an Apple M5 with 16 GB, behind a Cloudflare tunnel. Real measurements.</p></section>
+  <section><h3>The hospital box</h3><p>One server with an RTX PRO 6000 (96 GB), about 200 staff, no internet needed to answer. A design, not yet built.</p></section>
+  <section><h3>Sajilo</h3><p>The application level: hosted models, routed by job, with speech streamed as it is written.</p></section>
+  <section><h3>Big public services</h3><p>Thousands of GPUs. Useful for contrast, and as a warning about copying them too early.</p></section></div>
+  <h2>How to read it</h2><p>Each chapter has the plain idea, a picture, the terms, the numbers worth remembering, the four systems, a small design exercise with a worked answer, and a 12-question quiz. The maths fits on paper. Code appears only as short snippets.</p>
+  <p><b>Where the numbers come from.</b> "Measured" means run on Boli's Mac: the first probes on 23 and 24 November 2026, the Jawaf tests in November and December, and a new benchmark on 3 December for this course. Outside facts were checked on 3 December 2026 and are linked at the end of each chapter. <span class="unv">estimate</span> marks a planning guess and <span class="unv">unverified</span> a claim without a primary source.</p>
+  <p>The hospital work and Boli itself are model-serving inference: your own model on your own hardware. Sajilo is application-level inference: someone else's model, your routing and streaming. You need both halves.</p>
+  <p>ShipIt HQ's existing Inference course is the builder's version: install, run, deploy, add keys. This one is the design version: why it behaves that way and how to size it.</p></div>`;
+}
+const FILL={blue:'#d8ecfa',green:'#d9f0df',yellow:'#fdecb8',pink:'#fbdcd6',grey:'#eaeef1',violet:'#e7e1f8',white:'#ffffff'};
+/* Diagram spec, one shape a line: view W H | label; box X Y W H colour title | small | small; arrow X1 Y1 X2 Y2 [dash]; t X Y words; c X Y words */
+function dia(src){
+  let W=720,H=240,label='',o='';const id='a'+Math.random().toString(36).slice(2,8);
+  for(const raw of src.trim().split('\n')){const l=raw.trim();if(!l)continue;const[k,...r]=l.split(' ');
+    if(k==='view'){const[a,b]=l.slice(5).split('|');[W,H]=a.trim().split(' ').map(Number);label=(b||'').trim()}
+    else if(k==='box'){const[x,y,w,h]=r.slice(0,4).map(Number),ls=r.slice(5).join(' ').split('|').map(s=>s.trim()),y0=y+h/2-(ls.length-1)*9+5;
+      o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${FILL[r[4]]}" stroke="#333"/>`+ls.map((s,i)=>`<text x="${x+w/2}" y="${y0+i*18}" text-anchor="middle" font-size="${i?13:14}" font-weight="${i?400:600}">${esc(s)}</text>`).join('')}
+    else if(k==='arrow')o+=`<line x1="${r[0]}" y1="${r[1]}" x2="${r[2]}" y2="${r[3]}" stroke="#222" stroke-width="1.8"${r[4]?' stroke-dasharray="5 4"':''} marker-end="url(#${id})"/>`;
+    else if(k==='line')o+=`<polyline points="${r.join(' ')}" fill="none" stroke="#222" stroke-width="2"/>`;
+    else if(k==='t'||k==='c')o+=`<text x="${r[0]}" y="${r[1]}" font-size="13.5"${k==='c'?' text-anchor="middle"':''}>${esc(r.slice(2).join(' '))}</text>`;
+  }
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" font-family="Instrument Sans,system-ui,sans-serif" fill="#000"><defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#222"/></marker></defs>${o}</svg>`;
+}
+const f=(x,d=1)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d}):'-';
+const CALC={
+ speed:{t:'Speed ceiling and memory',i:[['Parameters used per token (billions)',31],['Bits per weight',4.5],['Memory bandwidth (GB/s)',1597],['Memory (GB)',96]],
+  r:([p,b,w,m])=>{const g=p*b/8;return`Weights read per token: ${f(g)} GB. Ceiling for one stream: <b>${f(w/g,0)} tokens/s</b>; expect about 50 to 70% of it. ${g<m*.9?`Memory left after the weights: ${f(m-g)} GB, before KV cache and buffers.`:'The weights do not fit with room to work.'}`}},
+ kv:{t:'KV cache size',i:[['Layers with their own cache',32],['KV heads per layer',8],['Head size',128],['Bytes per number (FP16 = 2)',2],['Tokens per conversation',8192],['Conversations at once',24]],
+  r:([l,h,d,b,t,c])=>{const k=2*l*h*d*b;return`${f(k/1024)} KiB per token. One conversation: ${f(k*t/2**30,2)} GiB. All of them: <b>${f(k*t*c/2**30,1)} GiB</b>.`}},
+ cap:{t:'How many at once, and what a million tokens costs',i:[['Requests in the busiest hour',1200],['Seconds per answer',8],['Surge factor',4],['Machine cost per hour (USD)',2.5],['Output tokens/s when busy',1031],['Share of the time it is busy (%)',10]],
+  r:([q,s,x,c,t,u])=>{const L=q/3600*s;return`Average in flight: ${f(L)}. Plan for <b>${Math.ceil(L*x-1e-9)} at once</b>. Cost at full load: $${f(c/(t*3600/1e6),2)} per 1M output tokens. At ${f(u)}% busy: <b>$${f(c/(t*3600/1e6)/(u/100),2)}</b>.`}}};
+function calc(el){const c=CALC[el.dataset.calc],id=el.dataset.calc;
+  el.innerHTML=`<h3>${c.t}</h3><form>${c.i.map((x,i)=>`<label for="${id}${i}">${x[0]}<input id="${id}${i}" type="number" step="any" min="0" value="${x[1]}"></label>`).join('')}</form><output aria-live="polite"></output>`;
+  const run=()=>{el.querySelector('output').innerHTML=c.r([...el.querySelectorAll('input')].map(x=>+x.value))};
+  el.addEventListener('input',run);el.querySelector('form').addEventListener('submit',e=>e.preventDefault());run()}
+const order=(n,s)=>{const a=[...Array(n).keys()];let v=s*7919+17;for(let i=n-1;i>0;i--){v=v*16807%2147483647;const j=v%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+/* Quiz text: "? question", "+ right option", "- wrong option", "! why" */
+function parse(src){const q=[];for(const l of src.trim().split('\n').map(s=>s.trim())){const v=l.slice(2);if(l[0]==='?')q.push({q:v,o:[]});else if(l[0]==='+')q.at(-1).o.push([v,1]);else if(l[0]==='-')q.at(-1).o.push([v,0]);else if(l[0]==='!')q.at(-1).w=v}return q}
+function quiz(el,n){
+  const qs=parse(el.textContent),box=document.createElement('section');el.replaceWith(box);store.set('t'+n,qs.length);
+  const draw=()=>{const a=store.get('q'+n)||{};
+    box.innerHTML=`<h2 id="quiz">Quiz</h2><p class="tally"><span aria-live="polite"></span><button class="btn" type="button" id="reset${n}">Clear my answers</button></p><ol class="qs"></ol>`;
+    const tally=()=>{const s=score(n);box.querySelector('.tally span').textContent=`${s.ok} right of ${s.done} answered, ${qs.length} questions`};
+    box.querySelector('#reset'+n).onclick=()=>{store.set('q'+n,{});draw()};
+    qs.forEach((q,i)=>{const li=document.createElement('li'),ord=order(q.o.length,n*100+i);
+      li.innerHTML=`<p>${i+1}. ${esc(q.q)}</p>${ord.map(k=>`<button class="opt" type="button" data-k="${k}">${esc(q.o[k][0])}</button>`).join('')}<p class="why" aria-live="polite"></p>`;
+      const paint=k=>{li.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.o[b.dataset.k][1])b.classList.add('right');else if(+b.dataset.k===k)b.classList.add('wrong')});
+        li.querySelector('.why').innerHTML=`<b class="${q.o[k][1]?'y':'n'}">${q.o[k][1]?'Right.':'Not quite.'}</b> ${esc(q.w)}`};
+      li.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;const k=+b.dataset.k;a[i]={k,ok:!!q.o[k][1]};store.set('q'+n,a);paint(k);tally()});
+      if(a[i]&&q.o[a[i].k])paint(a[i].k);box.querySelector('.qs').append(li)});
+    tally()};
+  draw();
+}
+async function glossary(){
+  $('#main').innerHTML='<div class="chap"><h1>Glossary</h1><p>Gathering the terms.</p></div>';
+  const all=(await Promise.all(CH.map((_,i)=>load(i+1)))).flatMap((h,i)=>{const d=new DOMParser().parseFromString(h,'text/html');return[...d.querySelectorAll('.terms dt')].map(t=>({t:t.textContent.trim(),d:t.nextElementSibling.innerHTML,n:i+1}))}).sort((a,b)=>a.t.localeCompare(b.t,'en'));
+  if(location.hash!=='#glossary')return;
+  $('#main').innerHTML=`<div class="chap"><h1>Glossary</h1><p><label for="find">Every term in the course, ${all.length} in all. Type to filter.</label></p><p><input class="find" id="find" type="search" autocomplete="off"></p><dl class="terms"></dl></div>`;
+  const list=q=>{const r=all.filter(x=>(x.t+' '+x.d).toLowerCase().includes(q.toLowerCase()));$('.terms').innerHTML=r.map(x=>`<dt>${esc(x.t)}</dt><dd>${x.d} <a href="#chapter-${x.n}">Chapter ${x.n}</a></dd>`).join('')||'<dt>No match</dt><dd>Try a shorter word.</dd>'};
+  $('#find').addEventListener('input',e=>list(e.target.value));list('');
+}
+async function chapter(n){
+  const c=CH[n-1],html=await load(n);if(location.hash!=='#chapter-'+n)return;
+  $('#main').innerHTML=`<article class="chap" style="--c:var(--l${c[0]})"><p class="part">${PARTS[c[0]-1][0]}, chapter ${n} of 14</p><h1>${esc(c[1])}</h1><p class="lede">${esc(c[3])}</p>${html}<nav class="pager" aria-label="Next and previous">${n>1?`<a href="#chapter-${n-1}">Back: ${esc(CH[n-2][1])}</a>`:'<a href="#map">Course map</a>'}${n<14?`<a href="#chapter-${n+1}">Next: ${esc(CH[n][1])}</a>`:'<a href="#glossary">Glossary</a>'}</nav></article>`;
+  document.querySelectorAll('script.dia').forEach(s=>{const g=document.createElement('figure');g.className='dia';g.innerHTML=`<div tabindex="0">${dia(s.textContent)}</div><figcaption>${s.dataset.cap}</figcaption>`;s.replaceWith(g)});
+  document.querySelectorAll('[data-calc]').forEach(calc);
+  document.querySelectorAll('script.quiz').forEach(s=>quiz(s,n));
+}
+async function show(){
+  const h=location.hash.slice(1),m=/^chapter-(\d+)$/.exec(h),n=m&&+m[1];
+  if(h==='quiz')return;
+  const cur=n>=1&&n<=14?n:h==='glossary'?h:'map';tabs(cur);
+  try{if(cur==='map')map();else if(cur==='glossary')await glossary();else await chapter(cur);scrollTo(0,0)}
+  catch(e){$('#main').innerHTML=`<h1>This page did not load</h1><p>${esc(e.message)}. Check the connection and reload.</p>`}
+}
+addEventListener('hashchange',show);show();
+}</script></body></html>

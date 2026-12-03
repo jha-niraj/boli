@@ -1,0 +1,130 @@
+<h2>The plain idea</h2>
+<p>Two ways to do less work for the same answer.
+<p><b>Speculative decoding.</b> A junior drafts the next few words; the senior checks them all in one look. A small fast <b>draft</b> guesses, say, 4 tokens. The big model checks the 4 together, which costs about as much as writing one. It keeps the correct run, fixes the first wrong one, and continues. Done properly, the output follows the big model's own choices.
+<p><b>Prefix caching.</b> If 500 requests begin with the same 2,000 tokens, read them once and keep the KV cache. Hosted providers sell the same idea as <b>prompt caching</b>, with a discount.
+<script type="text/plain" class="dia" data-cap="One round of speculative decoding. Four guesses checked together: two kept, one corrected, one thrown away. Three tokens for about the price of one step.">
+view 720 220 | A draft proposes four tokens and the main model accepts two and corrects the third
+box 10 30 130 50 violet Draft guesses | small, fast
+arrow 142 55 168 55
+box 170 30 120 50 white the
+box 300 30 120 50 white ward
+box 430 30 120 50 white opens
+box 560 30 120 50 white on
+box 10 130 130 50 blue Main model | checks all at once
+arrow 142 155 168 155
+box 170 130 120 50 green the | kept
+box 300 130 120 50 green ward | kept
+box 430 130 120 50 yellow closes | corrected
+box 560 130 120 50 grey dropped
+arrow 230 82 230 128
+arrow 360 82 360 128
+arrow 490 82 490 128
+arrow 620 82 620 128
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>Speculative decoding<dd>Guess several tokens cheaply, then verify them together with the main model.
+<dt>Draft model<dd>The small model that guesses.
+<dt>Acceptance rate<dd>The share of guesses the main model agrees with. It decides whether the trick pays.
+<dt>MTP<dd>Multi-token prediction: extra heads or a small companion that let a model draft for itself.
+<dt>EAGLE-3<dd>A trained drafter that reads the main model's internal states.
+<dt>N-gram drafting<dd>Guess by copying from text already in the prompt. No extra model. Great for summaries and edits.
+<dt>Prefix caching<dd>Reusing KV cache for an identical beginning, on your own server.
+<dt>Prompt caching<dd>The same idea sold by a hosted API, at a lower price per reused token.
+<dt>TTL<dd>Time to live: how long a cached prefix is kept.</dl>
+<h2>Numbers and rules of thumb</h2>
+<p>If each guess is right with chance <i>a</i> and you draft <i>k</i> tokens, the average tokens per round is:
+<pre><code>(1 - a^(k+1)) / (1 - a)      a = 0.7, k = 4   ->  (1 - 0.168) / 0.3 = 2.8</code></pre>
+<p>The real gain is lower, because drafting and checking are not free.
+<div class="scroll"><table><tr><th>On one RTX PRO 6000 (community test)<th>Plain<th>With drafting<th>Gain
+<tr><td>Gemma 4 26B A4B + MTP, 1 user<td>216 tok/s<td>272<td>1.26x
+<tr><td>Gemma 4 31B + DFlash, 1 user<td>56<td>120<td>2.1x
+<tr><td>Gemma 4 31B + DFlash, 8 users in total<td>416<td>711<td>1.7x</table></div>
+<p>The gain shrinks as the batch fills, because drafting uses the spare compute that batching also wants.
+<div class="scroll"><table><tr><th>Claude API, USD per 1M tokens, 3 December 2026<th>Input<th>5-minute cache write<th>Cache read<th>Output
+<tr><td>Haiku 5.5, prompt up to 100,000 tokens<td>0.10<td>0.125<td>0.01<td>0.50
+<tr><td>Haiku 5.5, longer prompts<td>0.50<td>0.625<td>0.05<td>2.50
+<tr><td>Sonnet 5.5<td>2.00<td>2.50<td>0.10<td>10.00</table></div>
+<p>A read costs 10% of input on Haiku and 5% on Sonnet. A cache write costs 1.25 times, so one reuse already pays back.
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>Prefix reuse is already on, and cut TTFT 13 times in the repeat test. Drafting is off. llama-server offers MTP, EAGLE-3 and n-gram types; whether any helps E4B on an M5 is untested.</section>
+<section><h3>The hospital box</h3><p>Fixed rules first, retrieved passages next, question last. N-gram drafting suits answers that quote the policy word for word.</section>
+<section><h3>Sajilo</h3><p>System prompt and tools must be frozen text in a fixed order. Today's date and the customer's name go after the history. One changed character early on loses every token after it.</section>
+<section><h3>Big public services</h3><p>They route a conversation back to the machine that already holds its cache, and store older cache in cheaper memory.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>A chat sends a 6,000-token fixed prefix plus 500 new tokens, and gets 200 tokens back, 1,000 times a day on Sonnet 5.5. Price a day with no caching, then with every call reading the prefix from cache (ignore the few writes). What breaks it if someone adds "Current time: 14:32:07" at the top?
+<details><summary>Worked answer</summary><p>No cache: input 6,500 x 1,000 = 6.5M x $2 = $13; output 0.2M x $10 = $2. Total $15. Cached: 6M x $0.10 = $0.60; 0.5M x $2 = $1; output $2. Total $3.60, or 76% less. The clock at the top changes every second, so the prefix never matches. You also pay the 1.25 write price each time: 6M x $2.50 = $15, plus $1 and $2, gives $18. Worse than no caching at all.</details></div>
+<script type="text/plain" class="quiz">
+? What does the draft model do?
++ Guesses several next tokens cheaply
+- Writes the final answer alone
+- Compresses the prompt
+- Checks the main model's grammar
+! The main model still decides.
+? Why is checking 4 guesses cheap?
++ They are known, so they are processed together like prefill
+- The main model only checks the first and last guess
+- The draft model has already run the main model's layers
+- Checking runs on the CPU
+! One pass over the weights covers all four.
+? What most decides whether drafting helps?
++ Acceptance rate
+- Screen size
+- Number of users registered
+- Licence type
+! Wrong guesses are wasted work.
+? a = 0.5 and k = 1. Average tokens per round?
++ 1.5
+- 2
+- 1
+- 0.5
+! (1 - 0.25) / 0.5 = 1.5.
+? Why does drafting help less on a full batch?
++ It competes for compute the batch is already using
+- The draft model gets fewer tokens of context
+- The main model stops checking on a full batch
+- Users type more slowly
+! Drafting works best with spare compute.
+? Which task suits n-gram drafting best?
++ Rewriting a document with small edits
+- Writing an original story from one line
+- Answering a question with no source text
+- Picking a random number
+! The output repeats text that is already in the prompt.
+? Prefix caching needs what to match?
++ The same tokens from the very start
+- Any shared paragraph anywhere
+- The same user
+- The same answer
+! Reuse stops at the first difference.
+? Where should today's date go?
++ After the stable prefix and history
+- The first line of the system prompt
+- Inside every tool description
+- It must be left out always
+! Things that change belong at the end.
+? A Haiku 5.5 prompt of 90,000 tokens grows to 110,000. What happens?
++ All its tokens move to the 5x price tier
+- Only the 10,000 extra tokens cost 5x more
+- Only the output tokens move to the higher tier
+- Nothing
+! Over 100,000 the higher rate applies to the whole request.
+? A prefix is written to the 5-minute cache and read once. Better than no cache?
++ Yes: 1.25 + 0.10 is less than 2
+- No, writes never pay back
+- Equal
+- Only with 100 reads
+! On Haiku a read is 0.1 of input; two plain sends cost 2.
+? Can correct speculative decoding make answers worse?
++ No in principle, since the main model verifies every token
+- Yes, because the draft model's words are never checked again
+- Yes, because it lowers the precision of the main model's weights
+- Only in English
+! Small numeric differences and bugs still make testing wise.
+? On the Mac, which of these is already active?
++ Prefix reuse
+- EAGLE-3 drafting
+- MTP drafting
+- A paid cache tier
+! The repeat test reused 1,026 tokens; drafting is off.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://platform.claude.com/docs/en/about-claude/pricing">Claude API pricing</a><li><a href="https://docs.vllm.ai/en/stable/features/speculative_decoding/">vLLM: speculative decoding</a><li><a href="https://arxiv.org/abs/2211.17192">Speculative decoding paper</a><li><a href="https://github.com/kelnei/vllm-gemma4">Community benchmark: drafters on RTX PRO 6000</a><li><code>llama-server --help</code> on Boli's Mac (version 1.0.0); <code>AGENTS.md</code> section 12 for the frozen-prefix rule.</ul>

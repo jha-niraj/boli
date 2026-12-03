@@ -1,0 +1,124 @@
+<h2>The plain idea</h2>
+<p>A bus costs nearly the same to drive with 1 passenger or 30. Reading the weights from memory is the drive. <b>Batching</b> lets many requests share one trip: the server reads the weights once and writes one token for each person on board.
+<ul><li><b>Static batching</b>: wait for a full bus, and nobody gets off until the last passenger arrives. One long answer holds everyone.
+<li><b>Continuous batching</b>: people get on and off at every stop, meaning at every token. This is what modern servers do.
+<li><b>Chunked prefill</b>: a newcomer with a huge prompt boards in pieces, so the others do not freeze.</ul>
+<script type="text/plain" class="dia" data-cap="Three seats over time. In the static batch, finished seats sit empty. In the continuous batch, new requests take them at once.">
+view 720 300 | Static batching leaves seats idle; continuous batching fills them
+t 10 22 Static
+box 80 34 150 28 blue A
+box 230 34 300 28 grey idle
+box 80 66 450 28 green B
+box 80 98 240 28 yellow C
+box 320 98 210 28 grey idle
+box 534 34 170 28 violet D starts late
+t 10 162 Continuous
+box 80 174 150 28 blue A
+box 230 174 300 28 violet D
+box 80 206 450 28 green B
+box 80 238 240 28 yellow C
+box 320 238 380 28 pink E
+t 80 290 time runs left to right
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>Batch<dd>Requests that share a pass through the model.
+<dt>Static batching<dd>A fixed group that starts and ends together.
+<dt>Continuous batching<dd>The group changes at every token step. Also called in-flight batching.
+<dt>Scheduler<dd>The part of the server that decides, each step, who gets prefill and who gets a token.
+<dt>Chunked prefill<dd>Splitting a long prompt across several steps, mixed with other people's decode.
+<dt>Token budget<dd>The most tokens processed in one step. In vLLM: <code>max_num_batched_tokens</code>.
+<dt>Max sequences<dd>The most requests in a batch. In vLLM: <code>max_num_seqs</code>.
+<dt>Head-of-line blocking<dd>One big job at the front holding up the small ones behind it.</dl>
+<h2>Numbers and rules of thumb</h2>
+<p>Gemma 4 26B A4B (4-bit) on one RTX PRO 6000, 1,024-token prompts and 1,024-token answers, from a public community benchmark:
+<div class="scroll"><table><tr><th>Requests at once<th>Total output<th>About per user
+<tr><td>1<td>207 tok/s<td>207
+<tr><td>8<td>1,159 tok/s<td>145
+<tr><td>32<td>2,932 tok/s<td>92
+<tr><td>64<td>4,247 tok/s<td>66</table></div>
+<p>From 1 to 64 people, the total rose 20 times while each person kept about a third of their speed. The per-user column is total divided by requests, so it includes the wait. With 8,192-token prompts, 64 at once gave 2,299 tok/s and a median 5.9 s to the first token.
+<ul><li>vLLM's guidance: a smaller token budget (such as 2,048) gives smoother streams; a larger one gives faster first tokens; above 8,192 for throughput.<li>Batching helps until either memory for KV cache runs out or compute fills up.<li>Batch jobs nobody is waiting for belong at night or at low priority.</ul>
+<pre><code>vllm serve MODEL --max-num-seqs 32 --max-num-batched-tokens 4096</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>llama-server batches continuously by default. Four at once gave 55.8 tok/s in total against 23.5 for one. The M5 runs out of headroom early, so this will not scale to 40.</section>
+<section><h3>The hospital box</h3><p>At shift change many people ask in the same ten minutes. Batching is why one card can cope. Document loading must run at low priority, never beside the morning rush.</section>
+<section><h3>Sajilo</h3><p>No batch to manage. But the provider's off-line "batch" price, half the normal rate, suits overnight work such as summaries.</section>
+<section><h3>Big public services</h3><p>Traffic is steady enough to keep batches full all day. That, more than cheap hardware, is how their prices get so low.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>Staff complain that text freezes for a second now and then. The logs show each freeze starts when someone uploads a long discharge summary to be read. What is happening, and which two settings or rules would you change first?
+<details><summary>Worked answer</summary><p>A long prefill is taking whole steps, so everybody else's decode waits. First lower the token budget, for example from 8,192 to 2,048, so the prefill is cut into smaller chunks. Then limit prompt size, or send long documents through a separate low-priority queue. Accept the trade: the uploader waits a little longer for their first word. Measure ITL p99 before and after.</details></div>
+<script type="text/plain" class="quiz">
+? Why is batching so effective in decode?
++ One reading of the weights serves many requests
+- Each request gets its own copy of the weights
+- It lets the model skip layers for easy requests
+- It compresses the prompt
+! Memory reading is the limit, and it is shared.
+? What is wrong with static batching for chat?
++ Finished requests wait for the longest one
+- Requests must all have the same prompt
+- Each request needs its own GPU memory bank
+- It needs more weights
+! Seats sit idle and newcomers wait.
+? In continuous batching, when can a new request join?
++ At the next token step
+- When the batch empties
+- Once a minute
+- After a restart
+! The group is rebuilt every step.
+? What does chunked prefill protect?
++ Other users' steady token stream
+- The uploader's own first-token time
+- The KV cache from running out of space
+- The disk
+! A long prompt no longer takes over a whole step.
+? Raising the token budget generally improves which number?
++ Time to first token
+- Smoothness for people already streaming
+- Memory use
+- Model quality
+! More prompt tokens fit each step, at the cost of longer steps.
+? Total is 2,932 tok/s at 32 requests. About what per person?
++ 92 tok/s
+- 2,932 tok/s
+- 32 tok/s
+- 9 tok/s
+! 2,932 / 32 = 91.6.
+? From 1 to 64 requests the total rose about 20 times, not 64. Why?
++ Compute and memory limits begin to bite
+- Requests above 8 are handled one by one
+- The benchmark gave shorter answers at 64
+- The model changed
+! Sharing helps until another limit is reached.
+? Which one caps batch size through memory?
++ KV cache space
+- Number of CPU fans
+- Tokenizer size
+- The HTTP port
+! Every request on board carries its own cache.
+? Where should a 5,000-document overnight job run?
++ At low priority, outside busy hours
+- In the same queue, first come first served
+- On the reception desk PC
+- At shift change, when the GPU is warm
+! Nobody is waiting for it, so it should never delay someone who is.
+? A single user tests an empty server and sees 207 tok/s. What will they see at 9 am?
++ Less, because the batch is shared
+- Exactly 207
+- More, because it is warmed up
+- Nothing
+! Per-user speed falls as the batch fills.
+? What is head-of-line blocking?
++ A big job delaying small ones behind it
+- Two requests sharing one KV cache block
+- A long answer that is cut off by its limit
+- Running out of disk
+! Chunking and separate queues reduce it.
+? Why can big services charge so little per token?
++ Their batches stay full most of the day
+- They use models without a KV cache at all
+- They run only at night when power is cheap
+- They only answer short prompts
+! Utilisation spreads the fixed cost over more tokens.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://docs.vllm.ai/en/stable/configuration/optimization/">vLLM: optimization and tuning</a><li><a href="https://github.com/kelnei/vllm-gemma4">Community benchmark: Gemma 4 on RTX PRO 6000</a> (one person's tests; quantization of this sweep taken from the repo's default)<li><a href="https://www.usenix.org/conference/osdi22/presentation/yu">Orca, the paper that introduced iteration-level scheduling</a><li>Measured: Mac benchmark, 3 December 2026.</ul>

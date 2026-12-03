@@ -1,0 +1,131 @@
+<h2>The plain idea</h2>
+<p><b>Sovereign</b> means the organisation controls where its data goes and can keep working without anyone else's permission. For the hospital: the model, the documents, the search index and the logs sit in its building, and the assistant still answers with the internet cable unplugged.
+<p>The model is the smaller half of the job. The larger half is power cuts, updates, backups, who may see what, and what happens at 3 am. This chapter puts every earlier decision in one place.
+<script type="text/plain" class="dia" data-cap="The hospital box. Solid: always on, inside the building. Dashed: only when the hospital switches it on.">
+view 720 330 | Staff reach the web app, which uses search and the model on one server; support and updates come by a controlled path
+box 10 110 110 60 grey Staff | hospital network
+arrow 122 140 158 140
+box 160 100 130 80 blue Web app | sign-in, roles | queue of 16
+arrow 292 120 338 70
+arrow 292 140 338 140
+arrow 292 160 338 210
+box 340 36 190 56 green vLLM | Gemma 4, FP8
+box 340 112 190 56 violet Postgres + pgvector | documents, audit log
+box 340 188 190 56 yellow bge-m3 embeddings | small, separate
+box 560 36 150 56 pink Fallback | search pages only
+box 560 112 150 56 grey Backup | nightly, tested
+arrow 532 140 558 140
+arrow 532 64 558 64 dash
+box 160 262 210 50 white UPS, then generator
+box 400 262 310 50 white Boli support by VPN, signed updates
+arrow 265 260 225 182
+arrow 470 260 440 246 dash
+</script>
+<h2>The decisions, in chapter order</h2>
+<div class="scroll"><table><tr><th>Question<th>Choice for about 200 staff<th>From
+<tr><td>How many at once?<td>11 planned, 16 tested <span class="unv">estimate</span><td>2, 11
+<tr><td>Which model?<td>Test 26B A4B and 31B on the hospital's questions; take the faster one if both pass<td>8, 12
+<tr><td>What precision?<td>FP8 weights, 16-bit cache to start<td>5
+<tr><td>Does it fit?<td>31B: 31 GB + 16 x 1.5 GB = 55 GB of 96. Yes<td>3, 4
+<tr><td>Is it fast enough?<td>Vendor test, 31B FP8, 12 to 24 at once: median TTFT averaged 0.73 s, about 27 tok/s each, but worst p99 TTFT 19 s<td>6
+<tr><td>Which server?<td>vLLM, version pinned<td>9
+<tr><td>What when busy or broken?<td>Bounded queue, then search results without the model<td>10
+<tr><td>Where?<td>Their server room, one RTX PRO 6000<td>13</table></div>
+<h2>Terms</h2>
+<dl class="terms"><dt>Sovereign AI<dd>AI whose data, model and operation stay under the organisation's or country's control.
+<dt>Air-gapped<dd>Physically without an outside network connection. Stricter than "no internet needed".
+<dt>Open-weight model<dd>A model whose weights you may download and run. Read its licence. Gemma 4 is listed as Apache 2.0.
+<dt>RAG<dd>Retrieval-augmented generation: find relevant passages, then answer from them.
+<dt>Signed update<dd>A package with a cryptographic signature, so the box accepts only genuine updates.
+<dt>Rollback<dd>Returning to the last working version quickly.
+<dt>RPO / RTO<dd>How much data you may lose / how long you may be down.
+<dt>Audit log<dd>A record of who asked what and which documents were used.
+<dt>UPS<dd>A battery that carries the box until the generator starts, or long enough to shut down cleanly.
+<dt>Runbook<dd>Written steps for a known problem, usable by someone tired.</dl>
+<h2>Numbers and rules of thumb</h2>
+<ul><li>99.5% uptime allows 3.6 hours down in a 30-day month; 99.9% allows 43 minutes. One box cannot honestly promise 99.9%.<li>UPS on paper: 0.9 kW for 15 minutes is 225 Wh. Buy about double for ageing and losses.<li>Keep two versions of the model on disk. Rollback should take minutes, not a download.<li>An untested backup is a hope. Restore it once before go-live, then every quarter.<li>Health check: ask a real question every minute and time it. "The port is open" proves little.<li>Turn off telemetry and model downloads, then test with the cable out.</ul>
+<pre><code>HF_HUB_OFFLINE=1 VLLM_NO_USAGE_STATS=1 \
+  vllm serve /models/gemma-4-31b-fp8 --host 127.0.0.1 --max-model-len 8192 --max-num-seqs 16</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>Own model on own hardware, but not sovereign end to end: it passes a Cloudflare tunnel, Neon holds the data and Workers AI makes the embeddings. Good practice for the box, with every outside part named.</section>
+<section><h3>The hospital box</h3><p>It replaces those: local Postgres with pgvector, local bge-m3, local files. Same app, different plumbing. Boli's support enters only through a VPN the hospital turns on.</section>
+<section><h3>Sajilo</h3><p>The opposite end. Speech and text go to outside providers, so the job is consent, sending less, and working offline for simple turns.</section>
+<section><h3>Big public services</h3><p>Some offer private or regional versions. That can meet a location rule. It does not keep working when the link is down.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>It is 7 am, shift change. Power fails, the generator takes 40 s, and the box restarts because the UPS battery was old. Write the order in which things should come back, what staff see meanwhile, and two things to change afterwards.
+<details><summary>Worked answer</summary><p>Order: disks and Postgres, web app with search only, embeddings, then vLLM (about 10 s to read 31 GB at 3 GB/s, plus start-up), then one real test question, then switch the chat back on. Staff see "Assistant is starting. Search works now." Once the app is up, nobody sees a blank page. Afterwards: test the UPS under load every quarter with a replacement date on the battery, and alert IT when it reports weak. Also time a full restart and write that number in the runbook.</details></div>
+<script type="text/plain" class="quiz">
+? What is the simplest proof the assistant works offline?
++ Unplug the internet cable and ask questions
+- Check that the firewall blocks incoming calls
+- Read the list of installed containers
+- Ask the vendor
+! Test it before go-live and after every update.
+? 31 GB of weights plus 16 conversations at 1.5 GB. Total?
++ 55 GB
+- 47 GB
+- 32.5 GB
+- 96 GB
+! 31 + 24, leaving room in 96 GB.
+? Which promise is honest for one server?
++ A response time for faults, plus a modest uptime target
+- 99.99% uptime, because the hardware is server grade
+- No downtime, as long as updates are signed
+- Zero maintenance
+! One box has single points of failure.
+? 99.5% uptime over 30 days allows how much downtime?
++ 3.6 hours
+- 43 minutes
+- 22 hours
+- 5 minutes
+! 720 hours x 0.005.
+? Why keep two model versions on disk?
++ Fast rollback without a download
+- So the two can vote on each answer
+- So half the staff can use each one
+- vLLM requires it
+! An offline box cannot fetch the old one.
+? What does a signed update protect against?
++ Accepting a fake or altered package
+- Losing the update during a power cut
+- A new version that answers more slowly
+- Wrong passwords
+! The signature shows who made it and that it is unchanged.
+? Best health check for the model?
++ A timed real question every minute
+- Checking that the port accepts connections
+- Watching the GPU utilisation graph
+- Looking at the lights
+! It tests the part people use.
+? The model is down. What should staff get?
++ Search results from the same documents
+- The same question sent to a hosted API
+- An answer from the model's last saved chat
+- A guess
+! Keeps them working and keeps data inside.
+? The vendor test showed a 0.73 s typical median TTFT but a 19 s worst p99. What does that tell you?
++ The tail needs its own test and limit at your load
+- Median TTFT is the number to promise, so accept it as it is
+- The card is too small for a 31B model at this precision
+- TTFT does not matter
+! Cap the queue and test at 16 with real prompts.
+? Is Boli on the Mac fully sovereign?
++ No, the tunnel, database and embeddings are outside
+- Yes, because the weights are open and run locally
+- Yes, because the tunnel encrypts the traffic
+- No, because it uses llama.cpp
+! Follow the data, not just the weights.
+? Why test a restore, not only take backups?
++ A backup you cannot restore is worthless
+- Restoring a backup makes the next one smaller
+- A restore is needed before the model can load
+- It trains the model
+! Faults show up only on the way back.
+? Both models pass the hospital's question set. Which do you pick?
++ The faster one, usually the 26B A4B
+- The one with the bigger number
+- Both at once for every question
+- Neither
+! Quality bars decide who may enter; speed picks among those who passed.
+</script>
+<h2>Sources</h2><ul class="src"><li>Full hospital plan: <code>docs/artifacts/sovereign-hospital.html</code>.<li><a href="https://huggingface.co/blog/hexgridcloud/gemma-4-31b-vllm-on-rtx-6000-pro">Gemma 4 31B FP8 on RTX PRO 6000</a> (a vendor's test, 4,096-token limit, chat-style prompts)<li><a href="https://huggingface.co/google/gemma-4-E4B">Gemma 4 licence on Hugging Face</a><li><a href="https://docs.vllm.ai/en/stable/usage/usage_stats.html">vLLM: usage statistics and how to turn them off</a><li>Meets ShipIt Inference 3.2 and 3.4.</ul>

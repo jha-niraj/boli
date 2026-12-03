@@ -1,0 +1,122 @@
+<h2>The plain idea</h2>
+<p>An <b>inference server</b> loads the weights, holds the KV cache, runs the scheduler and answers HTTP. Nearly all speak the same OpenAI-style API, so you can change the server without changing your app. That is the safety net: choose a sensible one, keep the API standard, move on.
+<p>The main question is not "which is fastest?" but "how many people at once, on what hardware, and who will look after it?"
+<script type="text/plain" class="dia" data-cap="A choice that covers most cases. The app talks to the same API in all of them.">
+view 720 270 | Decision from one app API to llama.cpp, vLLM, SGLang or TensorRT-LLM
+box 250 10 220 48 grey Your app | OpenAI-style API
+arrow 290 60 95 108
+arrow 335 60 272 108
+arrow 385 60 448 108
+arrow 430 60 625 108
+box 10 110 165 60 green llama.cpp | Mac, CPU, one small GPU
+box 190 110 165 60 blue vLLM | GPU, many users
+box 370 110 165 60 violet SGLang | heavy prefix sharing
+box 550 110 160 60 yellow TensorRT-LLM | NVIDIA, tuned fleet
+c 92 196 a few users
+c 272 196 default for a service
+c 452 196 agents, shared prompts
+c 630 196 a team to tune it
+c 360 245 Start on the left. Move right only when a measurement tells you to.
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>Inference server<dd>The program that loads a model and serves requests. Also called an engine or runtime.
+<dt>llama.cpp / llama-server<dd>A C++ engine for GGUF models. Runs on Macs, CPUs and most GPUs.
+<dt>vLLM<dd>A Python-based GPU server built for many users. Origin of PagedAttention.
+<dt>SGLang<dd>A GPU server known for reusing shared prefixes and for structured output.
+<dt>RadixAttention<dd>SGLang's method: keep cached prefixes in a tree so any request can find the longest match.
+<dt>TensorRT-LLM<dd>NVIDIA's own engine for its GPUs.
+<dt>TGI<dd>Hugging Face's earlier server. Archived in March 2026; do not start on it.
+<dt>Tensor parallelism<dd>Splitting each layer across GPUs so a bigger model fits.
+<dt>Day-0 support<dd>A server can run a new model the day it is released.</dl>
+<h2>Numbers and rules of thumb</h2>
+<div class="scroll"><table><tr><th>Server<th>Latest, early December 2026<th>Worth knowing
+<tr><td>vLLM<td>0.34.0, 16 November<td>KV cache sized after warm-up by default; <code>gpu_memory_utilization</code> now defaults to 1.0. Old tuning guides are out of date
+<tr><td>SGLang<td>0.5.23, 2 November<td>Version starts with 0: pin it
+<tr><td>TensorRT-LLM<td>1.3.0, 20 November<td>PyTorch is now the only backend; the old compile step (<code>trtllm-build</code>) is gone
+<tr><td>llama.cpp<td>1.0.0, build 12359, on Boli's Mac<td>Continuous batching on; 4 slots chosen automatically</table></div>
+<ul><li>Public comparisons disagree about the winner. Most depend on one model, one GPU and one prompt shape.<li>Comparisons from before late 2026 may test a TensorRT-LLM that no longer exists in that form.<li>Pin the exact version. Upgrade on purpose, with Chapter 12's tests.<li>Never expose a raw model server to the internet. Put the gateway in front.</ul>
+<pre><code>vllm serve google/gemma-4-26B-A4B-it --max-model-len 8192 --max-num-seqs 32
+curl localhost:8000/v1/chat/completions -H 'Content-Type: application/json' -d '{"model":"google/gemma-4-26B-A4B-it","messages":[{"role":"user","content":"Namaste"}]}'</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>llama.cpp is right here: Apple GPU, GGUF file, a handful of users. bge-m3 embeddings ran on a second llama-server, then moved to Cloudflare Workers AI. All vectors in one database must come from one embedding model.</section>
+<section><h3>The hospital box</h3><p>vLLM for chat, because 16 or more people may ask at once. A small separate server for bge-m3. Keep llama.cpp with a 4-bit model as the tested emergency fallback.</section>
+<section><h3>Sajilo</h3><p>No server to run. The same advice applies one level up: use one SDK so the provider can change.</section>
+<section><h3>Big public services</h3><p>Their own engines, or heavily modified open ones, with a team for each. Their choice says little about yours.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>Pick a server for each and give one reason. (a) A clinic with a Mac mini and 5 staff. (b) A bank with two H100s and 300 users on one shared 4,000-token system prompt. (c) A laptop demo with no internet.
+<details><summary>Worked answer</summary><p>(a) llama.cpp: Apple GPU and few users. (b) vLLM or SGLang: both reuse prefixes. Run both for a day on the bank's real prompts and choose on p95 TTFT at 40 at once; if they tie, take the one your team knows. (c) llama.cpp: one program, one file, easy to copy. No one needs TensorRT-LLM yet.</details></div>
+<script type="text/plain" class="quiz">
+? Why does a common API shape matter so much?
++ You can change the server without changing the app
+- The server can then share its KV cache with other servers
+- The model gives the same answers on every server
+- It removes the need for tests
+! It keeps the decision reversible.
+? Best first server for a Mac with five users?
++ llama.cpp
+- TensorRT-LLM
+- TGI
+- A multi-GPU SGLang cluster
+! It targets Apple GPUs and small loads.
+? Best default for one NVIDIA card and many users?
++ vLLM
+- A web browser
+- TGI
+- A spreadsheet
+! Continuous batching, paging and wide model support.
+? What is SGLang especially known for?
++ Finding and reusing shared prefixes
+- Running large models on CPUs alone
+- Compiling a model for one specific GPU
+- Being written in Go
+! RadixAttention keeps them in a tree.
+? What is TGI's status?
++ Archived since March 2026
+- The newest server
+- Required by vLLM
+- A paid NVIDIA product
+! Its README points to vLLM, SGLang, llama.cpp and MLX.
+? A 2025 guide says TensorRT-LLM needs a slow compile step. In 1.3.0?
++ That step was removed
+- It now takes a week
+- It is required twice
+- It moved to the browser
+! PyTorch is the only backend and trtllm-build is gone.
+? A blog shows server X 29% faster. What do you do?
++ Test with your model, card and prompts
+- Switch, since 29% is larger than noise
+- Average several blog results and pick the top
+- Buy more GPUs
+! Rankings flip with the workload.
+? Why pin the server version?
++ Defaults change between releases, as vLLM 0.34's did
+- Old versions stop working when a new one is released
+- The model's weights are tied to one server version
+- It makes the model smarter
+! An unplanned default change is an unplanned risk.
+? Where should a raw model server listen?
++ On a private address behind the gateway
+- On the public internet, protected by a long model name
+- On the same public port as the website
+- On port 80 of the website
+! The gateway does keys, limits and logging.
+? Half your chunks were embedded by model A and half by model B. Result?
++ Search breaks, because the vectors do not compare
+- Search works, because vectors of equal length always compare
+- Search works but returns twice as many results
+- Only speed changes
+! One database, one embedding model.
+? When do you need tensor parallelism?
++ When one GPU cannot hold or feed the model
+- Whenever two GPUs are installed in the same machine
+- Whenever more than ten people are connected
+- To add a language
+! Splitting adds communication cost, so avoid it when one card works.
+? Two servers tie on your test. How do you choose?
++ The one your team can operate
+- The longest name
+- The newest release
+- The one with more stars today
+! Someone has to fix it at 3 am.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://github.com/vllm-project/vllm/releases">vLLM releases</a><li><a href="https://github.com/sgl-project/sglang/releases">SGLang releases</a><li><a href="https://github.com/NVIDIA/TensorRT-LLM/releases/tag/v1.3.0">TensorRT-LLM 1.3.0</a><li><a href="https://github.com/huggingface/text-generation-inference">TGI repository</a><li><a href="https://arxiv.org/abs/2312.07104">SGLang paper</a><li>Meets ShipIt Inference 1.2, which installs llama.cpp step by step.</ul>

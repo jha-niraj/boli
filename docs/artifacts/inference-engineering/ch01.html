@@ -1,0 +1,119 @@
+<h2>The plain idea</h2>
+<p><b>Training</b> changes a model's weights. <b>Inference</b> uses the finished weights to answer. The model reads text as <b>tokens</b>, small pieces of words, and does one thing: given all the tokens so far, score every possible next token. The server picks one, adds it to the end, and asks again.
+<p>A request therefore has two phases that behave differently:
+<ol><li><b>Prefill</b>: read the whole prompt. Its tokens are already known, so they are processed together, in parallel. Lots of arithmetic. It ends with the first output token.
+<li><b>Decode</b>: write the answer, one token per step. Step 40 needs the token from step 39, so one conversation cannot run ahead. Little arithmetic per step, lots of memory reading.</ol>
+<p>Long prompts make you wait before the first word. Long answers make you wait until the last one. When something is slow, ask first: which phase?
+<script type="text/plain" class="dia" data-cap="One measured request on Boli's Mac, 3 December 2026: 1,035 prompt tokens, 128 output tokens. Decode is 12% as many tokens as prefill but takes 3.6 times as long.">
+view 720 215 | Timeline of a request: prefill takes 1.0 seconds, decode takes 3.7 seconds
+box 10 60 80 60 grey Request | arrives
+arrow 92 90 112 90
+box 114 50 128 80 blue Prefill | 1,035 tokens | 1.0 s
+box 242 50 460 80 green Decode, one token at a time | 128 tokens | 3.7 s
+line 242,140 242,160
+c 242 180 first word appears
+line 700,140 700,160
+t 600 180 last word, 4.7 s
+t 114 36 about 1,009 tokens/s
+t 400 36 about 34 tokens/s
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>Inference<dd>Running a trained model to get an output. The weights do not change.
+<dt>Token<dd>The unit a model reads and writes. Often a short word or part of one.
+<dt>Tokenizer<dd>The fixed table that turns text into token numbers and back. Each model family has its own.
+<dt>Prefill<dd>Processing the prompt, in parallel, up to the first output token.
+<dt>Decode<dd>Producing the output tokens one step at a time.
+<dt>Autoregressive<dd>Each new token depends on all the earlier ones, including the model's own.
+<dt>Context window<dd>The most tokens, prompt plus answer, that one request may hold.
+<dt>Sampling<dd>Choosing the next token from the scores. Temperature controls how adventurous the choice is.
+<dt>Weights<dd>The learned numbers in the model, also called parameters.</dl>
+<h2>Numbers and rules of thumb</h2>
+<div class="scroll"><table><tr><th>Rule<th>Why it helps
+<tr><td>English is roughly 4 characters, or 0.75 words, per token<td>1,000 tokens is about 750 words. Good enough for a first budget.
+<tr><td>Nepali can cost more tokens per word, in Devanagari or Romanized<td>It depends on the tokenizer. Count your own text with the model's tokenizer before you price anything.
+<tr><td>Prefill runs many times faster per token than decode<td>About 30 times on the Mac run above. The ratio varies by machine and batch.
+<tr><td>Request time = wait in queue + prefill + (output tokens - 1) x time per token<td>The most useful formula in the course.</table></div>
+<pre><code>0.00 s queue + 1.03 s prefill + 127 x 0.029 s = 4.7 s</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>A short /v1 answer measured 1.5 s end to end, with 33 tokens in all. Most small jobs finish fast because they decode little: a one-label classification took 0.4 s.</section>
+<section><h3>The hospital box</h3><p>A nurse asks one line, but the request carries policy passages found by search. Planning shape: 3,000 tokens in, 250 out <span class="unv">estimate</span>. Prefill matters here.</section>
+<section><h3>Sajilo</h3><p>A spoken turn has three parts: speech to text, the model, text to speech. A 20-word reply limit keeps decode, and the speaking after it, short.</section>
+<section><h3>Big public services</h3><p>They face the same two phases, with so much traffic that some run prefill and decode on different machines (Chapter 10).</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>On the Mac, prefill runs at 1,000 tokens/s and decode at 34 tokens/s. A Jawaf question sends 2,400 prompt tokens and gets 100 tokens back. Estimate the model time. Then say which helps more: halving the prompt, or halving the answer?
+<details><summary>Worked answer</summary><p>Prefill 2,400 / 1,000 = 2.4 s. Decode 100 / 34 = 2.9 s. Total about 5.3 s, inside the 4.6 to 7.1 s median seen in Jawaf's tests (which also include search and checks). Halving the prompt saves 1.2 s; halving the answer saves 1.5 s. They are close, so do both: better passages, shorter replies.</details></div>
+<script type="text/plain" class="quiz">
+? What does inference change in the model's weights?
++ Nothing
+- It adjusts them slightly after each answer
+- It updates only the last layer
+- It rewrites them when the context fills
+! Inference only reads the weights. Changing them is training or fine-tuning.
+? Why can prefill process many tokens at once?
++ All the prompt tokens are already known
+- Prompt tokens are smaller than output tokens
+- The server skips most layers
+- Prompts are never longer than the cache
+! Nothing has to be generated first, so positions can be computed in parallel.
+? Why can't one conversation decode token 40 before token 39?
++ Token 39 is part of the input for token 40
+- The network sends tokens in order
+- The tokenizer allows one token per second
+- The GPU has only one core
+! That dependency is what autoregressive means.
+? A user pastes a 20-page document and asks for one word. Which phase dominates?
++ Prefill
+- Decode
+- Sampling
+- Tokenizing
+! Thousands of tokens are read and one or two are written.
+? A user asks for a 1,500-word essay with a one-line prompt. Which phase dominates?
++ Decode
+- Prefill
+- Queueing, always
+- Loading the weights
+! About 2,000 tokens are written one step at a time.
+? About how many tokens is 750 words of English?
++ 1,000
+- 750
+- 250
+- 7,500
+! One token is about 0.75 words in English.
+? Why should you not reuse the English rule for Devanagari?
++ The tokenizer may split Nepali into more pieces per word
+- Nepali text always needs exactly one token per letter
+- The context window is measured in words for Nepali
+- Nepali text is always shorter
+! It depends on the tokenizer, so count real text.
+? Prefill takes 1 s and decode runs at 25 tokens/s. Roughly how long is a 100-token answer?
++ 5 s
+- 1.4 s
+- 4 s
+- 25 s
+! 1 s + 100 / 25 = 5 s. Strictly, 99 decode steps, since prefill gives the first token.
+? What ends at the moment the first output token appears?
++ Prefill
+- Decode
+- The context window
+- The connection
+! Prefill produces the scores for the first new token.
+? A request has an 8,192-token window and 8,000 prompt tokens. What happens if it asks for 1,024 output tokens?
++ It cannot fit; there is room for 192
+- The window grows by 832 to make room for it
+- The server drops the first 832 prompt tokens silently
+- It only costs more
+! Prompt and answer share the window.
+? Temperature is set to 0. What changes?
++ The server picks the top-scored token each time
+- The model skips the layers that add randomness
+- The answer gets shorter and costs fewer tokens
+- The weights shrink
+! It affects the choice, not the cost of computing the scores.
+? Your chat feels slow to start but then types quickly. Where do you look first?
++ Queue time and prefill
+- Decode speed
+- The maximum output length
+- Font loading in the browser
+! The delay is before the first token, so it is waiting or prompt processing.
+</script>
+<h2>Sources</h2><ul class="src"><li>Measured: Boli's Mac benchmark, 3 December 2026 (llama.cpp 1.0.0, Gemma 4 E4B Q4_0, Apple M5) and <code>ml/llm/NOTES-gemma4-e4b.md</code>.<li>Meets ShipIt Inference 1.1, which walks through the generation loop by hand.</ul>

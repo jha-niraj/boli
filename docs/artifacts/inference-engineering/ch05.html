@@ -1,0 +1,120 @@
+<h2>The plain idea</h2>
+<p>A weight stored in 16 bits can be 65,536 different values. Stored in 4 bits, only 16. <b>Quantization</b> groups weights into small blocks, stores each block's scale precisely, then stores every weight as a coarse step on that scale. Think of rounding prices to the nearest ten rupees: the bill is nearly right, and the book is thinner.
+<p>Because decode is limited by reading memory (Chapter 3), halving the bytes can nearly double one user's speed. It also frees memory for more conversations. The cost is small errors that usually do not matter, until they do: rare languages, exact numbers and long reasoning tend to suffer first.
+<script type="text/plain" class="dia" data-cap="Gemma 4 31B weights at different precisions, drawn to scale. 4.5 bits includes the block scales.">
+view 720 220 | Weight sizes: 62 GB at 16-bit, 31 GB at 8-bit, 17 GB at 4-bit
+t 10 45 BF16
+box 100 22 600 36 pink 62 GB
+t 10 105 FP8
+box 100 82 300 36 yellow 31 GB
+t 10 165 4-bit
+box 100 142 168 36 green 17.4 GB
+t 420 106 half the bytes, very small quality loss
+t 290 166 a quarter of the bytes, test it on your own language
+t 100 205 Less to read per token means faster decode for one user
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>Precision<dd>How many bits store each number.
+<dt>BF16 / FP16<dd>16-bit formats. The usual "full" precision for inference.
+<dt>FP8<dd>8-bit floating point. Fast on recent NVIDIA cards and close to the original.
+<dt>INT4 / INT8<dd>Whole-number formats, with a scale per block.
+<dt>NVFP4<dd>NVIDIA's 4-bit floating format, run natively by Blackwell cards such as the RTX PRO 6000.
+<dt>GGUF<dd>llama.cpp's single-file model format. Names such as Q4_0 and Q4_K_M say how the weights are packed.
+<dt>AWQ<dd>Activation-aware weight quantization. Protects the weights that matter most, found by running sample text.
+<dt>GPTQ<dd>Quantizes layer by layer and corrects for the error it just made.
+<dt>Calibration data<dd>Sample text used to choose the scales. Use your own languages.
+<dt>QAT<dd>Quantization-aware training. The model practises with rounding, so it loses less.</dl>
+<h2>Numbers and rules of thumb</h2>
+<div class="scroll"><table><tr><th>Choice<th>Bits per weight<th>Use it when
+<tr><td>BF16<td>16<td>You need the reference to compare with
+<tr><td>FP8<td>8<td>It fits. The safe default for a GPU service
+<tr><td>GGUF Q8_0<td>8.5<td>llama.cpp, quality first
+<tr><td>GGUF Q4_K_M<td>about 4.8<td>llama.cpp, the usual balance
+<tr><td>GGUF Q4_0<td>4.5<td>Simple and quick; Boli's file today
+<tr><td>NVFP4<td>about 4.5<td>Blackwell card, after your own quality test</table></div>
+<ul><li>Below 4 bits, expect clear damage in small models.<li>A bigger model at 4-bit often beats a smaller one at 16-bit of the same size. Test, do not assume.<li>Quantized weights and a quantized KV cache are separate choices with separate risks.</ul>
+<pre><code>llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 -c 8192
+vllm serve RedHatAI/gemma-4-31B-it-FP8-block --max-model-len 8192</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>At 16 bits the model would not fit in 16 GB of memory beside macOS. At Q4_0 it is a 4.6 GB file using about 5 to 6 GB. Some Nepali slips (Hindi words in replies) may come from the base model or from rounding. Only a side-by-side with Q8 would tell. That test has not been run.</section>
+<section><h3>The hospital box</h3><p>Start at FP8: 31 GB of weights in 96 GB leaves room. Move to 4-bit only if speed demands it and the hospital's question set still passes.</section>
+<section><h3>Sajilo</h3><p>The provider decides precision and does not say. The same model name can behave differently after a change, so keep a small test set (Chapter 12).</section>
+<section><h3>Big public services</h3><p>They quantize too, because it cuts the bill. They can also afford training that makes the model tolerate it.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>You have 24 GB of VRAM, want 10 conversations at 1 GiB each, and keep 2 GB for buffers. Which precision lets you run a 14B model? What is your test plan before choosing it?
+<details><summary>Worked answer</summary><p>Room for weights: 24 - 10.7 - 2 = about 11.3 GB. 14B at 16-bit is 28 GB, at 8-bit 14 GB, at 4.5 bits 7.9 GB. Only 4-bit fits. Plan: run the same 40 to 100 real questions through 8-bit (with fewer conversations) and 4-bit, with the same prompts and settings. Compare correct answers, refusals, script and numbers. If 4-bit loses more than you accept, cut conversations or choose a smaller model at 8-bit.</details></div>
+<script type="text/plain" class="quiz">
+? What does quantization change?
++ How many bits store each weight
+- How many layers the model has
+- The context window
+- The tokenizer
+! Same structure, coarser numbers.
+? Why does it usually speed up decode?
++ Fewer bytes are read per token
+- Fewer layers are run per token
+- The batch becomes smaller per step
+- The answer gets shorter
+! Decode is memory-bound.
+? Weights for 12B at 8-bit?
++ 12 GB
+- 24 GB
+- 6 GB
+- 96 GB
+! 12 x 8 / 8 = 12.
+? Why is Q4_0 4.5 bits, not 4?
++ Each block also stores a scale
+- It is rounded up for safety
+- It includes the tokenizer
+- Half the weights are 5-bit
+! 32 weights at 4 bits plus a 16-bit scale is 4.5 bits each.
+? What is GGUF?
++ llama.cpp's model file format
+- A GPU brand
+- A quantization maths formula
+- A benchmark
+! It can hold many precisions.
+? What makes AWQ "activation-aware"?
++ It uses sample text to find weights that matter most
+- It activates more layers when a question is hard
+- It changes precision while the model is answering
+- It works only while training
+! Those weights are protected from error.
+? You serve Nepali. What calibration text should you use?
++ Text like your users', including Nepali
+- English only, because weights have no language
+- Random text, so that no language is favoured
+- None is ever used
+! The scales fit what they have seen.
+? Which is the safest first choice on a 96 GB card for a 31B model?
++ FP8
+- 2-bit
+- 16-bit with 30 conversations
+- The smallest file you can find
+! 31 GB fits well and quality stays close.
+? What often fails first at low precision?
++ Rare languages, exact numbers and long reasoning
+- Short greetings and common English phrases
+- Output length limits and stop words
+- The licence
+! Common patterns survive rounding best.
+? 4-bit passed your English tests. Ship it for Nepali?
++ No, test Nepali separately
+- Yes, language does not matter
+- Yes, if it is faster
+- No, 4-bit never works
+! Damage is uneven across languages.
+? The weights are FP8 but the KV cache is 16-bit. Is that allowed?
++ Yes, they are separate settings
+- No, they must always match exactly
+- Yes, but only when batching is off
+- Only without batching
+! Choose and test each on its own.
+? Boli makes odd Hindi slips at Q4_0. What is the right conclusion today?
++ Unknown until compared with a higher precision
+- Q4_0 caused them, since 4-bit harms Nepali
+- The base model caused them, since Q4_0 is safe
+- The tunnel caused them
+! A fair side-by-side is the only way to tell.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://github.com/vllm-project/llm-compressor">vLLM LLM Compressor</a> (FP8, AWQ, GPTQ for vLLM)<li><a href="https://arxiv.org/abs/2306.00978">AWQ paper</a> and <a href="https://arxiv.org/abs/2210.17323">GPTQ paper</a><li><a href="https://huggingface.co/blog/hexgridcloud/gemma-4-31b-vllm-on-rtx-6000-pro">Gemma 4 31B FP8 on RTX PRO 6000</a> (vendor test)<li>Measured: <code>ml/llm/NOTES-gemma4-e4b.md</code>.</ul>

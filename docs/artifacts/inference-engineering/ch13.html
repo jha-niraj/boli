@@ -1,0 +1,114 @@
+<h2>The plain idea</h2>
+<p>Buy in this order: <b>enough memory</b> for weights and conversations, then <b>bandwidth</b> for speed, then everything else. After the card comes the place: someone else's API, a rented GPU, your own server in a data centre, or a box in your building. Moving down that list gives you more control and more of the work.
+<script type="text/plain" class="dia" data-cap="Four places to run a model. Choose the first one that meets the data rules.">
+view 720 200 | Four hosting choices from hosted API to on-premises, with control and work increasing to the right
+box 10 30 160 76 grey Hosted API | pay per token | nothing to run
+box 190 30 160 76 blue Rented GPU | pay per hour | you run software
+box 370 30 160 76 violet Colocation | your server | their power, network
+box 550 30 160 76 green On-prem | your building | all of it is yours
+arrow 10 145 710 145
+c 360 172 more control over data, more work, more money up front
+</script>
+<h2>Terms</h2>
+<dl class="terms"><dt>On-demand<dd>Rent by the hour or second and stop when you like.
+<dt>Reserved<dd>A lower rate for a commitment of months or years.
+<dt>Spot<dd>Spare capacity, cheap, taken back with little warning. Not for a live service on its own.
+<dt>Colocation<dd>Your hardware in someone's data centre. They supply power, cooling and network.
+<dt>On-premises<dd>Hardware in your own building.
+<dt>TCO<dd>Total cost of ownership: purchase, power, cooling, repairs, people and downtime.
+<dt>ECC memory<dd>Memory that detects and fixes small errors. Wanted for 24-hour service.
+<dt>MIG<dd>Splitting one GPU into isolated parts. The RTX PRO 6000 Server card allows up to four.
+<dt>NVLink<dd>NVIDIA's fast link between GPUs. NVIDIA's RTX PRO 6000 Server page lists PCIe Gen 5 and no NVLink.
+<dt>TDP<dd>The power a card is designed to draw, and so the heat you must remove.</dl>
+<h2>Numbers and rules of thumb</h2>
+<div class="scroll"><table><tr><th>Hardware<th>Memory, bandwidth<th>Rent per hour, median Nov 2026<th>Suits
+<tr><td>RTX PRO 6000<td>96 GB, 1.6 TB/s<td>$2.50 (3 GPU clouds)<td>One organisation, up to about 31B dense in comfort
+<tr><td>H100<td>80 GB, 3.35 TB/s<td>$4.15<td>Speed, linked GPUs
+<tr><td>H200<td>141 GB, 4.8 TB/s<td>$5.40<td>Large models, long context
+<tr><td>B200<td>179 GiB as listed by the price tracker<td>$8.25<td>Big fleets
+<tr><td>L40S<td>about 48 GB<td>$1.55<td>Smaller models</table></div>
+<ul><li>Prices vary widely by seller. A second tracker of 9 providers puts the RTX PRO 6000 at $1.64 to $5.50, median $3.39.<li>Buying one: <b>$16,000</b> on NVIDIA's marketplace on 2 December 2026, up from $8,565 at launch. The hospital chapter used $13,250 from June; redo its quote.<li>The card may draw up to 600 W. A whole server near 900 W is a fair plan <span class="unv">estimate</span>, or about 650 units of electricity a month if it ran flat out.<li>Two cards do not automatically double speed. Two separate copies of a model are simpler and survive one failure.</ul>
+<pre><code>break-even hours = purchase price / (rent per hour - your running cost per hour)</code></pre>
+<h2>In the four systems</h2>
+<div class="real"><section><h3>Boli on the Mac</h3><p>Already paid for, quiet and good for learning. It also sleeps, updates itself and shares its memory with a browser. The next step is a monthly GPU, rented, once there is steady use to measure.</section>
+<section><h3>The hospital box</h3><p>Landed server: about $23,000 to $33,000 <span class="unv">estimate</span>. That is the hospital chapter's $20,000 to $30,000 plus the card's rise since June. Duty and freight need a written quote.</section>
+<section><h3>Sajilo</h3><p>Hosted API, rightly. Low traffic, no private model, and the best small models are cheap. Review only if a data rule changes.</section>
+<section><h3>Big public services</h3><p>Own or lease whole data centres and, in some cases, design chips. At their size a 5% saving pays for a team.</section></div>
+<h2>Design exercise</h2>
+<div class="ex"><p>A server costs $28,000 landed. Running it costs $0.10 an hour in electricity (0.9 kW at Rs 15 a unit, an assumption). Renting the same card is $2.50 an hour, all day. When does owning win? What if you need it only 10 hours a day? What did this leave out?
+<details><summary>Worked answer</summary><p>28,000 / 2.40 = 11,667 hours, about 16 months running all day. At 10 hours a day, and if you really stop the rental at night, 1,167 days, or 3.2 years. By then the card is old. Left out: the person who looks after it, repairs, a spare, insurance, resale value, and the weeks it takes to buy. For the hospital, the question is settled first by data rules and by the internet being allowed to fail.</details></div>
+<script type="text/plain" class="quiz">
+? What do you size first?
++ Memory
+- Colour of the case
+- Number of fans
+- Disk brand
+! If it does not fit, speed is irrelevant.
+? What comes second for an LLM?
++ Memory bandwidth
+- Display outputs
+- Cable length
+- The web server
+! It sets decode speed.
+? Where would you start with low, uneven traffic and no data restriction?
++ A hosted API
+- An 8-GPU server
+- Colocation
+- A hospital basement
+! Pay only for what you use.
+? What makes spot GPUs risky for a live assistant?
++ They can be taken back at short notice
+- They run models at a lower precision
+- They cannot keep a KV cache in memory
+- They cost more
+! Use them for jobs that can restart.
+? $24,000 server, $2.50 rent, $0.10 running cost. Break-even?
++ 10,000 hours
+- 9,600 hours
+- 24,000 hours
+- 1,000 hours
+! 24,000 / 2.40.
+? 10,000 hours running day and night is about how long?
++ 14 months
+- 3 months
+- 5 years
+- 1 week
+! 417 days.
+? Why does ECC matter in a hospital server?
++ It finds and fixes memory errors during 24-hour use
+- It doubles the bandwidth when the server is running all day
+- It encrypts patient data while the model is using it
+- It cools the card
+! Silent errors are hard to trace.
+? Two RTX PRO 6000s for one hospital. Simplest robust layout?
++ One copy of the model on each
+- One model split across both, always
+- One card kept in a drawer unlabelled
+- One for day, one for night
+! Either can fail and the other still serves.
+? What does MIG give you?
++ Isolated slices of one GPU
+- A fast link between two GPUs
+- Extra memory borrowed from the CPU
+- A cheaper licence
+! Useful for keeping embeddings away from chat, at the cost of fixed slices.
+? Why must the hospital's earlier quote be redone?
++ The card rose from $13,250 to $16,000 since June
+- The card fell from $16,000 to $13,250, so they overpay
+- The June quote was for a card with less memory
+- Servers became free
+! Prices older than a few weeks are stale in this market.
+? A trader quotes a price with no duty or freight. What do you do?
++ Ask for a landed price in writing
+- Add a fixed 10% and treat it as final
+- Compare it directly with US shop prices
+- Assume duty is zero
+! Landed cost is the only one the hospital pays.
+? When is buying justified even if renting is cheaper?
++ When data must stay inside, or work must go on offline
+- When the GPU will be busy for about two hours a day
+- When the model is likely to be replaced within months
+- Never
+! Those are requirements, not savings.
+</script>
+<h2>Sources</h2><ul class="src"><li><a href="https://tools.finitizer.com/gpu-rental-prices">GPU rental medians, November 2026</a><li><a href="https://www.thundercompute.com/blog/nvidia-rtx-pro-6000-pricing">RTX PRO 6000 prices, 2 December 2026</a> (a vendor's page)<li><a href="https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/">NVIDIA: RTX PRO 6000 Blackwell Server Edition</a><li>NVIDIA pages for <a href="https://www.nvidia.com/en-us/data-center/h100/">H100</a> and <a href="https://www.nvidia.com/en-us/data-center/h200/">H200</a><li>The hospital chapter: <code>docs/artifacts/sovereign-hospital.html</code>.</ul>
