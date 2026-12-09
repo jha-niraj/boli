@@ -4,7 +4,8 @@ import { ArtFrame } from "./frame"
 import { KuraScene } from "./kura/kura-scene"
 import { PixelStory } from "./story/pixel-story"
 import { TeamSection } from "./team/team"
-import { ValleyHero } from "./valley/valley"
+// The valley comes from @repo/brand so this tab shows the people the site shows (owner, 2026-12-10).
+import { ValleyHero } from "@repo/brand/art/valley/valley"
 
 /*
  * The Art tab (round 3): P1-V3 day and golden hour, the story scenes, Team v2 and the Kura scene - one kit, one
