@@ -3,7 +3,7 @@ import { cn } from "@repo/ui/lib/utils"
 import { ArtRoot } from "@repo/brand/art/art-root"
 import { DhakaStrip } from "@repo/brand/dhaka-strip"
 import { DISPLAY } from "@repo/brand/type"
-import { Kicker } from "./section"
+import { Kicker, TwoLine } from "./section"
 
 /*
  * The hero every public page shares (owner, 2026-11-24): an editorial kicker, a Fraunces title, one line, and the
@@ -13,6 +13,7 @@ import { Kicker } from "./section"
 export function PageHero({
     kicker,
     title,
+    second,
     line,
     art,
     artAspect,
@@ -22,6 +23,8 @@ export function PageHero({
 }: {
     kicker: ReactNode
     title: ReactNode
+    /** The italic second line of the title (owner, 2026-12-10); `title` is then the upright first line. */
+    second?: ReactNode
     line: ReactNode
     /** The vignette (any pixel scene); it fills the frame. */
     art: ReactNode
@@ -52,7 +55,7 @@ export function PageHero({
                         )}
                         style={DISPLAY.display}
                     >
-                        {title}
+                        <TwoLine first={title} second={second} />
                     </h1>
                     <p className="mt-5 max-w-xl font-sans text-base leading-7 text-boli-text sm:text-lg sm:leading-8">{line}</p>
                     {children ? <div className="mt-7">{children}</div> : null}

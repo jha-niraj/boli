@@ -3,6 +3,7 @@ import { ArtRoot } from "@repo/brand/art/art-root"
 import { VALLEY_DAY } from "@repo/brand/art/valley/palette"
 import { DhakaStrip } from "@repo/brand/dhaka-strip"
 import { DISPLAY } from "@repo/brand/type"
+import { TwoLine } from "./section"
 
 /*
  * The full-screen hero for landing-type pages (/jawaf, /kura, /products - owner, 2026-11-25: "the hero section should
@@ -16,6 +17,7 @@ export function ProductHero({
     id,
     badge,
     title,
+    second,
     line,
     actions,
     note,
@@ -28,6 +30,8 @@ export function ProductHero({
     /** A short status pill above the headline ("In pilot - we set it up with you"). */
     badge: ReactNode
     title: ReactNode
+    /** The italic second line of the headline (owner, 2026-12-10); `title` is then the upright first line. */
+    second?: ReactNode
     line: ReactNode
     actions: ReactNode
     /** One small line under the actions. */
@@ -45,7 +49,7 @@ export function ProductHero({
             <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 pb-8 pt-24 text-center sm:px-6 sm:pt-28">
                 <div className="inline-flex h-7 max-w-full items-center gap-2 truncate rounded-full bg-white/80 px-3 text-xs text-boli-text">{badge}</div>
                 <h1 id={`${id}-title`} className="mt-4 text-[48px] leading-[0.98] text-boli-ink sm:mt-5 sm:text-[68px] sm:leading-[0.95] lg:text-[80px]" style={DISPLAY.display}>
-                    {title}
+                    <TwoLine first={title} second={second} />
                 </h1>
                 <p className="mt-4 max-w-xl text-base leading-7 text-boli-ink sm:text-lg sm:leading-8">{line}</p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">{actions}</div>

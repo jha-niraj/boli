@@ -10,7 +10,7 @@ export const STORY = [
         title: "Open models exist, but need running",
         text: "The weights are free. Servers, memory and updates are not - and nobody runs a business on a model on their own laptop.",
     },
-    { n: "03", title: "Boli runs them for you", text: "We fine-tune, host and keep the model running, and price it in rupees." },
+    { n: "03", title: "Boli runs them for you", text: "We host the model and keep it running, and price it in rupees." },
     { n: "04", title: "Anyone builds on it", text: "A student, a shop or a developer anywhere in Nepal gets a key in a minute and builds." },
 ] as const
 

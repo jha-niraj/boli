@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { ArrowRight, Brain } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
 import { KuraScene } from "@repo/brand/art/kura/kura-scene"
@@ -15,24 +15,25 @@ import { CtaBand } from "@/app/_landing/cta-band"
 import { JsonLd } from "@/components/json-ld"
 import { FaqSection } from "@/components/public/faq-section"
 import { LanguageExchanges, type Exchange } from "@/components/public/language-exchanges"
-import { PixelIcon } from "@/components/public/pixel-icon"
 import { exampleTurn } from "@/components/public/pricing"
 import { PricingPacks } from "@/components/public/pricing-packs"
 import { DhakaBand, ProductHero } from "@/components/public/product-hero"
-import { Band, Kicker, Lead, SectionTitle } from "@/components/public/section"
-import { SKY_DECORATION, SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
-import { API_ORIGIN, KEYS_URL, KURA_URL, SIGNUP_URL } from "@/lib/app-links"
+import { Band, SectionHead } from "@/components/public/section"
+import { SKY_DECORATION, SKY_TEXT } from "@/components/public/tokens"
+import { API_ORIGIN, KURA_URL, SIGNUP_URL } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, faqSchema, kuraServiceSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
+import { CARD_SHADOW, KuraShowcase, SettingsCard, ThinkFrame } from "./_components/kura-mocks"
 
 /*
- * /kura (owner, 2026-11-25, round 2 "show, don't tell"): Kura's landing page - the /jawaf treatment, shorter. A
- * full-screen hero with the elder and the student talking by the stupa, then: the exchanges per script, Think mode as a
- * mock reply, settings as a mock panel beside the code tabs (the two end at the same bottom), how it is built (the open
- * model and what we add, as a model card - owner 2026-11-25: replaces the "your chats" mock, which read too light),
- * pricing as one card plus the packs, FAQ and the ask. Kura is LIVE: Service JSON-LD (kuraServiceSchema) + BreadcrumbList + FAQPage. Prices from
- * @repo/boli only.
+ * /kura (owner, 2026-11-25, round 2 "show, don't tell"; real-UI pass 2026-12-10, plan
+ * plan/web/site/site-redesign-hearagent.md task 5): Kura's landing page. A full-screen hero with the elder and the
+ * student by the stupa (the brand moment), then Kura itself in an app frame standing on the next band (the landing
+ * Showcase pattern), the exchanges per script, Think mode in a frame, settings beside the code tabs (the two end at the
+ * same bottom), how it is built (a model card), pricing as one strip plus the packs, FAQ and the ask. Every section title
+ * is two lines with an italic second line. Kura is LIVE: Service JSON-LD (kuraServiceSchema) + BreadcrumbList + FAQPage.
+ * Prices from @repo/boli only.
  */
 
 export const metadata: Metadata = pageMeta({
@@ -65,18 +66,6 @@ const EXCHANGES: readonly Exchange[] = [
         q: "Tomorrow ko meeting cancel bhayo, team lai inform garne message lekhdeu.",
         a: "Hi team, bholi ko meeting cancel bhayo. Naya time pachi share garchhu. Thank you!",
     },
-]
-
-/** Where a default sits in its range, as a percentage of the slider. */
-function at(value: number, range: { min: number; max: number }): number {
-    return Math.round(((value - range.min) / (range.max - range.min)) * 100)
-}
-
-const SLIDERS: readonly { name: string; value: string; pct: number; low: string; high: string }[] = [
-    { name: "Temperature", value: String(KURA_DEFAULTS.temperature), pct: at(KURA_DEFAULTS.temperature, KURA_LIMITS.temperature), low: "Steady", high: "Varied" },
-    { name: "Max tokens", value: KURA_DEFAULTS.maxTokens.toLocaleString("en-US"), pct: at(KURA_DEFAULTS.maxTokens, KURA_LIMITS.maxTokens), low: "Short", high: "Long, thinking included" },
-    { name: "Top-p", value: String(KURA_DEFAULTS.topP), pct: at(KURA_DEFAULTS.topP, KURA_LIMITS.topP), low: "Narrow", high: "Wide" },
-    { name: "Top-k", value: String(KURA_DEFAULTS.topK), pct: at(KURA_DEFAULTS.topK, KURA_LIMITS.topK), low: "Few words", high: "Many" },
 ]
 
 /** The model card in "How it is built": facts only, every value from @repo/boli. */
@@ -135,8 +124,6 @@ const KURA_FAQ: readonly { q: string; a: string }[] = [
     },
 ]
 
-const CARD_SHADOW = "shadow-[0_1px_2px_rgba(20,20,20,0.05),0_18px_40px_-24px_rgba(20,20,20,0.3)]"
-
 export default function KuraPage() {
     const samples = buildSamples({ baseUrl: API_ORIGIN })
     return (
@@ -159,11 +146,8 @@ export default function KuraPage() {
                         <span className="truncate">{KURA.name} - कुरा, conversation - live</span>
                     </>
                 }
-                title={
-                    <>
-                        Ask in the words <span className={SKY_TEXT}>you already use</span>
-                    </>
-                }
+                title="Ask in the words"
+                second="you already use."
                 line={`${KURA.subtitle}. It answers in the script you wrote in, on Boli's own open model.`}
                 actions={
                     <>
@@ -184,25 +168,31 @@ export default function KuraPage() {
                 phoneAspect={`${KURA_W} / ${KURA_H}`}
             />
 
+            {/* The product itself, standing on the next band. */}
+            <KuraShowcase />
+
             <Band id="what" tone="white" labelledBy="what-title">
-                <Kicker>What it is</Kicker>
-                <SectionTitle>
-                    <span id="what-title">A chat that reads the way Nepal types</span>
-                </SectionTitle>
-                <Lead>Latin letters, Devanagari, English - or switch halfway through. Example replies, shortened.</Lead>
+                <SectionHead
+                    align="center"
+                    kicker="What it is"
+                    id="what-title"
+                    title="A chat that reads"
+                    second="the way Nepal types."
+                    lead="Latin letters, Devanagari, English - or switch halfway through. Example replies, shortened."
+                />
                 <LanguageExchanges items={EXCHANGES} avatar className="mt-12 sm:mt-14" />
             </Band>
 
-            <DhakaBand />
-
-            <Band id="think" labelledBy="think-title" className="border-t-0">
+            <Band id="think" labelledBy="think-title">
                 <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
                     <div className="min-w-0">
-                        <Kicker>Think mode</Kicker>
-                        <SectionTitle>
-                            <span id="think-title">Let it think before it answers</span>
-                        </SectionTitle>
-                        <Lead>For sums, plans and anything with steps. The steps show above the reply.</Lead>
+                        <SectionHead
+                            kicker="Think mode"
+                            id="think-title"
+                            title="Let it think"
+                            second="before it answers."
+                            lead="For sums, plans and anything with steps. The steps show above the reply."
+                        />
                         <ul data-reveal="3" className="mt-6 flex flex-wrap gap-2">
                             {[`${KURA_DEFAULTS.think ? "On" : "Off"} by default`, "Takes longer", "Thinking counts as output"].map((t) => (
                                 <li key={t} className="inline-flex h-8 items-center rounded-full border border-boli-line bg-white px-3 text-xs text-boli-ink">
@@ -211,82 +201,28 @@ export default function KuraPage() {
                             ))}
                         </ul>
                     </div>
-                    <div data-reveal="1" className={cn("min-w-0 rounded-3xl border border-boli-line bg-white p-5 font-sans sm:p-6", CARD_SHADOW)}>
-                        <div className="flex justify-end">
-                            <p className="max-w-[85%] rounded-2xl rounded-br-md bg-boli-ground px-3.5 py-2 text-sm leading-6 text-boli-ink">2 kg chamal ko Rs 180, 5 kg ko kati?</p>
-                        </div>
-                        <div className={cn("mt-4 rounded-2xl px-4 py-3", SKY_SOFT_BG)}>
-                            <p className={cn("flex items-center gap-1.5 text-xs", SKY_TEXT)}>
-                                <Brain aria-hidden strokeWidth={1.75} className="size-3.5" /> Thought in 3 steps
-                            </p>
-                            <ol className="mt-2 grid gap-1 text-[13px] leading-5 text-boli-text">
-                                <li>1. 2 kg = Rs 180, so 1 kg = Rs 90.</li>
-                                <li>2. 5 kg = 5 x 90.</li>
-                                <li>3. 5 x 90 = 450.</li>
-                            </ol>
-                        </div>
-                        <div className="mt-4 flex items-start gap-2">
-                            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-boli-line">
-                                <BoliLogo wordmark={false} size={11} />
-                            </span>
-                            <p className="min-w-0 text-sm leading-6 text-boli-ink">5 kg chamal ko Rs 450 parcha.</p>
-                        </div>
+                    <div data-reveal="1" className="min-w-0">
+                        <ThinkFrame />
                     </div>
                 </div>
             </Band>
 
-            <Band id="code" tone="white" labelledBy="code-title">
-                <Kicker>Settings and code</Kicker>
-                <SectionTitle>
-                    <span id="code-title">Tune it, then take it into your code</span>
-                </SectionTitle>
-                <Lead>Settings apply to the next message. The Code tab turns your chat into an API call.</Lead>
+            <DhakaBand />
+
+            <Band id="code" tone="white" labelledBy="code-title" className="border-t-0">
+                <SectionHead
+                    kicker="Settings and code"
+                    id="code-title"
+                    title="Tune it,"
+                    second="then take it into your code."
+                    lead="Settings apply to the next message. The Code tab turns your chat into an API call."
+                />
                 {/* The settings card sets the row's height; the code fills it and scrolls inside, so both end at the same bottom. */}
                 <div className="mt-12 grid gap-4 sm:mt-14 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:items-stretch lg:gap-6">
-                    <div data-reveal="1" className={cn("min-w-0 rounded-3xl border border-boli-line bg-white p-5 font-sans sm:p-6", CARD_SHADOW)}>
-                        <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm font-[450] text-boli-ink">Settings</p>
-                            <span className="text-xs text-boli-muted">Defaults</span>
-                        </div>
-                        <div className="mt-4 grid gap-1.5">
-                            <p className="text-xs text-boli-muted">Instructions</p>
-                            <p className="truncate rounded-2xl bg-boli-ground px-3 py-2 text-xs text-boli-ink">Boli&apos;s default - short replies, in your script</p>
-                        </div>
-                        <div className="mt-4 grid gap-3.5">
-                            {SLIDERS.map((s) => (
-                                <div key={s.name} className="grid gap-1.5">
-                                    <div className="flex items-baseline justify-between gap-2">
-                                        <p className="text-xs text-boli-ink">{s.name}</p>
-                                        <p className="font-mono text-xs text-boli-muted">{s.value}</p>
-                                    </div>
-                                    <span aria-hidden className="relative block h-1.5 rounded-full bg-boli-ground ring-1 ring-boli-line">
-                                        <span className="absolute inset-y-0 left-0 rounded-full bg-boli-sky" style={{ width: `${s.pct}%` }} />
-                                        <span
-                                            className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-boli-sky bg-white"
-                                            style={{ left: `${s.pct}%` }}
-                                        />
-                                    </span>
-                                    <div className="flex justify-between gap-2 text-xs text-boli-muted">
-                                        <span>{s.low}</span>
-                                        <span className="truncate">{s.high}</span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="mt-5 flex flex-wrap gap-2">
-                            <PillButton asChild size="sm">
-                                <a href={KEYS_URL}>
-                                    Get an API key <ArrowRight aria-hidden />
-                                </a>
-                            </PillButton>
-                            <PillButton asChild size="sm" variant="secondary">
-                                <AppLink href={ROUTES.doc("quickstart")}>Quickstart</AppLink>
-                            </PillButton>
-                        </div>
-                    </div>
+                    <SettingsCard />
                     {/* lg: the code is absolute inside its cell, so only the settings card sizes the row. */}
                     <div data-reveal="2" className="min-w-0 lg:relative">
-                        <HighlightedCodeTabs samples={samples} fill className={cn("h-[19rem] min-w-0 rounded-3xl sm:h-[22rem] lg:absolute lg:inset-0 lg:h-auto", CARD_SHADOW)} />
+                        <HighlightedCodeTabs samples={samples} fill className={cn("h-[19rem] min-w-0 rounded-[22px] sm:h-[22rem] lg:absolute lg:inset-0 lg:h-auto", CARD_SHADOW)} />
                     </div>
                 </div>
             </Band>
@@ -294,11 +230,13 @@ export default function KuraPage() {
             <Band id="built" labelledBy="built-title">
                 <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
                     <div className="min-w-0">
-                        <Kicker>How it is built</Kicker>
-                        <SectionTitle>
-                            <span id="built-title">An open model, run by us</span>
-                        </SectionTitle>
-                        <Lead>Open weights anyone can inspect, served from our own servers, shaped for Nepali.</Lead>
+                        <SectionHead
+                            kicker="How it is built"
+                            id="built-title"
+                            title="An open model,"
+                            second="run by us."
+                            lead="Open weights anyone can inspect, served from our own servers, shaped for Nepali."
+                        />
                         <ol data-reveal="2" className="mt-8 grid gap-5">
                             {BUILD_POINTS.map((p, i) => (
                                 <li key={p.title} className="grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
@@ -311,7 +249,7 @@ export default function KuraPage() {
                             ))}
                         </ol>
                     </div>
-                    <div data-reveal="1" className={cn("min-w-0 overflow-hidden rounded-3xl border border-boli-line bg-white font-sans", CARD_SHADOW)}>
+                    <div data-reveal="1" className={cn("min-w-0 overflow-hidden rounded-[22px] bg-white font-sans ring-1 ring-boli-line", CARD_SHADOW)}>
                         <div className="flex min-w-0 items-center justify-between gap-3 border-b border-boli-line px-5 py-4 sm:px-6" style={{ background: `linear-gradient(140deg, ${SKY.soft}, ${SKY.wash})` }}>
                             <div className="flex min-w-0 items-center gap-3">
                                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-boli-line">
@@ -346,15 +284,15 @@ export default function KuraPage() {
                 </div>
             </Band>
 
-            <DhakaBand />
-
-            <Band id="pricing" tone="white" labelledBy="pricing-title" className="border-t-0">
-                <Kicker>Pricing</Kicker>
-                <SectionTitle>
-                    <span id="pricing-title">{WELCOME_CREDITS} free credits, then pay per use</span>
-                </SectionTitle>
-                <Lead>1 credit = Rs 1. Credits never expire. No subscription. Same credits as the API.</Lead>
-                <div data-reveal="2" className="mt-12 grid overflow-hidden rounded-3xl border border-boli-line sm:mt-14 md:grid-cols-3">
+            <Band id="pricing" tone="white" labelledBy="pricing-title">
+                <SectionHead
+                    kicker="Pricing"
+                    id="pricing-title"
+                    title={`${WELCOME_CREDITS} free credits,`}
+                    second="then pay per use."
+                    lead="1 credit = Rs 1. Credits never expire. No subscription. Same credits as the API."
+                />
+                <div data-reveal="2" className="mt-12 grid overflow-hidden rounded-[22px] ring-1 ring-boli-line sm:mt-14 md:grid-cols-3">
                     <div className="flex min-w-0 flex-col justify-between gap-6 p-6 sm:p-8" style={{ background: `linear-gradient(140deg, ${SKY.soft}, ${SKY.wash})` }}>
                         <p className="text-sm text-boli-text">A short turn costs about</p>
                         <p className="text-[48px] leading-none text-boli-ink sm:text-[56px]" style={DISPLAY.display}>
@@ -365,14 +303,14 @@ export default function KuraPage() {
                         </p>
                     </div>
                     <div className="flex min-w-0 flex-col justify-between gap-6 border-t border-boli-line bg-white p-6 sm:p-8 md:border-l md:border-t-0">
-                        <PixelIcon id="chat" className="size-8" />
+                        <p className="text-sm text-boli-text">From the free credits</p>
                         <p className="text-[34px] leading-none text-boli-ink" style={DISPLAY.h2}>
                             ~{TURN.perWelcome.toLocaleString("en-US")}
                         </p>
-                        <p className="text-sm text-boli-text">turns from the free credits</p>
+                        <p className="text-sm text-boli-text">short turns</p>
                     </div>
                     <div className="flex min-w-0 flex-col justify-between gap-6 border-t border-boli-line bg-white p-6 sm:p-8 md:border-l md:border-t-0">
-                        <PixelIcon id="code" className="size-8" />
+                        <p className="font-mono text-xs text-boli-muted">{BOLI_CHAT.id}</p>
                         <div className="grid gap-1 text-sm text-boli-ink">
                             <p>
                                 Rs {P.input} <span className="text-boli-muted">per 1M in</span>
@@ -381,7 +319,7 @@ export default function KuraPage() {
                                 Rs {P.output} <span className="text-boli-muted">per 1M out</span>
                             </p>
                         </div>
-                        <p className="font-mono text-xs text-boli-muted">{BOLI_CHAT.id}</p>
+                        <p className="text-sm text-boli-text">Per token, in rupees</p>
                     </div>
                 </div>
                 <div className="mt-12 sm:mt-14">
@@ -395,12 +333,13 @@ export default function KuraPage() {
             </Band>
 
             <Band id="faq" labelledBy="faq-title">
-                <FaqSection items={[...KURA_FAQ]} title={`Questions about ${KURA.name}`} line="What people ask before their first chat." />
+                <FaqSection items={[...KURA_FAQ]} title={`Questions about ${KURA.name},`} second="answered plainly." line="What people ask before their first chat." />
             </Band>
 
             <CtaBand
                 tone="white"
-                title={`Start chatting with ${WELCOME_CREDITS} free credits`}
+                title="Start chatting today,"
+                second={`with ${WELCOME_CREDITS} free credits.`}
                 line="No card. Verify your email and ask your first question in a minute."
                 primary={{ label: "Sign up free", href: SIGNUP_URL }}
                 secondary={{ label: `Open ${KURA.name}`, href: KURA_URL }}

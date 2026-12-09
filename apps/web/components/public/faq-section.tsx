@@ -5,7 +5,7 @@ import { EditorialFaq, type FaqItem } from "@repo/brand/editorial-faq"
 import { DISPLAY } from "@repo/brand/type"
 import { ADD_CREDITS_MIN, API_PATHS, BOLI_CHAT, KURA, MICRO_PER_CREDIT, RATE_LIMIT_PER_MIN, WELCOME_CREDITS } from "@repo/boli"
 import { ROUTES } from "@/lib/routes"
-import { Kicker } from "./section"
+import { Kicker, TwoLine } from "./section"
 import { SKY_DECORATION } from "./tokens"
 import { JAWAF_PRICE_LINE } from "./pricing"
 
@@ -61,22 +61,27 @@ export const FAQ: FaqItem[] = [
 export function FaqSection({
     className,
     items = FAQ,
-    title = "Questions, answered",
+    title,
+    second,
     line = "What people ask before their first call - credits, payments, limits and what we keep.",
     contact = { label: "Still stuck? Write to us", href: ROUTES.contact },
 }: {
     className?: string
     items?: FaqItem[]
     title?: string
+    /** The italic second line (owner, 2026-12-10). The default title brings its own; a custom title passes one. */
+    second?: string
     line?: string
     contact?: { label: string; href: string }
 }) {
+    const heading = title ?? "Questions,"
+    const italic = title === undefined ? (second ?? "answered plainly.") : second
     return (
         <div className={cn("grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-16", className)}>
             <div className="self-start lg:sticky lg:top-28">
                 <Kicker>FAQ</Kicker>
                 <h2 id="faq-title" className="mt-3 text-[40px] leading-[1.04] text-boli-ink sm:text-[48px] sm:leading-[1.02]" style={DISPLAY.h2}>
-                    {title}
+                    <TwoLine first={heading} second={italic} />
                 </h2>
                 <p className="mt-4 max-w-sm font-sans text-[15px] leading-7 text-boli-text">{line}</p>
                 <AppLink

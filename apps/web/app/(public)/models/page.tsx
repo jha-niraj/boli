@@ -1,26 +1,36 @@
 import type { Metadata } from "next"
-import { ArrowRight } from "lucide-react"
+import type { ReactNode } from "react"
+import { ArrowRight, FileText } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
 import { ArtRoot } from "@repo/brand/art/art-root"
 import { PixelCover, type CoverId } from "@repo/brand/art/covers/cover"
+import { HighlightedCodeTabs } from "@repo/brand/code-tabs-server"
+import { PillButton } from "@repo/brand/pill-button"
 import { QuietBadge } from "@repo/brand/quiet-badge"
-import { DISPLAY } from "@repo/brand/type"
-import { BOLI_CHAT, KURA } from "@repo/boli"
-import { Band, Kicker, Lead, SectionTitle, revealStep } from "@/components/public/section"
+import { BOLI_CHAT, KURA, WELCOME_CREDITS } from "@repo/boli"
+import { buildSamples } from "@repo/boli/code-samples"
+import { CtaBand } from "@/app/_landing/cta-band"
+import { ChatBubble } from "@/components/public/mocks/chat-bubble"
+import { Band, revealStep, SectionHead } from "@/components/public/section"
 import { JsonLd } from "@/components/json-ld"
+import { API_ORIGIN, KEYS_URL, KURA_URL } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, collectionPageSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
+import { ChatFrame } from "./_components/chat-frame"
+import { ModelCard } from "./_components/model-card"
+import { ModelHero } from "./_components/model-hero"
 
 const DESCRIPTION = `Boli's open models: ${BOLI_CHAT.id} (${BOLI_CHAT.label}) for chat in Nepali, Romanized Nepali and English today; document reading and speech soon.`
 
 export const metadata: Metadata = pageMeta({ title: "Models", description: DESCRIPTION, path: ROUTES.models })
 
-type Card = { name: string; stage: "Live" | "Later"; line: string; facts: string[]; href?: string; art: CoverId }
+type Card = { id: "chat" | "kagaj" | "swar"; name: string; stage: "Live" | "Later"; line: string; facts: string[]; href?: string; art: CoverId }
 
 const CARDS: readonly Card[] = [
     {
+        id: "chat",
         name: BOLI_CHAT.id,
         stage: "Live",
         line: BOLI_CHAT.blurb,
@@ -29,6 +39,7 @@ const CARDS: readonly Card[] = [
         art: "aboutBench",
     },
     {
+        id: "kagaj",
         name: "Kagaj - documents",
         stage: "Later",
         line: "Read images and PDFs in Nepali, English or both - a scanned bill or a notice becomes text, or fields as JSON.",
@@ -36,6 +47,7 @@ const CARDS: readonly Card[] = [
         art: "bill",
     },
     {
+        id: "swar",
         name: "Swar - speech",
         stage: "Later",
         line: "Talk in Nepali and get text back; hear answers read aloud in a Nepali voice.",
@@ -51,8 +63,19 @@ const ROADMAP: readonly { stage: string; title: string; line: string; now?: bool
     { stage: "Later", title: "Fine-tuning and hosting", line: "Your data, an open model tuned on it, and Boli running it for you." },
 ]
 
-/** Models: what runs today (boli-chat), what comes next, and the roadmap (#roadmap, linked from the nav). */
+/** Bar heights (percent) for Swar's waveform drawing. Deterministic so server and browser agree. */
+const WAVE: readonly number[] = Array.from({ length: 28 }, (_, i) => 18 + ((i * 37 + 11) % 70))
+
+/*
+ * Models (plan/web/site/site-redesign-hearagent.md task 6, owner 2026-12-10: the landing's patterns on every page):
+ * hero with the boli-chat model card -> the three models as soft cards, each with a small real-UI drawing (a chat, a
+ * page turning into fields, a voice turning into text) and the pixel cover as a corner accent -> the same model in
+ * Kura and in code -> the roadmap (#roadmap, linked from the nav) as four cards -> the ask. Every model fact and price
+ * from @repo/boli; Kagaj and Swar say only what this page has always said. Bands: ground (hero), white, ground, white,
+ * ground (CTA).
+ */
 export default function ModelsPage() {
+    const samples = buildSamples({ baseUrl: API_ORIGIN })
     return (
         <>
             <JsonLd
@@ -67,88 +90,93 @@ export default function ModelsPage() {
                     breadcrumbSchema([{ name: "Models", path: ROUTES.models }]),
                 ]}
             />
-            <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-10 font-sans sm:px-6 sm:pt-14 lg:px-10">
-                <header className="max-w-3xl">
-                    <Kicker reveal={false}>Models</Kicker>
-                    <h1 className="mt-3 text-[42px] leading-[1.02] text-boli-ink sm:text-[56px]" style={DISPLAY.display}>
-                        Open models, one at a time
-                    </h1>
-                    <p className="mt-4 max-w-2xl text-base leading-7 text-boli-text sm:text-lg sm:leading-8">
-                        Every model Boli runs is open weights you could run yourself. We add one only when it works on how people in Nepal actually write.
-                    </p>
-                </header>
 
-                <ul className="mt-12 grid gap-4 lg:grid-cols-3">
-                    {CARDS.map((c) => {
-                        const body = (
-                            <>
-                                <ArtRoot className="relative overflow-hidden border-b border-boli-line bg-white">
-                                    <div className={cn("relative w-full", c.stage !== "Live" && "opacity-80 saturate-[0.85]")} style={{ aspectRatio: "96 / 60" }} aria-hidden>
-                                        <div className="absolute inset-0 [&>svg]:block [&>svg]:h-full [&>svg]:w-full">
-                                            <PixelCover id={c.art} />
-                                        </div>
-                                    </div>
-                                </ArtRoot>
-                                <div className="flex flex-1 flex-col p-6">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <h2 className={cn("min-w-0 truncate text-[26px] leading-tight text-boli-ink", c.stage === "Live" && "font-mono text-[22px]")} style={c.stage === "Live" ? undefined : DISPLAY.card}>
-                                            {c.name}
-                                        </h2>
-                                        <QuietBadge tone={c.stage === "Live" ? "live" : "neutral"}>{c.stage}</QuietBadge>
-                                    </div>
-                                    <p className="mt-3 text-sm leading-6 text-boli-text">{c.line}</p>
-                                    <ul className="mt-5 space-y-1.5 border-t border-boli-line pt-4 text-sm text-boli-muted">
-                                        {c.facts.map((f) => (
-                                            <li key={f}>{f}</li>
-                                        ))}
-                                    </ul>
-                                    {c.href ? (
-                                        <span className="mt-6 inline-flex items-center gap-2 text-sm font-[450] text-boli-ink">
-                                            See the model <ArrowRight className="h-4 w-4" aria-hidden />
-                                        </span>
-                                    ) : null}
-                                </div>
-                            </>
-                        )
-                        return (
-                            <li key={c.name} className="min-w-0">
-                                {c.href ? (
-                                    <AppLink href={c.href} className="flex h-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-boli-line bg-white transition-colors hover:border-boli-ink/20">
-                                        {body}
-                                    </AppLink>
-                                ) : (
-                                    <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-boli-line bg-white">{body}</div>
-                                )}
-                            </li>
-                        )
-                    })}
+            <ModelHero
+                kicker="Models"
+                title="Open models,"
+                second="one at a time."
+                line="Every model Boli runs is open weights you could run yourself. We add one only when it works on how people in Nepal actually write."
+                actions={
+                    <>
+                        <PillButton asChild size="lg">
+                            <AppLink href={ROUTES.model(BOLI_CHAT.id)}>
+                                See {BOLI_CHAT.id} <ArrowRight aria-hidden />
+                            </AppLink>
+                        </PillButton>
+                        <PillButton asChild size="lg" variant="secondary">
+                            <a href={KEYS_URL}>Get API key</a>
+                        </PillButton>
+                    </>
+                }
+                note={`${WELCOME_CREDITS} free credits when you verify your email.`}
+                aside={<ModelCard className="mx-auto max-w-lg lg:mr-0" />}
+            />
+
+            <Band id="lineup" tone="white" labelledBy="lineup-title">
+                <SectionHead
+                    align="center"
+                    kicker="The models"
+                    id="lineup-title"
+                    title="One live today,"
+                    second="two on the way."
+                    lead="Chat runs now. Documents and speech get a page here when they pass our own tests on real Nepali input."
+                />
+                <ul className="mt-12 grid gap-3 sm:mt-14 lg:grid-cols-3">
+                    {CARDS.map((c, i) => (
+                        <li key={c.id} data-reveal={revealStep(i)} className="min-w-0">
+                            <LineupCard card={c}>{c.id === "chat" ? <ChatDrawing /> : c.id === "kagaj" ? <KagajDrawing /> : <SwarDrawing />}</LineupCard>
+                        </li>
+                    ))}
                 </ul>
-            </div>
+            </Band>
+
+            <Band id="try" labelledBy="try-title" innerClassName="grid gap-10 lg:grid-cols-2 lg:gap-12">
+                <div className="min-w-0 lg:col-span-2">
+                    <SectionHead
+                        kicker={`${BOLI_CHAT.id}, today`}
+                        id="try-title"
+                        title={`Ask in ${KURA.name},`}
+                        second="or call it from your code."
+                        lead="The same model behind both. It answers in the script you wrote in, and the API speaks the OpenAI format."
+                    />
+                </div>
+                <div data-reveal="2" className="grid min-w-0 content-start gap-4">
+                    <ChatFrame />
+                    <a href={KURA_URL} className="inline-flex cursor-pointer items-center gap-1 justify-self-start text-sm font-[450] text-boli-sky-ink underline-offset-4 hover:underline">
+                        Try in {KURA.name} <ArrowRight aria-hidden className="size-3.5" />
+                    </a>
+                </div>
+                <div data-reveal="3" className="grid min-w-0 content-start gap-4">
+                    <HighlightedCodeTabs samples={samples} className="min-w-0" bodyViewportClassName="h-[19rem] sm:h-[22rem]" />
+                    <AppLink href={ROUTES.doc("quickstart")} className="inline-flex cursor-pointer items-center gap-1 justify-self-start text-sm font-[450] text-boli-sky-ink underline-offset-4 hover:underline">
+                        Read the quickstart <ArrowRight aria-hidden className="size-3.5" />
+                    </AppLink>
+                </div>
+            </Band>
 
             <Band id="roadmap" tone="white" labelledBy="roadmap-title">
-                <Kicker>Roadmap</Kicker>
-                <SectionTitle>
-                    <span id="roadmap-title">Chat first, then the rest of how Nepal talks</span>
-                </SectionTitle>
-                <Lead>No dates until a model passes our own tests on real Nepali input. What is next is already being measured.</Lead>
-                <ol className="mt-12 grid gap-0 sm:mt-14 lg:grid-cols-4">
+                <SectionHead
+                    kicker="Roadmap"
+                    id="roadmap-title"
+                    title="Chat first,"
+                    second="then the rest of how Nepal talks."
+                    lead="No dates until a model passes our own tests on real Nepali input. What is next is already being measured."
+                />
+                <ol className="mt-12 grid gap-3 sm:mt-14 sm:grid-cols-2 lg:grid-cols-4">
                     {ROADMAP.map((r, i) => (
                         <li
                             key={r.title}
                             data-reveal={revealStep(i)}
-                            className="relative grid content-start gap-3 border-l border-boli-line pb-10 pl-6 lg:border-l-0 lg:border-t lg:pb-0 lg:pl-0 lg:pr-8 lg:pt-8"
+                            className={cn("flex min-w-0 flex-col rounded-[22px] p-5 ring-1", r.now ? "bg-boli-sky-wash ring-boli-sky-ink/25" : "bg-boli-sand ring-boli-ink/[0.05]")}
                         >
-                            <span
-                                aria-hidden
-                                className={cn("absolute -left-[5px] top-1 size-2.5 rounded-full ring-4 ring-white lg:-top-[5px] lg:left-0", r.now ? "bg-boli-ink" : "border border-boli-line bg-white")}
-                            />
-                            <p className={cn("font-sans text-xs", r.now ? "text-boli-sky-ink" : "text-boli-muted")}>
-                                {String(i + 1).padStart(2, "0")} - {r.stage}
-                            </p>
-                            <h3 className="text-2xl leading-tight text-boli-ink" style={DISPLAY.card}>
-                                {r.title}
-                            </h3>
-                            <p className="max-w-xs font-sans text-sm leading-6 text-boli-text">{r.line}</p>
+                            <span className="flex items-center justify-between gap-2">
+                                <span aria-hidden className="text-xs tabular-nums text-boli-muted">
+                                    {String(i + 1).padStart(2, "0")}
+                                </span>
+                                <QuietBadge tone={r.now ? "live" : "outline"}>{r.stage}</QuietBadge>
+                            </span>
+                            <h3 className="mt-6 text-[15px] font-semibold text-boli-ink">{r.title}</h3>
+                            <p className="mt-1 text-sm leading-6 text-boli-text">{r.line}</p>
                         </li>
                     ))}
                 </ol>
@@ -160,6 +188,112 @@ export default function ModelsPage() {
                     .
                 </p>
             </Band>
+
+            <CtaBand
+                title={`Try ${BOLI_CHAT.id}`}
+                second="in your own words."
+                line={`${WELCOME_CREDITS} free credits when you verify your email, then Rs ${BOLI_CHAT.pricePerMillion.input} in and Rs ${BOLI_CHAT.pricePerMillion.output} out per 1M tokens.`}
+                primary={{ label: `Try in ${KURA.name}`, href: KURA_URL }}
+                secondary={{ label: "Get API key", href: KEYS_URL }}
+            />
         </>
+    )
+}
+
+/** One model in the lineup: a drawing on a soft panel, then the name with its pixel cover as a small accent, the stage, a line and the facts. */
+function LineupCard({ card: c, children }: { card: Card; children: ReactNode }) {
+    const live = c.stage === "Live"
+    const body = (
+        <>
+            <div aria-hidden className="flex h-[190px] min-w-0 items-center justify-center rounded-[16px] bg-boli-ground/70 px-4 ring-1 ring-boli-line">
+                {children}
+            </div>
+            <div className="flex flex-1 flex-col px-2 pb-2 pt-4">
+                <div className="flex min-w-0 items-center gap-3">
+                    <ArtRoot className={cn("w-12 shrink-0 overflow-hidden rounded-lg ring-1 ring-boli-line", !live && "opacity-80 saturate-[0.85]")}>
+                        <div aria-hidden className="relative w-full" style={{ aspectRatio: "96 / 60" }}>
+                            <div className="absolute inset-0 [&>svg]:block [&>svg]:h-full [&>svg]:w-full">
+                                <PixelCover id={c.art} />
+                            </div>
+                        </div>
+                    </ArtRoot>
+                    <h3 className={cn("min-w-0 flex-1 truncate text-boli-ink", live ? "font-mono text-base" : "text-[15px] font-semibold")}>{c.name}</h3>
+                    <QuietBadge tone={live ? "live" : "neutral"}>{c.stage}</QuietBadge>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-boli-text">{c.line}</p>
+                <ul className="mt-4 grid gap-1.5 border-t border-boli-line pt-3 text-[13px] text-boli-muted">
+                    {c.facts.map((f) => (
+                        <li key={f}>{f}</li>
+                    ))}
+                </ul>
+                {c.href ? (
+                    <span className="mt-5 inline-flex items-center gap-2 text-sm font-[450] text-boli-ink">
+                        See the model <ArrowRight className="h-4 w-4" aria-hidden />
+                    </span>
+                ) : null}
+            </div>
+        </>
+    )
+    const frame = "flex h-full min-w-0 flex-col rounded-[22px] bg-boli-sand p-3 ring-1 ring-boli-ink/[0.05]"
+    return c.href ? (
+        <AppLink href={c.href} className={cn(frame, "cursor-pointer transition-shadow hover:ring-boli-ink/20")}>
+            {body}
+        </AppLink>
+    ) : (
+        <div className={frame}>{body}</div>
+    )
+}
+
+/** boli-chat: one turn in Romanized Nepali, answered in the same script. */
+function ChatDrawing() {
+    return (
+        <div className="grid w-full max-w-xs gap-2">
+            <ChatBubble from="me" className="text-[13px]">
+                mero exam sakiyo, aba k garne?
+            </ChatBubble>
+            <ChatBubble className="text-[13px]">Badhai cha! Aaja ek din aaram gara.</ChatBubble>
+        </div>
+    )
+}
+
+/** Kagaj: a page on the left, its fields as JSON on the right (keys only - nothing read from a real document). */
+function KagajDrawing() {
+    return (
+        <div className="flex w-full max-w-xs items-center gap-3">
+            <div className="grid w-24 shrink-0 gap-1.5 rounded-lg bg-white p-3 ring-1 ring-boli-line">
+                <FileText className="size-4 text-boli-muted" />
+                {[100, 80, 92, 60, 86].map((w, i) => (
+                    <span key={i} className="h-1.5 rounded-full bg-boli-line" style={{ width: `${w}%` }} />
+                ))}
+            </div>
+            <ArrowRight className="size-4 shrink-0 text-boli-muted" />
+            <div className="min-w-0 flex-1 overflow-hidden rounded-lg bg-neutral-900 p-3 font-mono text-[11px] leading-5 text-white/80">
+                <span className="block">{"{"}</span>
+                <span className="block truncate pl-3">
+                    <span className="text-boli-sky-dark">&quot;title&quot;</span>: ...,
+                </span>
+                <span className="block truncate pl-3">
+                    <span className="text-boli-sky-dark">&quot;date&quot;</span>: ...,
+                </span>
+                <span className="block truncate pl-3">
+                    <span className="text-boli-sky-dark">&quot;text&quot;</span>: ...
+                </span>
+                <span className="block">{"}"}</span>
+            </div>
+        </div>
+    )
+}
+
+/** Swar: a voice note as a waveform, and the words it becomes. */
+function SwarDrawing() {
+    return (
+        <div className="grid w-full max-w-xs gap-3">
+            <div className="flex h-12 items-center gap-[3px] rounded-full bg-white px-4 ring-1 ring-boli-line">
+                {WAVE.map((h, i) => (
+                    <span key={i} className="w-[3px] flex-1 rounded-full bg-boli-ink/70" style={{ height: `${h}%` }} />
+                ))}
+            </div>
+            <span className="rounded-xl bg-white px-3 py-2 text-[13px] text-boli-ink ring-1 ring-boli-line">bholi ko meeting kati baje ho?</span>
+        </div>
     )
 }

@@ -8,6 +8,7 @@ import { WELCOME_CREDITS } from "@repo/boli"
 import { ROUTES } from "@/lib/routes"
 import { SIGNUP_URL } from "@/lib/app-links"
 import { SiteLink } from "@/components/site-link"
+import { TwoLine } from "@/components/public/section"
 
 type CtaLink = { label: string; href: string }
 
@@ -16,8 +17,12 @@ type CtaLink = { label: string; href: string }
  * passes its own title, line and two links (an app URL from lib/app-links.ts or a site path - SiteLink picks the tag),
  * optionally `children` under the line (the /jawaf pilot's three points) and the band's `tone` to keep the rhythm.
  */
+const DEFAULT_TITLE = `Start with ${WELCOME_CREDITS} free credits,`
+const DEFAULT_SECOND = "and your first answer today."
+
 export function CtaBand({
-    title = `Start with ${WELCOME_CREDITS} free credits`,
+    title,
+    second,
     line = "No card. Verify your email and make your first call in a minute.",
     primary = { label: "Sign up free", href: SIGNUP_URL },
     secondary = { label: "Talk to us", href: ROUTES.contact },
@@ -26,6 +31,8 @@ export function CtaBand({
     children,
 }: {
     title?: string
+    /** The italic second line (owner, 2026-12-10). The default title brings its own; a custom title passes one. */
+    second?: string
     line?: string
     primary?: CtaLink
     secondary?: CtaLink
@@ -33,6 +40,8 @@ export function CtaBand({
     id?: string
     children?: ReactNode
 }) {
+    const heading = title ?? DEFAULT_TITLE
+    const italic = title === undefined ? (second ?? DEFAULT_SECOND) : second
     return (
         <section id={id === "cta" ? undefined : id} aria-labelledby={`${id}-title`} className={cn("scroll-mt-20 border-t border-boli-line px-4 py-20 sm:px-6 sm:py-24 lg:px-10", tone === "white" ? "bg-white" : "bg-boli-ground")}>
             <div
@@ -42,7 +51,7 @@ export function CtaBand({
             >
                 <div className="min-w-0">
                     <h2 id={`${id}-title`} className="max-w-xl text-[40px] leading-[1.04] text-boli-ink sm:text-[52px] sm:leading-[1.02]" style={DISPLAY.h2}>
-                        {title}
+                        <TwoLine first={heading} second={italic} />
                     </h2>
                     <p className="mt-4 max-w-xl text-[15px] leading-7 text-boli-text">{line}</p>
                     {children}

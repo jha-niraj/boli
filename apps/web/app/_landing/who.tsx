@@ -49,8 +49,8 @@ export function Who() {
     return (
         <Band id="who" tone="white" labelledBy="who-title">
             <Kicker>Who it&apos;s for</Kicker>
-            <SectionTitle>
-                <span id="who-title">Built for people building in Nepal</span>
+            <SectionTitle id="who-title" second="building in Nepal.">
+                Built for people
             </SectionTitle>
             <Lead>Four kinds of people we built Boli for, in their own words.</Lead>
             <ul className="mt-12 grid gap-3 sm:mt-14 sm:grid-cols-2 lg:grid-cols-4">

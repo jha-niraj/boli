@@ -51,6 +51,15 @@ const OUTLINE_OF: Readonly<Record<string, string>> = {
     woodShade: "woodLine",
     woodHi: "woodLine",
     stick: "woodLine",
+    eyeWhite: "skinLine",
+    denim: "navyLine",
+    denimShade: "navyLine",
+    denimHi: "navyLine",
+    navyHi: "navyLine",
+    shirtHi: "navyLine",
+    dauraDeep: "greyLine",
+    hoodieDeep: "hoodieLine",
+    tealDeep: "tealLine",
 }
 
 /** When two materials meet one outline pixel, the darker line wins (keeps the silhouette closed). */
@@ -273,6 +282,210 @@ export const SHOPKEEPER = person(
 )
 
 /* ------------------------------------------------------------------------------------------------------------------ */
+/* Tall people - the hero valley's cast (owner, 2026-12-10: "more clearer, more human")                               */
+/* ------------------------------------------------------------------------------------------------------------------ */
+
+/*
+ * About twice the height of the small cast above (34-38 rows bare, 36-40 outlined) with real proportions: a 7-row head
+ * (crown, hair, brows, eyes, nose, mouth, chin) on a body whose legs start near half height. Faces have eye whites and
+ * pupils, brows, a shaded nose and a mouth; hands are drawn; clothes take two or three tones lit from the upper right
+ * (shade on the left, highlight on the right), hair carries a cool highlight. The small cast stays for the story
+ * scenes, vignettes, team portraits and the Kura scene, which are drawn at that scale.
+ */
+
+/** CHAR3 plus the keys the tall cast needs. */
+export const CHAR4: CharMap = {
+    ...CHAR3,
+    "0": "eyeWhite",
+    F: "denim",
+    J: "denimShade",
+    I: "denimHi",
+    M: "bag",
+    R: "bagShade",
+    U: "navyHi",
+    "=": "dauraDeep",
+    "+": "vestHi",
+    "%": "hoodieDeep",
+    "!": "tealDeep",
+    "~": "shirtHi",
+}
+
+/** Two outlined frames of a tall person. Every row of both frames is checked to be the same width. */
+export function tall(a: readonly string[], b: readonly string[]): Pair {
+    return { a: outlined(spriteGrid(a, CHAR4)), b: outlined(spriteGrid(b, CHAR4)) }
+}
+
+/**
+ * The student: light-blue school shirt, navy tie and pleated skirt, white knee socks, two plaits with red ribbons, a
+ * maroon school bag whose top and straps show; she holds her phone in both hands. Frame B is a blink.
+ */
+const STUDENT_TALL_ROWS = [
+    "....kkkkKk....",
+    "..kkkkkkkkKk..",
+    "..kskksskkhk..",
+    "..ks0ess0ehk..",
+    "..ksrsSssrhk..",
+    "..kSssmmsshk..",
+    "..K.Sssssh.K..",
+    "..k..Sssh..k..",
+    ".MKBbbnnbbbKM.",
+    "BBkRbbnnbbRkbb",
+    "BBKRbbnUbbRKbb",
+    "BBxRbbnnbbRxbb",
+    "SSkRbbbnbbRkhh",
+    "SSBBbbppb~b~hh",
+    ".SSBbspPsb~hh.",
+    "..SSssppshhh..",
+    "..NNnnnnnnUU..",
+    "..NnNnnNnnUn..",
+    "..NnNnnNnnUn..",
+    ".NnnNnnNnnUnU.",
+    ".NnnNnnNnnUnU.",
+    ".NNNNNNNNNNNN.",
+    "....Ss..sh....",
+    "....Ss..sh....",
+    "....Ss..sh....",
+    "....Ss..sh....",
+    "....ww..ww....",
+    "....ww..ww....",
+    "....ww..ww....",
+    "....ww..ww....",
+    "....ww..ww....",
+    "....ff..ff....",
+    "...fff..fff...",
+]
+export const STUDENT_TALL = tall(STUDENT_TALL_ROWS, swap(STUDENT_TALL_ROWS, { 3: "..ksSSsSSshk.." }))
+
+/**
+ * The developer: a marigold casual shirt over jeans, standing at a small wooden table with an open laptop (a Boli-blue
+ * sticker on the lid); his hands rest on the keyboard either side of the lid. Frame B: the hands type.
+ */
+const DEV_TALL_ROWS = [
+    "........kkkkKk........",
+    ".......kkkkkkKk.......",
+    "......kkkkkkkkKk......",
+    "......kskksskkhk......",
+    "......ks0ess0ehk......",
+    "......ksssSssshk......",
+    "......kSssmmsshk......",
+    ".......kSsssshk.......",
+    ".........Sssh.........",
+    "......OOyySshyoy......",
+    ".....OOooo%ooooyy.....",
+    ".....O%ooo%oooo%y.....",
+    ".....O%ooo%oooo%y.....",
+    ".....O%oQqqqqqo%y.....",
+    ".....O%oQqqzqqo%y.....",
+    ".....O%oQqqqqqo%y.....",
+    ".....OOoQqqqqqoyy.....",
+    ".....O%oQqqqqqo%y.....",
+    ".....OshQqqqqqshy.....",
+    "7777777777777777777777",
+    "5555555555555555555555",
+    "6666666666666666666666",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6......JF..FI......6.",
+    ".6.....fff..fff.....6.",
+]
+export const DEVELOPER_TALL = tall(DEV_TALL_ROWS, swap(DEV_TALL_ROWS, { 17: ".....OshQqqqqqo%y.....", 18: ".....O%oQqqqqqshy....." }))
+
+/**
+ * The elder: a Dhaka topi, white daura suruwal (the daura's crossed front shows inside the coat) under a charcoal
+ * coat, a white moustache, grey brows and sideburns, a walking stick in his right hand. Frame B: he speaks.
+ */
+const ELDER_TALL_ROWS = [
+    "....4231423.....",
+    "...142314231....",
+    "...231423142....",
+    "...222222222....",
+    "...gGGssGGsg....",
+    "...gs0es0ehg....",
+    "...gsssSsshg....",
+    "...gsGGGGGhg....",
+    "....SsGmmGh.....",
+    ".....Sssssh.....",
+    "......Ssh.......",
+    "...VVv=ddDv++...",
+    "..VVvvd=ddvv++..",
+    "..VVvvdd=dvv++..",
+    "..VVvvddd=vv++..",
+    "..VVvvddddvv++..",
+    "..VVvvddddvv++..",
+    "..VVvvddddvv++..",
+    "..SVvvddddvv+hj.",
+    "..SSDddddddddhj.",
+    "...SDdddddddDhj.",
+    "...DDdd=dd=ddDj.",
+    "...DDdd=dd=ddDj.",
+    "...DDdd=dd=ddDj.",
+    "....DDddddddD.j.",
+    "....Ddd..ddD..j.",
+    "....Ddd..ddD..j.",
+    "....Ddd..ddD..j.",
+    "....Ddd..ddD..j.",
+    "....Ddd..ddD..j.",
+    "....Ddd..ddD..j.",
+    "....Ddd..ddD..j.",
+    "....Ddd..ddD..j.",
+    "....=dd..dd=..j.",
+    "....fff..fff..j.",
+    "...ffff..ffff.j.",
+]
+export const ELDER_TALL = tall(ELDER_TALL_ROWS, swap(ELDER_TALL_ROWS, { 8: "....Ssmmmmh....." }))
+
+/**
+ * The shopkeeper behind the counter: hair in a bun, gold earrings, a teal kurta with a marigold shawl over her left
+ * shoulder; her hands rest on the counter. Only the upper body shows. Frame B: she waves (right hand by her head).
+ */
+const SHOP_TALL_ROWS = [
+    "......kK........",
+    ".....kkkK.......",
+    "....kkkkkkK.....",
+    "...kkkkkkkkKk...",
+    "...kakkaakkak...",
+    "...ka0ea0eaHk...",
+    "...kaaaAaaaHk...",
+    "...kAaammaaHk...",
+    "...l.AaaaaH.l...",
+    ".....AaaaH......",
+    "...LLtttttttuu..",
+    "..LllLttttttuuu.",
+    "..Ll!LLtttt!uuu.",
+    "..TL!tLLttt!tuu.",
+    "..TL!ttLLtt!tuu.",
+    "..TT!tttLLl!tuu.",
+    "..TT!ttttLL!tuu.",
+    "..TTaHHtttaHHuT.",
+    "..TTaaHtttaaHuT.",
+]
+export const SHOPKEEPER_TALL = tall(
+    SHOP_TALL_ROWS,
+    swap(SHOP_TALL_ROWS, {
+        2: "....kkkkkkK...aH",
+        3: "...kkkkkkkkKk.aH",
+        4: "...kakkaakkak.aa",
+        5: "...ka0ea0eaHk.tu",
+        6: "...kaaaAaaaHk.tu",
+        7: "...kAaammaaHk.tu",
+        8: "...l.AaaaaH.l.tu",
+        9: ".....AaaaH....tu",
+        10: "...LLtttttttutu.",
+        11: "..LllLttttttuuu.",
+        17: "..TTaHHtttttuuT.",
+        18: "..TTaaHtttttuuT.",
+    }),
+)
+
+/* ------------------------------------------------------------------------------------------------------------------ */
 /* Sky things                                                                                                         */
 /* ------------------------------------------------------------------------------------------------------------------ */
 
@@ -428,7 +641,9 @@ export function stallBack(w = 34, h = 34): Grid {
     g.rect(9, 5, w - 18, h - 5, "curtain")
     for (let c = 10; c < w - 9; c += 3) g.rect(c, 5, 1, h - 5, "curtainShade")
     const jars = ["jarA", "jarB", "jarC", "jarD", "jarE"] as const
-    for (const shelf of [11, 17]) {
+    // A taller stall (the hero's tall cast) gets a third shelf.
+    const shelves = h >= 38 ? [12, 19, 26] : [11, 17]
+    for (const shelf of shelves) {
         g.rect(1, shelf, 8, 1, "wood")
         g.rect(w - 9, shelf, 8, 1, "wood")
         for (const [i, c] of [2, 5, w - 8, w - 5].entries()) {

@@ -1,10 +1,11 @@
 import { Grid } from "../pixel/grid"
 import { cord, disc, paintCourtyard, paintHills, paintRange, paintSky, paintTerraces, type Peak } from "../pixel/scenery"
-import { type Bubble, bubble, counter, DEVELOPER, ELDER, flag, house, type Pair, pagoda, PIGEON, SHOPKEEPER, stallBack, stamp, STUDENT, stupa, type Tail } from "./kit"
+import { type Bubble, bubble, counter, DEVELOPER_TALL, ELDER_TALL, flag, house, type Pair, pagoda, PIGEON, SHOPKEEPER_TALL, stallBack, stamp, STUDENT_TALL, stupa, type Tail } from "./kit"
 
 /*
  * P1 v3 - the valley, with the people and the words made properly clear. 160 pixels across (8 screen pixels each at
- * 1280px), people about 25 pixels tall with real faces, three depth layers held apart by value (pale cool ranges,
+ * 1280px), the tall cast (34-38 pixels, real proportions, eye whites, hands; kit.ts) standing on the foreground paving
+ * in front of the stupa's courtyard, three depth layers held apart by value (pale cool ranges,
  * mid-value hills and buildings in a soft outline, a saturated foreground in coloured outlines) and every ridge on a
  * perfect slope. One builder, two layouts: the wide hero and a portrait crop (phone, and the auth panel).
  */
@@ -28,7 +29,8 @@ export type ValleyLayout = {
     sun: { x: number; y: number }
     clouds: readonly { kind: "a" | "b" | "c"; x: number; y: number; dur: number; delay: number }[]
     birds: { x: number; y: number }
-    stall: At
+    /** The pasal; `w` defaults to 36 (34 where the crop is narrow). */
+    stall: At & { w?: number }
     student: At
     developer: At
     elder: At
@@ -93,20 +95,20 @@ export const HERO_LAYOUT: ValleyLayout = {
         { kind: "c", x: 104, y: 3, dur: 170, delay: 70 },
     ],
     birds: { x: 40, y: 22 },
-    stall: { x: 118, base: 82 },
-    student: { x: 7, base: 82 },
-    developer: { x: 27, base: 82 },
-    elder: { x: 98, base: 82 },
+    stall: { x: 118, base: 82, w: 34 },
+    student: { x: 5, base: 82 },
+    developer: { x: 34, base: 82 },
+    elder: { x: 99, base: 82 },
     pigeons: [
         { x: 56, y: 74 },
         { x: 66, y: 77 },
         { x: 84, y: 73 },
     ],
     say: {
-        student: { lines: SAY.student, x: 2, y: 42, tail: { side: "bottom", at: 20 } },
-        developer: { lines: SAY.developer, x: 39, y: 48, tail: { side: "bottom", at: 2 } },
-        shopkeeper: { lines: SAY.shopkeeper, x: 120, y: 28, tail: { side: "bottom", at: 26 } },
-        elder: { lines: SAY.elder, x: 99, y: 45, tail: { side: "bottom", at: 12 } },
+        student: { lines: SAY.student, x: 2, y: 31, tail: { side: "bottom", at: 19 } },
+        developer: { lines: SAY.developer, x: 43, y: 35, tail: { side: "bottom", at: 3 } },
+        shopkeeper: { lines: SAY.shopkeeper, x: 122, y: 25, tail: { side: "bottom", at: 23 } },
+        elder: { lines: SAY.elder, x: 100, y: 33, tail: { side: "bottom", at: 12 } },
     },
 }
 
@@ -163,80 +165,89 @@ export const BANNER_LAYOUT: ValleyLayout = {
         { kind: "c", x: 150, y: 9, dur: 190, delay: 70 },
     ],
     birds: { x: 66, y: 16 },
-    stall: { x: 182, base: 76 },
-    student: { x: 30, base: 76 },
-    developer: { x: 54, base: 76 },
-    elder: { x: 152, base: 76 },
+    stall: { x: 180, base: 76 },
+    student: { x: 28, base: 76 },
+    developer: { x: 52, base: 76 },
+    elder: { x: 150, base: 76 },
     pigeons: [
         { x: 92, y: 68 },
         { x: 104, y: 71 },
         { x: 128, y: 67 },
     ],
     say: {
-        student: { lines: SAY.student, x: 18, y: 36, tail: { side: "bottom", at: 20 } },
-        developer: { lines: SAY.developer, x: 66, y: 42, tail: { side: "bottom", at: 2 } },
-        shopkeeper: { lines: SAY.shopkeeper, x: 184, y: 22, tail: { side: "bottom", at: 26 } },
-        elder: { lines: SAY.elder, x: 153, y: 39, tail: { side: "bottom", at: 12 } },
+        student: { lines: SAY.student, x: 20, y: 25, tail: { side: "bottom", at: 29 } },
+        developer: { lines: SAY.developer, x: 61, y: 29, tail: { side: "bottom", at: 3 } },
+        shopkeeper: { lines: SAY.shopkeeper, x: 186, y: 19, tail: { side: "bottom", at: 23 } },
+        elder: { lines: SAY.elder, x: 151, y: 27, tail: { side: "bottom", at: 12 } },
     },
 }
 
-/** Portrait (4:5): the phone crop and the auth right panel. The sky keeps its top third clear for one line of copy. */
+/**
+ * Portrait (4:5): the phone crop and the auth right panel. The sky keeps its top third clear for one line of copy. The
+ * land sits six rows higher than before the tall cast so the three people in front stand below the stupa, not over it.
+ */
 export const PORTRAIT_LAYOUT: ValleyLayout = {
     w: 96,
     h: 120,
-    sky: 84,
+    sky: 78,
     back: {
         peaks: [
-            [12, 46, 1, 1],
-            [48, 41, 1, 1],
-            [84, 44, 1, 1],
+            [12, 40, 1, 1],
+            [48, 35, 1, 1],
+            [84, 38, 1, 1],
         ],
-        base: 78,
-        snow: 50,
+        base: 72,
+        snow: 44,
     },
     far: {
         peaks: [
-            [0, 54, 1, 1],
-            [26, 48, 1, 1],
-            [56, 52, 1, 1],
-            [80, 47, 1, 1],
-            [100, 53, 1, 1],
+            [0, 48, 1, 1],
+            [26, 42, 1, 1],
+            [56, 46, 1, 1],
+            [80, 41, 1, 1],
+            [100, 47, 1, 1],
         ],
-        base: 80,
-        snow: 55,
+        base: 74,
+        snow: 49,
     },
-    hills: { top: 72, base: 84, trees: [2, 10, 60, 68, 88] },
-    terraces: [80, 86],
-    court: 86,
+    hills: { top: 66, base: 78, trees: [2, 10, 60, 68, 88] },
+    terraces: [74, 80],
+    court: 80,
     houses: [
         { x: 1, w: 13, h: 14 },
         { x: 16, w: 9, h: 11 },
     ],
-    stupa: { x: 46, base: 86 },
+    stupa: { x: 46, base: 80 },
     poles: [28, 64],
-    pagoda: { x: 86, base: 86 },
-    sun: { x: 72, y: 30 },
+    pagoda: { x: 86, base: 80 },
+    sun: { x: 72, y: 24 },
     clouds: [
-        { kind: "b", x: 6, y: 26, dur: 90, delay: 0 },
-        { kind: "c", x: 50, y: 36, dur: 120, delay: 40 },
+        { kind: "b", x: 6, y: 20, dur: 90, delay: 0 },
+        { kind: "c", x: 50, y: 30, dur: 120, delay: 40 },
     ],
-    birds: { x: 20, y: 44 },
-    stall: { x: 58, base: 100 },
-    student: { x: 3, base: 118 },
-    developer: { x: 26, base: 118 },
-    elder: { x: 41, base: 100 },
+    birds: { x: 20, y: 38 },
+    stall: { x: 60, base: 104, w: 34 },
+    student: { x: 0, base: 118 },
+    developer: { x: 16, base: 118 },
+    elder: { x: 41, base: 118 },
     pigeons: [
         { x: 62, y: 108 },
         { x: 78, y: 112 },
     ],
     say: {
-        student: { lines: SAY.student, x: 1, y: 78, tail: { side: "bottom", at: 12 } },
-        developer: { lines: SAY.developer, x: 20, y: 84, tail: { side: "bottom", at: 30 } },
-        shopkeeper: { lines: SAY.shopkeeper, x: 58, y: 49, tail: { side: "bottom", at: 26 } },
-        elder: { lines: SAY.elder, x: 39, y: 65, tail: { side: "bottom", at: 12 } },
+        student: { lines: SAY.student, x: 0, y: 67, tail: { side: "bottom", at: 13 } },
+        developer: { lines: SAY.developer, x: 25, y: 71, tail: { side: "bottom", at: 3 } },
+        shopkeeper: { lines: SAY.shopkeeper, x: 64, y: 47, tail: { side: "bottom", at: 25 } },
+        elder: { lines: SAY.elder, x: 42, y: 69, tail: { side: "bottom", at: 12 } },
     },
     oneBubble: true,
 }
+
+/** The pasal's size for the tall cast: awning, headroom, the shopkeeper's upper body, then the counter. */
+const STALL_H = 39
+const COUNTER_H = 13
+/** The shopkeeper's last bare row that shows above the counter (her hands). */
+const SHOP_HANDS = 18
 
 /** Where a sprite goes so its feet (not its outline) stand on `base`. */
 function feet(sprite: Grid, at: At): { x: number; y: number } {
@@ -309,18 +320,22 @@ export function buildValley(L: ValleyLayout): Valley {
     }
     stamp(land, st.grid, sx, sy)
 
-    // Foreground.
-    const back = stallBack()
-    const front = counter("pasal")
+    // Foreground. The stall is tall enough for the tall shopkeeper to stand behind the counter under the awning.
+    const sw = L.stall.w ?? 36
+    const back = stallBack(sw, STALL_H)
+    const front = counter("pasal", sw, COUNTER_H)
     const stall = { grid: back, x: L.stall.x, y: L.stall.base - back.h + 2 }
     const counterAt = { grid: front, x: L.stall.x, y: L.stall.base - front.h + 2 }
+    // Her hands (bare row 18) rest on the counter's top outline; the counter hides the rest of her.
+    const shop = SHOPKEEPER_TALL.a
+    const shopAt = { x: L.stall.x + Math.floor((back.w - shop.w) / 2), y: counterAt.y - SHOP_HANDS - 2 }
 
     const at = (pair: Pair, a: At) => feet(pair.a, a)
     const people: Record<Speaker, Placed> = {
-        student: { pair: STUDENT, ...at(STUDENT, L.student), dur: 4.2, kind: "blink" },
-        developer: { pair: DEVELOPER, ...at(DEVELOPER, L.developer), dur: 0.5, kind: "flip" },
-        shopkeeper: { pair: SHOPKEEPER, x: L.stall.x + 11, y: stall.y + 6, dur: 4.5, kind: "wave" },
-        elder: { pair: ELDER, ...at(ELDER, L.elder), dur: 0.7, kind: "flip" },
+        student: { pair: STUDENT_TALL, ...at(STUDENT_TALL, L.student), dur: 4.2, kind: "blink" },
+        developer: { pair: DEVELOPER_TALL, ...at(DEVELOPER_TALL, L.developer), dur: 0.5, kind: "flip" },
+        shopkeeper: { pair: SHOPKEEPER_TALL, ...shopAt, dur: 4.5, kind: "wave" },
+        elder: { pair: ELDER_TALL, ...at(ELDER_TALL, L.elder), dur: 0.7, kind: "flip" },
     }
 
     const bubbles = Object.fromEntries(

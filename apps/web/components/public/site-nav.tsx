@@ -1,47 +1,37 @@
 import type { ReactNode } from "react"
 import { ArrowRight } from "lucide-react"
-import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
 import { ArtRoot } from "@repo/brand/art/art-root"
 import { PixelCover, type CoverId } from "@repo/brand/art/covers/cover"
-import { BoliLogo } from "@repo/brand/boli-logo"
-import { PillButton } from "@repo/brand/pill-button"
 import { QuietBadge } from "@repo/brand/quiet-badge"
 import { BOLI_CHAT, KURA, WELCOME_CREDITS } from "@repo/boli"
 import { ROUTES } from "@/lib/routes"
 import { entryHref, formatContentDate, latestPost } from "@/lib/content"
-import { SIGNIN_URL, SIGNUP_URL } from "@/lib/app-links"
+import { SIGNUP_URL } from "@/lib/app-links"
 import { SiteLink } from "@/components/site-link"
 import { NAV_GROUPS, navBadgeTone, type NavGroup, type NavGroupId } from "./links"
 import { MegaMenu } from "./mega-menu"
 import { MobileMenu } from "./mobile-menu"
 
 /**
- * The public header: the logo, the four mega menus (Products, Developers, Resources, Company), then "Log in" (quiet
- * pill) and "Sign up free" (near-black pill). Translucent white over a blur, so it reads over the landing hero's sky as
- * well as the warm ground. Both pills go to the app (lib/app-links.ts); the site reads no session. The header is the
- * positioned box the mega menu's full-width panel hangs from. Below md: the phone menu.
+ * The public header: a Boli notch (owner pick "C", plan/web/site/site-redesign-hearagent.md task 1). A white bar hung
+ * from the top edge, centred, with concave ears and 18px bottom corners and a soft shadow instead of a hairline, so it
+ * reads over the landing hero's sky as well as the warm ground. md and up it holds the logo, the four menus (Products,
+ * Developers, Resources, Company), Log in (quiet pill, lg and up) and Sign up free (near-black pill), and a menu grows
+ * the notch itself into the mega panel (mega-menu.tsx). Below md it holds the logo, Sign up free and a round menu
+ * button that grows it into a sheet (mobile-menu.tsx). Both pills go to the app (lib/app-links.ts); the site reads no
+ * session.
+ *
+ * The header stays a sticky, transparent h-16 strip so the heroes that slide up under it (-mt-16) still line up; it
+ * takes no pointer events itself (only the notch does), and clips sideways so an ear can never widen the page.
  */
 export function SiteNav() {
     const menus = NAV_GROUPS.map((g) => ({ id: g.id, label: g.label, panel: <Panel group={g} card={featureCard(g.id)} /> }))
     return (
-        <header className="sticky top-0 z-40 border-b border-boli-ink/[0.06] bg-white/60 font-sans backdrop-blur-md supports-[backdrop-filter]:bg-white/50">
-            <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-                <div className="flex min-w-0 items-center gap-6 lg:gap-8">
-                    <AppLink href={ROUTES.landing} aria-label="Boli home" className="cursor-pointer rounded-lg">
-                        <BoliLogo size={22} />
-                    </AppLink>
-                    <MegaMenu menus={menus} />
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                    <PillButton asChild variant="ghost" size="sm" className="hidden h-9 sm:inline-flex">
-                        <a href={SIGNIN_URL}>Log in</a>
-                    </PillButton>
-                    <PillButton asChild size="sm" className="h-9 px-4">
-                        <a href={SIGNUP_URL}>Sign up free</a>
-                    </PillButton>
-                    <MobileMenu />
-                </div>
+        <header className="pointer-events-none sticky top-0 z-40 h-16 overflow-x-clip font-sans">
+            <div className="flex justify-center">
+                <MegaMenu menus={menus} />
+                <MobileMenu />
             </div>
         </header>
     )
@@ -66,9 +56,10 @@ function featureCard(id: NavGroupId): Card {
     }
 }
 
+/** One mega panel, drawn inside the grown notch (no card of its own: the notch is the surface). */
 function Panel({ group, card }: { group: NavGroup; card: Card }) {
     return (
-        <div className="grid w-full gap-8 p-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:p-6">
+        <div className="grid w-full gap-8 px-5 pb-5 pt-2 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-6 lg:pb-6">
             <div className="min-w-0">
                 <p className="px-3 text-xs text-boli-muted">{group.label}</p>
                 <ul className="mt-2 grid gap-1 md:grid-cols-2">

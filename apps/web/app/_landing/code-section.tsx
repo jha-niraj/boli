@@ -18,8 +18,8 @@ export function CodeSection() {
         <Band id="api" labelledBy="api-title" innerClassName="grid items-center gap-10 lg:grid-cols-[1fr_1.35fr] lg:gap-14">
             <div className="min-w-0">
                 <Kicker>For developers</Kicker>
-                <SectionTitle>
-                    <span id="api-title">Your OpenAI code, a new base URL</span>
+                <SectionTitle id="api-title" second="a new base URL.">
+                    Your OpenAI code,
                 </SectionTitle>
                 <Lead>Keep the SDK you know. Point it at Boli&apos;s /v1, set your key as BOLI_API_KEY, and ask in Romanized Nepali.</Lead>
                 <div data-reveal="3" className="mt-8 flex flex-wrap gap-3">

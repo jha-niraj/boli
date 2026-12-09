@@ -3,12 +3,7 @@ import type { ReactNode } from "react"
 import { ArrowRight, Check } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
-import { ArtRoot } from "@repo/brand/art/art-root"
 import { ValleyHero } from "@repo/brand/art/valley/valley"
-import { KuraScene } from "@repo/brand/art/kura/kura-scene"
-import { KURA_H, KURA_W } from "@repo/brand/art/kura/scene"
-import { PixelVignette, vignetteAspect } from "@repo/brand/art/vignettes/vignette"
-import { DhakaStrip } from "@repo/brand/dhaka-strip"
 import { PillButton } from "@repo/brand/pill-button"
 import { QuietBadge } from "@repo/brand/quiet-badge"
 import { DISPLAY } from "@repo/brand/type"
@@ -19,18 +14,23 @@ import { JsonLd } from "@/components/json-ld"
 import { DhakaBand, ProductHero } from "@/components/public/product-hero"
 import { DocSlice, SpeechSlice } from "@/components/public/product-slices"
 import { JAWAF_PRICE_LINE } from "@/components/public/pricing"
-import { Band, Kicker, Lead, revealStep, SectionTitle } from "@/components/public/section"
-import { SKY_DECORATION, SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
+import { ProductTour } from "@/components/public/mocks/product-tour"
+import { Band, revealStep, SectionHead } from "@/components/public/section"
+import { SKY_DECORATION, SKY_TEXT } from "@/components/public/tokens"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, collectionPageSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
+import { KuraCardFrame } from "../kura/_components/kura-mocks"
+import { WebsiteBubble } from "../jawaf/_mocks"
 
 /*
- * /products (owner, 2026-11-25): the index of what Boli makes. Two large cards - Kura (live) and Jawaf (in pilot) - each
- * with its pixel scene, a one-line promise, three bullets and a button to its own page (/kura, /jawaf). Kagaj and Swar
- * sit below, smaller and quieter, as "Later" with a link to the roadmap on About. The API is one line under the cards
- * (it has the Docs). Nothing here says Jawaf is live or has customers. Round 2 (owner, 2026-11-25): the full-screen
- * ProductHero with the day valley banner, and a Dhaka band between Today and Later, like the landing.
+ * /products (owner, 2026-11-25): the index of what Boli makes. Real-UI pass (owner 2026-12-10, plan
+ * plan/web/site/site-redesign-hearagent.md task 5): the full-screen hero keeps the day valley (the brand moment); the
+ * two product cards now show the product - Kura's chat in an app frame, Jawaf's chat bubble on a website - instead of
+ * pixel scenes, each with a one-line promise, three bullets and a button to its own page (/kura, /jawaf). Then the one
+ * account they share as the product tour (Kura, API keys, Usage, Jawaf), a Dhaka band, and Kagaj and Swar quieter as
+ * "Later" with a link to the roadmap on About. The API is one line under the cards (it has the Docs). Every title is
+ * two lines with an italic second line. Nothing here says Jawaf is live or has customers.
  */
 
 const DESCRIPTION = `Kura, a chat in Nepali, Romanized Nepali and English, is live. Jawaf, answers for your customers from your own website and facts, is in pilot.`
@@ -45,8 +45,8 @@ type Main = {
     promise: string
     bullets: readonly string[]
     cta: { label: string; href: string }
-    art: ReactNode
-    aspect: string
+    /** The product, drawn as its real UI (divs and spans, role="img" inside). */
+    visual: ReactNode
 }
 
 const MAIN: readonly Main[] = [
@@ -62,8 +62,7 @@ const MAIN: readonly Main[] = [
             `${WELCOME_CREDITS} free credits to start, then pay per use in rupees`,
         ],
         cta: { label: `See ${KURA.name}`, href: ROUTES.kura },
-        art: <KuraScene className="block h-full w-full" />,
-        aspect: `${KURA_W} / ${KURA_H}`,
+        visual: <KuraCardFrame />,
     },
     {
         id: "jawaf",
@@ -77,8 +76,7 @@ const MAIN: readonly Main[] = [
             `Planned price: ${JAWAF_PRICE_LINE}`,
         ],
         cta: { label: "See how Jawaf works", href: ROUTES.jawaf },
-        art: <PixelVignette id="jawafCounter" className="block h-full w-full" />,
-        aspect: vignetteAspect("jawafCounter"),
+        visual: <WebsiteBubble />,
     },
 ]
 
@@ -121,11 +119,8 @@ export default function ProductsPage() {
                         </span>
                     </>
                 }
-                title={
-                    <>
-                        One open model, <span className={SKY_TEXT}>put to work</span>
-                    </>
-                }
+                title="One open model,"
+                second="put to work."
                 line={`Everything Boli makes runs on ${BOLI_CHAT.id}, our open model that reads the way Nepal types.`}
                 actions={
                     <>
@@ -146,20 +141,14 @@ export default function ProductsPage() {
             />
 
             <Band id="now" tone="white" labelledBy="now-title">
-                <Kicker>Today</Kicker>
-                <SectionTitle>
-                    <span id="now-title">Two products, one for you and one for your business</span>
-                </SectionTitle>
+                <SectionHead kicker="Today" id="now-title" title="Two products," second="one for you, one for your business." />
                 <div className="mt-12 grid gap-3 sm:mt-14 lg:grid-cols-2">
                     {MAIN.map((m, i) => (
-                        <article key={m.id} data-reveal={revealStep(i)} className="group/pc relative flex min-w-0 flex-col overflow-hidden rounded-3xl border border-boli-line bg-white">
-                            <ArtRoot className="border-b border-boli-line">
-                                <DhakaStrip tone="sky" scale={1.5} />
-                                <div className={cn("relative w-full", SKY_SOFT_BG)} style={{ aspectRatio: m.aspect }}>
-                                    <div className="absolute inset-0">{m.art}</div>
-                                </div>
-                            </ArtRoot>
-                            <div className="flex flex-1 flex-col gap-3 p-6 sm:p-8">
+                        <article key={m.id} data-reveal={revealStep(i)} className="flex min-w-0 flex-col overflow-hidden rounded-[22px] bg-boli-sand p-3 ring-1 ring-boli-ink/[0.05]">
+                            <div className="flex min-h-[280px] min-w-0 items-center justify-center rounded-[16px] bg-linear-to-b from-boli-sky-wash to-boli-ground/70 px-4 py-8 ring-1 ring-boli-line sm:px-8">
+                                <div className="w-full min-w-0 max-w-md">{m.visual}</div>
+                            </div>
+                            <div className="flex flex-1 flex-col gap-3 px-3 pb-3 pt-6 sm:px-5 sm:pb-5">
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                     <h3 className="text-[40px] leading-[1.02] text-boli-ink sm:text-[44px]" style={DISPLAY.h2}>
                                         {m.name}
@@ -198,30 +187,42 @@ export default function ProductsPage() {
                 </p>
             </Band>
 
+            {/* The one account they share: the product tour (a Segmented switch is its only client part). */}
+            <Band id="app" labelledBy="app-title">
+                <SectionHead
+                    align="center"
+                    kicker="One account"
+                    id="app-title"
+                    title="Every product,"
+                    second="one sign-in."
+                    lead={`${KURA.name}, your API keys and your usage share one account and one balance in rupees. Jawaf (in pilot) sits beside them.`}
+                />
+                <ProductTour className="mt-10 sm:mt-12" />
+            </Band>
+
             <DhakaBand />
 
-            <Band id="later" labelledBy="later-title" className="border-t-0">
-                <Kicker>Later</Kicker>
-                <SectionTitle className="sm:text-[48px]">
-                    <span id="later-title">On the roadmap</span>
-                </SectionTitle>
-                <Lead>Not built yet. We will say so here, and in the changelog, when they are.</Lead>
+            <Band id="later" tone="white" labelledBy="later-title" className="border-t-0">
+                <SectionHead
+                    kicker="Later"
+                    id="later-title"
+                    title="On the roadmap,"
+                    second="not built yet."
+                    lead="We will say so here, and in the changelog, when they are."
+                />
                 <div className="mt-10 grid gap-3 md:grid-cols-2">
                     {LATER.map((l, i) => (
-                        <article key={l.name} data-reveal={revealStep(i)} className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-boli-line bg-white">
-                            <DhakaStrip tone="tonal" scale={1} />
-                            <div className="grid flex-1 gap-4 p-5 sm:p-6">
+                        <article key={l.name} data-reveal={revealStep(i)} className="flex min-w-0 flex-col rounded-[22px] bg-boli-sand p-3 ring-1 ring-boli-ink/[0.05]">
+                            <div className="min-w-0 rounded-[16px] bg-boli-ground/70 p-4 ring-1 ring-boli-line">
+                                <div className="opacity-85 saturate-[0.6]">{l.slice}</div>
+                            </div>
+                            <div className="grid flex-1 content-start gap-2 px-3 pb-3 pt-5 sm:px-4">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <h3 className="text-[28px] leading-tight text-boli-ink" style={DISPLAY.h3}>
-                                        {l.name}
-                                    </h3>
-                                    <QuietBadge tone="neutral">Later</QuietBadge>
+                                    <h3 className="text-[15px] font-semibold text-boli-ink">{l.name}</h3>
+                                    <QuietBadge tone="outline">Later</QuietBadge>
                                 </div>
-                                <p className="-mt-2 font-sans text-xs text-boli-muted">{l.gloss}</p>
+                                <p className="font-sans text-xs text-boli-muted">{l.gloss}</p>
                                 <p className="font-sans text-sm leading-6 text-boli-text">{l.line}</p>
-                                <div className="min-w-0 rounded-2xl bg-boli-sand p-4">
-                                    <div className="opacity-85 saturate-[0.6]">{l.slice}</div>
-                                </div>
                             </div>
                         </article>
                     ))}

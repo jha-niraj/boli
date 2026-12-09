@@ -2,24 +2,31 @@ import { DhakaStrip } from "@repo/brand/dhaka-strip"
 import { ArrowUpRight } from "lucide-react"
 import type { Metadata } from "next"
 import { AppLink } from "@repo/ui/components/app-link"
-import { DISPLAY } from "@repo/brand/type"
-import { Kicker } from "@/components/public/section"
-import { PostCard } from "@/components/content/post-card"
+import { API_KEY_PREFIX, BOLI_CHAT } from "@repo/boli"
+import { ChatBubble } from "@/components/public/mocks/chat-bubble"
+import { Band, SectionHead } from "@/components/public/section"
 import { JsonLd } from "@/components/json-ld"
 import { entryHref, listGuides, publishedEntries } from "@/lib/content"
 import { DOCS_PAGES, ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, collectionPageSchema } from "@/lib/schema"
+import { API_ORIGIN } from "@/lib/app-links"
 import { pageMeta } from "@/lib/seo"
+import { EntryCard } from "../blog/_components/entry-card"
+import { IndexHero } from "../blog/_components/index-hero"
 
 const DESCRIPTION = "Step-by-step guides for building with Boli's API: your first call in five languages, a Romanized Nepali support bot, and more."
 
 export const metadata: Metadata = pageMeta({ title: "Guides", description: DESCRIPTION, path: ROUTES.guides })
 
-/** Guides: evergreen how-tos (the blog holds dated stories). A grid of cards, then the docs for reference. */
+/**
+ * Guides: evergreen how-tos (the blog holds dated stories). Site patterns (owner 2026-12-10): the index hero with a
+ * drawn call to /v1 on its right, a white band of soft guide cards (pixel covers kept), then the docs for reference on
+ * the ground band. Guide titles are data: never given an italic second line.
+ */
 export default function GuidesIndex() {
     const guides = listGuides()
     return (
-        <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-10 font-sans sm:px-6 sm:pt-14 lg:px-10">
+        <>
             <JsonLd
                 data={[
                     collectionPageSchema({
@@ -31,34 +38,34 @@ export default function GuidesIndex() {
                     breadcrumbSchema([{ name: "Guides", path: ROUTES.guides }]),
                 ]}
             />
-            <header className="max-w-3xl">
-                <Kicker reveal={false}>Guides</Kicker>
-                <h1 className="mt-3 text-[42px] leading-[1.02] text-boli-ink sm:text-[56px]" style={DISPLAY.display}>
-                    Build something people in Nepal will use
-                </h1>
-                <p className="mt-4 max-w-2xl text-base leading-7 text-boli-text sm:text-lg sm:leading-8">
-                    Short, complete walkthroughs with code you can copy. For every field and error, the{" "}
-                    <AppLink href={ROUTES.docs} className="cursor-pointer text-boli-sky-ink underline underline-offset-4">
-                        docs
-                    </AppLink>{" "}
-                    are the reference.
-                </p>
-            </header>
+            <IndexHero
+                kicker="Guides"
+                title="Build something"
+                second="people in Nepal will use."
+                line={
+                    <>
+                        Short, complete walkthroughs with code you can copy. For every field and error, the{" "}
+                        <AppLink href={ROUTES.docs} className="cursor-pointer text-boli-sky-ink underline underline-offset-4">
+                            docs
+                        </AppLink>{" "}
+                        are the reference.
+                    </>
+                }
+                aside={<CallCard />}
+            />
 
-            <section aria-labelledby="all-guides" className="mt-14">
-                <h2 id="all-guides" className="sr-only">
-                    All guides
-                </h2>
+            <Band tone="white" labelledBy="all-guides" className="border-t-0" innerClassName="py-14 sm:py-16 lg:py-20">
+                <SectionHead kicker="Every guide" id="all-guides" title="Start to finish," second="with code you can copy." />
                 {guides.length ? (
-                    <ul className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className="mt-10 grid gap-3 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3">
                         {guides.map((g) => (
                             <li key={g.slug} className="min-w-0">
-                                <PostCard entry={g} headingLevel={3} />
+                                <EntryCard entry={g} headingLevel={3} />
                             </li>
                         ))}
                     </ul>
                 ) : (
-                    <p className="rounded-2xl border border-boli-line bg-white px-6 py-10 text-center text-sm text-boli-muted">
+                    <p className="mt-10 rounded-[22px] bg-boli-sand px-6 py-10 text-center font-sans text-sm text-boli-muted ring-1 ring-boli-ink/[0.05]">
                         The first guides are on their way. The{" "}
                         <AppLink href={ROUTES.doc("quickstart")} className="cursor-pointer text-boli-sky-ink underline underline-offset-4">
                             quickstart
@@ -66,26 +73,65 @@ export default function GuidesIndex() {
                         gets you to a first call today.
                     </p>
                 )}
-            </section>
+            </Band>
 
-            <section aria-labelledby="reference" className="mt-20 border-t border-boli-line pt-12">
-                <h2 id="reference" className="font-serif text-3xl leading-tight text-boli-ink" style={DISPLAY.h3}>
-                    Reference
-                </h2>
-                <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Band labelledBy="reference" innerClassName="py-14 sm:py-16 lg:py-20">
+                <SectionHead kicker="Reference" id="reference" title="The docs," second="for every field and error." />
+                <ul className="mt-10 grid gap-3 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
                     {DOCS_PAGES.map((d) => (
-                        <li key={d.slug}>
-                            <AppLink href={ROUTES.doc(d.slug)} className="flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-boli-line bg-white transition-[border-color,box-shadow] duration-200 hover:border-boli-ink/20 hover:shadow-[0_12px_32px_-20px_rgba(20,20,20,0.3)]">
+                        <li key={d.slug} className="min-w-0">
+                            <AppLink
+                                href={ROUTES.doc(d.slug)}
+                                className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-[22px] bg-white font-sans ring-1 ring-boli-ink/[0.06] transition-[box-shadow] duration-200 hover:shadow-[0_18px_40px_-26px_rgba(20,20,20,0.4)] hover:ring-boli-ink/15 motion-reduce:transition-none"
+                            >
                                 <DhakaStrip tone="sky" scale={2} />
-                                <span className="flex items-center justify-between gap-3 p-4 text-sm font-semibold text-boli-ink">
-                                    {d.title}
-                                    <ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-boli-muted" strokeWidth={1.75} />
+                                <span className="flex items-center justify-between gap-3 p-5 text-[15px] font-semibold text-boli-ink">
+                                    <span className="min-w-0 truncate">{d.title}</span>
+                                    <ArrowUpRight
+                                        aria-hidden
+                                        strokeWidth={1.75}
+                                        className="size-4 shrink-0 text-boli-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                                    />
                                 </span>
                             </AppLink>
                         </li>
                     ))}
                 </ul>
-            </section>
+            </Band>
+        </>
+    )
+}
+
+/**
+ * The hero's right column: what a guide ends with - the OpenAI SDK pointed at Boli's /v1 and an answer in Romanized
+ * Nepali - drawn as the landing's dark code card plus a chat turn (spans, never controls; the key is only its prefix).
+ */
+function CallCard() {
+    return (
+        <div
+            role="img"
+            aria-label="A Python call to Boli's API with the OpenAI SDK, and an answer in Romanized Nepali"
+            className="mx-auto grid w-full max-w-md gap-3 rounded-[22px] bg-boli-sand p-3 font-sans ring-1 ring-boli-ink/[0.05] lg:mx-0 lg:ml-auto"
+        >
+            <div className="min-w-0 overflow-hidden rounded-[16px] bg-neutral-900 p-4 font-mono text-[12px] leading-6 text-white/80">
+                <span className="block truncate">
+                    <span className="text-white/45">from</span> openai <span className="text-white/45">import</span> OpenAI
+                </span>
+                <span className="block truncate">client = OpenAI(</span>
+                <span className="block truncate pl-4">
+                    base_url=<span className="text-boli-sky-dark">&quot;{API_ORIGIN}/v1&quot;</span>,
+                </span>
+                <span className="block truncate pl-4">
+                    api_key=<span className="text-boli-sky-dark">&quot;{API_KEY_PREFIX}...&quot;</span>)
+                </span>
+                <span className="mt-2 block truncate">
+                    r = client.chat.completions.create(model=<span className="text-boli-sky-dark">&quot;{BOLI_CHAT.id}&quot;</span>, ...)
+                </span>
+            </div>
+            <div className="grid gap-2 rounded-[16px] bg-white p-3 ring-1 ring-boli-line">
+                <ChatBubble from="me">mero order kahile aaucha?</ChatBubble>
+                <ChatBubble>Tapai ko order bholi beluka samma aaipugcha. Tracking number SMS ma pathaeko cha.</ChatBubble>
+            </div>
         </div>
     )
 }

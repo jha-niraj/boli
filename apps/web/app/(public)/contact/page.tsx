@@ -20,6 +20,8 @@ import { ContactForm } from "./_components/contact-form"
  * Contact (round 4, owner 2026-11-24): its own page, moved out of About. Hero with the pasal-and-letter vignette, the
  * form (topic choices first; `?topic=Enterprise` preselects one), the public inbox, "Built in Kathmandu" with a small
  * valley, the reply time and links to the docs and the FAQ. No street address.
+ * Site patterns (owner 2026-12-10): a two-line hero title, the form as a white card with the landing's soft frame shadow,
+ * and the side column as the landing's soft sand cards (the valley inset as a picture).
  */
 
 export const metadata: Metadata = pageMeta({
@@ -40,11 +42,8 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <>
             <PageHero
                 kicker="Contact"
-                title={
-                    <>
-                        Write to us. <span className={SKY_TEXT}>We read every message.</span>
-                    </>
-                }
+                title="Write to us."
+                second="We read every message."
                 line="Questions about the API or billing, the Jawaf pilot for your business, Enterprise volumes, a partnership, a story - or just an idea for what Boli should do next."
                 artAspect={vignetteAspect("contactPasal")}
                 art={<PixelVignette id="contactPasal" />}
@@ -59,7 +58,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 </div>
 
                 <aside aria-label="Other ways to reach us" className="grid content-start gap-3 font-sans">
-                    <div data-reveal="0" className="rounded-3xl border border-boli-line bg-white p-6">
+                    <div data-reveal="0" className="rounded-[22px] bg-boli-sand p-6 ring-1 ring-boli-ink/[0.05]">
                         <p className="text-xs text-boli-muted">Email</p>
                         <a
                             href={`mailto:${BRAND.contactEmail}`}
@@ -72,14 +71,14 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                         <p className="mt-3 text-sm leading-6 text-boli-text">We reply within 1-2 working days. English, Nepali or both - write the way you type.</p>
                     </div>
 
-                    <div data-reveal="1" className="overflow-hidden rounded-3xl border border-boli-line bg-white">
-                        <ArtRoot>
+                    <div data-reveal="1" className="rounded-[22px] bg-boli-sand p-3 ring-1 ring-boli-ink/[0.05]">
+                        <ArtRoot className="overflow-hidden rounded-[16px] bg-white ring-1 ring-boli-line">
                             <div className="relative w-full" style={{ aspectRatio: "240 / 78" }}>
                                 <ValleyHero variant="day" crop="banner" preserve="xMidYMax slice" className="absolute inset-0 block h-full w-full" />
                             </div>
                             <DhakaStrip tone="sky" scale={1} tile="slim" />
                         </ArtRoot>
-                        <div className="p-6">
+                        <div className="px-3 pb-3 pt-4">
                             <p className="text-[22px] leading-tight text-boli-ink" style={DISPLAY.card}>
                                 Built in Kathmandu, Nepal
                             </p>
@@ -87,7 +86,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                         </div>
                     </div>
 
-                    <nav data-reveal="2" aria-label="Find an answer yourself" className="rounded-3xl border border-boli-line bg-white p-6">
+                    <nav data-reveal="2" aria-label="Find an answer yourself" className="rounded-[22px] bg-boli-sand p-6 ring-1 ring-boli-ink/[0.05]">
                         <p className="text-xs text-boli-muted">Maybe answered already</p>
                         <ul className="mt-3 grid gap-1">
                             {(
@@ -97,7 +96,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                                 ] as const
                             ).map((l) => (
                                 <li key={l.label}>
-                                    <AppLink href={l.href} className="group -mx-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-2 py-2 hover:bg-boli-ground">
+                                    <AppLink href={l.href} className="group -mx-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-2 py-2 hover:bg-white">
                                         <span className="min-w-0">
                                             <span className="block text-sm font-[450] text-boli-ink">{l.label}</span>
                                             <span className="block text-xs text-boli-muted">{l.hint}</span>

@@ -1,18 +1,21 @@
 import type { ReactNode } from "react"
-import { MessageCircle, Mic, Send } from "lucide-react"
+import { CircleCheck, Copy, MessageCircle, Mic, PencilLine, Send } from "lucide-react"
 import { cn } from "@repo/ui/lib/utils"
 import { ArtRoot } from "@repo/brand/art/art-root"
 import { DhakaStrip } from "@repo/brand/dhaka-strip"
 import { DISPLAY } from "@repo/brand/type"
 import { JAWAF_NOT_FOUND, JAWAF_SCRIPT_LABELS } from "@repo/boli/jawaf"
-import { PixelIcon } from "@/components/public/pixel-icon"
+import { AppFrame, FrameSidebar, ScreenTitle } from "@/components/public/mocks/app-frame"
+import { SAMPLE_JAWAF } from "@/components/public/mocks/sample"
 import { SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
 import { APP_HOST } from "@/lib/app-links"
 
 /*
- * Small, real-looking mock-ups of Jawaf for /jawaf (owner, 2026-11-25: "show, don't tell"). Every one is an EXAMPLE
- * ("Namuna Pasal" is a sample shop, not a customer) and is drawn with divs and spans - nothing here is a control.
- * Server components; the only motion is the page's own data-reveal.
+ * Small, real-looking mock-ups of Jawaf for /jawaf (owner, 2026-11-25: "show, don't tell"; 2026-12-10: the app's own
+ * screens in the shared AppFrame - Playground, Share, Insights - and a small screen per setup step). Every one is an
+ * EXAMPLE ("Namuna Pasal" is a sample shop, not a customer; Gurukul HQ, the owner's own pilot, appears only with
+ * questions in Insights) and is drawn with divs and spans - nothing here is a control. Server components; the only
+ * motion is the page's own data-reveal.
  */
 
 export const SAMPLE_SHOP = "Namuna Pasal"
@@ -201,68 +204,200 @@ export function NotFoundCard({ script }: { script: HonestScript }) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* The dashboard (coming with the pilot)                                                                            */
+/* The app, in frames (real-UI pass, owner 2026-12-10): the Playground, Share and Insights screens                   */
 /* ---------------------------------------------------------------------------------------------------------------- */
 
-const INBOX: readonly { q: string; via: string; state: "answered" | "number" }[] = [
-    { q: "Admission kahile khulcha?", via: "QR code", state: "answered" },
-    { q: "parking cha?", via: "Link", state: "number" },
-    { q: "Do you deliver to Pokhara?", via: "Website", state: "answered" },
-]
+/** Jawaf's own sidebar in the app (apps/main lib/navigation.ts), drawn. */
+const JAWAF_NAV = ["Home", "Playground", "Knowledge", "Conversations", "Contacts", "Share", "Insights", "Settings"] as const
 
-const TOP: readonly { label: string; w: string }[] = [
-    { label: "Fees", w: "w-[88%]" },
-    { label: "Hours", w: "w-[64%]" },
-    { label: "Delivery", w: "w-[46%]" },
-    { label: "Location", w: "w-[30%]" },
-]
-
-/** An illustration of the dashboard: the inbox, a contact left with Jawaf and what people ask most. No real numbers. */
-export function DashboardMock() {
+/** A row of tab pills as the app's Page header draws them; `active` sits on ink. */
+function TabPills({ tabs, active }: { tabs: readonly string[]; active: string }) {
     return (
-        <div className={cn("overflow-hidden rounded-3xl border border-boli-line bg-white font-sans", SHADOW)}>
-            <div className="flex items-center gap-1 overflow-hidden border-b border-boli-line px-3 py-2.5 sm:px-4">
-                {(["Conversations", "Contacts", "Insights"] as const).map((t, i) => (
-                    <span key={t} className={cn("inline-flex h-7 shrink-0 items-center rounded-full px-3 text-xs", i === 0 ? "bg-boli-ink text-white" : "text-boli-muted")}>
-                        {t}
+        <div className="flex min-w-0 flex-wrap gap-1.5">
+            {tabs.map((t) => (
+                <span
+                    key={t}
+                    className={cn("inline-flex h-7 shrink-0 items-center rounded-full px-3 text-xs", t === active ? "bg-boli-ink text-white" : "bg-white text-boli-text ring-1 ring-boli-line")}
+                >
+                    {t}
+                </span>
+            ))}
+        </div>
+    )
+}
+
+/**
+ * The product under the hero (the landing Showcase pattern): the Playground in an app frame, the sample shop answering
+ * two questions with the source under each, one answer marked for fixing, and the composer. Runs off the bottom of its
+ * band; the caption above it carries the one link.
+ */
+export function PlaygroundFrame() {
+    return (
+        <AppFrame
+            path="/jawaf/playground"
+            label={`The Jawaf playground: ${SAMPLE_SHOP}, a sample shop, answering two questions in Romanized Nepali with the source under each answer`}
+            openBottom
+            bodyClassName="grid content-start gap-3 sm:p-8"
+            sidebar={<FrameSidebar items={JAWAF_NAV} active="Playground" />}
+        >
+            <div className="flex min-w-0 items-center gap-2 border-b border-boli-line pb-3">
+                <ShopBadge />
+                <div className="min-w-0">
+                    <p className="truncate text-[13px] font-[500] text-boli-ink">{SAMPLE_SHOP}</p>
+                    <p className="truncate text-xs text-boli-muted">Ask like a customer - playground answers are free</p>
+                </div>
+            </div>
+            <Ask>Saturday khulla huncha?</Ask>
+            <Reply chip="From: Opening hours">Huncha - bihana 10 baje dekhi 4 baje samma.</Reply>
+            <Ask>Delivery kati din ma?</Ask>
+            <div className="grid min-w-0 gap-1.5">
+                <Reply chip="From: Delivery policy">Valley bhitra 1 din, bahira 2 dekhi 4 din.</Reply>
+                <span className="inline-flex h-6 w-fit items-center gap-1 rounded-full bg-white px-2.5 text-xs text-boli-ink ring-1 ring-boli-line">
+                    <PencilLine strokeWidth={1.75} className="size-3" /> Fix this answer
+                </span>
+            </div>
+            <div className="mt-2 flex min-w-0 items-center justify-between gap-3 rounded-full bg-boli-ground py-2 pl-4 pr-2 text-[13px] text-boli-muted ring-1 ring-boli-line">
+                <span className="truncate">Ask in Nepali, Romanized or English</span>
+                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-boli-ink text-white">
+                    <Send strokeWidth={1.75} className="size-3.5" />
+                </span>
+            </div>
+        </AppFrame>
+    )
+}
+
+/** The Share screen: the four ways in as tabs, the public link with its copy button, the two checks before sharing. */
+export function ShareFrame() {
+    return (
+        <AppFrame
+            path="/jawaf/share"
+            label="The Jawaf share page: tabs for Link, QR poster, Website and API, the public link, and the two checks before sharing"
+            bodyClassName="sm:p-6"
+            sidebar={<FrameSidebar items={JAWAF_NAV} active="Share" />}
+        >
+            <ScreenTitle title="Share" line="Your public chat page, QR code and website widget." />
+            <TabPills tabs={["Link", "QR poster", "Website", "API"]} active="Link" />
+            <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl bg-white px-3 py-2.5 ring-1 ring-boli-line">
+                <span className="min-w-0 flex-1 truncate font-mono text-xs text-boli-ink">
+                    {APP_HOST}/j/your-name
+                </span>
+                <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-boli-ink px-3 text-xs text-white">
+                    <Copy strokeWidth={1.75} className="size-3" /> Copy link
+                </span>
+            </div>
+            <div className="mt-4 grid gap-2 rounded-xl bg-boli-ground p-3">
+                <p className="text-xs text-boli-muted">Before you share</p>
+                {["Read at least one source", "Approve the About section"].map((t) => (
+                    <span key={t} className="flex min-w-0 items-center gap-2 text-[13px] text-boli-ink">
+                        <CircleCheck strokeWidth={1.75} className="size-4 shrink-0 text-emerald-700" />
+                        <span className="truncate">{t}</span>
                     </span>
                 ))}
-                <span className="ml-auto hidden text-xs text-boli-muted sm:inline">Example</span>
             </div>
-            <div className="grid gap-px bg-boli-line md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] [&>div]:bg-white">
-                <div className="min-w-0 divide-y divide-boli-line">
-                    {INBOX.map((m) => (
-                        <div key={m.q} className="flex min-w-0 items-center gap-3 px-4 py-3">
-                            <PixelIcon id={m.state === "number" ? "phone" : "chat"} className="size-5" />
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate text-[13px] text-boli-ink">{m.q}</p>
-                                <p className="truncate text-xs text-boli-muted">via {m.via}</p>
-                            </div>
-                            <span
-                                className={cn(
-                                    "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs",
-                                    m.state === "number" ? cn(SKY_SOFT_BG, SKY_TEXT) : "border border-boli-line text-boli-muted",
-                                )}
-                            >
-                                {m.state === "number" ? "Left a number" : "Answered"}
-                            </span>
-                        </div>
-                    ))}
+        </AppFrame>
+    )
+}
+
+/** Fixed bar heights for the busy-hours strip (decorative, not data). */
+const HOURS: readonly number[] = [10, 14, 30, 55, 70, 62, 48, 40, 58, 66, 44, 26]
+
+/**
+ * The Insights screen for the owner's own pilot (Gurukul HQ, SAMPLE_JAWAF - the one business name the mock-ups may
+ * show): the 7 / 30 / 90 day tabs, the questions asked most with "Add an answer" on the one it could not answer, and
+ * the busy hours as plain bars. Questions only - no answer content is put in a real business's mouth.
+ */
+export function InsightsFrame() {
+    return (
+        <AppFrame
+            path="/jawaf/insights"
+            label={`Jawaf insights for ${SAMPLE_JAWAF.business}: the questions visitors asked most, one still waiting for an answer, and the busy hours`}
+            bodyClassName="sm:p-6"
+            sidebar={<FrameSidebar items={JAWAF_NAV} active="Insights" />}
+        >
+            <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="truncate text-xl font-semibold text-boli-ink">Insights</p>
+                    <p className="truncate text-xs text-boli-muted">{SAMPLE_JAWAF.business} - what visitors ask</p>
                 </div>
-                <div className="min-w-0 px-4 py-4">
-                    <p className="text-xs text-boli-muted">Asked most</p>
-                    <div className="mt-3 grid gap-2.5">
-                        {TOP.map((b) => (
-                            <div key={b.label} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2">
-                                <span className="truncate text-xs text-boli-text">{b.label}</span>
-                                <span className="h-2 rounded-full bg-boli-ground">
-                                    <span className={cn("block h-2 rounded-full bg-boli-sky", b.w)} />
-                                </span>
-                            </div>
-                        ))}
+                <TabPills tabs={["7 days", "30 days", "90 days"]} active="30 days" />
+            </div>
+            <p className="mb-2 text-xs text-boli-muted">Top questions</p>
+            <div className="divide-y divide-boli-line rounded-xl bg-white ring-1 ring-boli-line">
+                {SAMPLE_JAWAF.questions.map((r) => (
+                    <div key={r.q} className="flex min-w-0 items-center gap-3 px-3 py-2.5 text-[13px]">
+                        <span className="min-w-0 flex-1 truncate text-boli-ink">{r.q}</span>
+                        <span className="hidden shrink-0 text-xs text-boli-muted sm:block">{r.asked} asked</span>
+                        <span className={cn("shrink-0 text-right text-xs", r.answered ? "text-emerald-700" : SKY_TEXT)}>{r.answered ? "Answered" : "Add an answer"}</span>
                     </div>
-                </div>
+                ))}
             </div>
-        </div>
+            <p className="mb-2 mt-4 text-xs text-boli-muted">Busy hours</p>
+            <div className="flex h-16 items-end gap-1">
+                {HOURS.map((h, i) => (
+                    <span key={i} className={cn("flex-1 rounded-t-sm", i === 5 ? "bg-boli-sky" : "bg-boli-ink/15")} style={{ height: `${h}%` }} />
+                ))}
+            </div>
+        </AppFrame>
+    )
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Small screens for the four setup steps (StepCard children: 150px tall, centred)                                  */
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/** Step 1: the website address, then the pages it found, picked. */
+export function StepWebsite() {
+    return (
+        <span className="grid w-full max-w-[240px] gap-1.5 font-sans">
+            <span className="truncate rounded-full bg-white px-3 py-1.5 text-xs text-boli-ink ring-1 ring-boli-line">namunapasal.com.np</span>
+            {["/about", "/prices", "/delivery"].map((p) => (
+                <span key={p} className="flex min-w-0 items-center gap-2 rounded-lg bg-white px-3 py-1 text-xs text-boli-text ring-1 ring-boli-line">
+                    <CircleCheck strokeWidth={1.75} className="size-3.5 shrink-0 text-emerald-700" />
+                    <span className="truncate font-mono">{p}</span>
+                </span>
+            ))}
+        </span>
+    )
+}
+
+/** Step 2: two facts from the drafted fact sheet - one approved, one waiting. */
+export function StepFacts() {
+    return (
+        <span className="grid w-full max-w-[240px] gap-1.5 font-sans">
+            <span className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-boli-line">
+                <span className="min-w-0">
+                    <span className="block truncate text-xs text-boli-muted">Opening hours</span>
+                    <span className="block truncate text-[13px] text-boli-ink">Sun to Fri, 10 to 4</span>
+                </span>
+                <CircleCheck strokeWidth={1.75} className="size-4 shrink-0 text-emerald-700" />
+            </span>
+            <span className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-boli-line">
+                <span className="min-w-0">
+                    <span className="block truncate text-xs text-boli-muted">Payment</span>
+                    <span className="block truncate text-[13px] text-boli-ink">eSewa, Khalti, cash</span>
+                </span>
+                <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-boli-ink px-2.5 text-xs text-white">Approve</span>
+            </span>
+        </span>
+    )
+}
+
+/** Step 3: a customer's question in the playground, the answer, and the fix button. */
+export function StepTest() {
+    return (
+        <span className="grid w-full max-w-[240px] gap-2 font-sans">
+            <Ask>Esewa chalcha?</Ask>
+            <Reply chip="From: Your facts">Chalcha - eSewa, Khalti ra cash.</Reply>
+        </span>
+    )
+}
+
+/** Step 4: the four ways in as tabs and the public link. */
+export function StepShare() {
+    return (
+        <span className="grid w-full max-w-[240px] justify-items-center gap-2 font-sans">
+            <TabPills tabs={["Link", "QR", "Website", "API"]} active="Link" />
+            <span className="w-full truncate rounded-full bg-white px-3 py-1.5 text-center font-mono text-[11px] text-boli-ink ring-1 ring-boli-line">{APP_HOST}/j/your-name</span>
+        </span>
     )
 }

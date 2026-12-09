@@ -12,7 +12,7 @@ export type BrowserItem = { slug: string; category: string; haystack: string; ca
 const ALL = "All"
 
 /**
- * The blog's category tabs, search box and grid. The cards arrive rendered on the server (`card`), so the pixel art
+ * The blog's category tabs, search box and grid of soft cards (gap-3, as the landing's bento). The cards arrive rendered on the server (`card`), so the pixel art
  * never ships to the browser; this island only filters. The page HTML lists every post (static, crawlable). The tab is
  * kept in `?category=` with history.replaceState - never a router.replace of the same page (AGENTS.md section 10) - and
  * read back on load. On a phone the toolbar is one row: search, then the category as a select.
@@ -80,7 +80,7 @@ export function BlogBrowser({ items, categories }: { items: BrowserItem[]; categ
             </div>
 
             {shown.length ? (
-                <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {shown.map((it) => (
                         <li key={it.slug} className="min-w-0">
                             {it.card}
@@ -88,7 +88,7 @@ export function BlogBrowser({ items, categories }: { items: BrowserItem[]; categ
                     ))}
                 </ul>
             ) : (
-                <div className="mt-10 rounded-2xl border border-boli-line bg-white px-6 py-10 text-center">
+                <div className="mt-8 rounded-[22px] bg-boli-sand px-6 py-10 text-center ring-1 ring-boli-ink/[0.05]">
                     <p className="text-sm font-semibold text-boli-ink">{q ? "No posts match that search" : `No ${category} posts yet`}</p>
                     <p className="mt-1 text-sm text-boli-muted">{q ? "Try fewer words, or another category." : "Pick another category, or read them all."}</p>
                     <Button type="button" variant="ghost" onClick={() => {

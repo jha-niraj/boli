@@ -5,8 +5,8 @@ import { VALLEY_DAY } from "@repo/brand/art/valley/palette"
 import { ValleyHero } from "@repo/brand/art/valley/valley"
 import { PillButton } from "@repo/brand/pill-button"
 import { DISPLAY } from "@repo/brand/type"
-import { SKY_TEXT } from "@/components/public/tokens"
-import { BRAND } from "@repo/boli"
+import { TwoLine } from "@/components/public/section"
+import { BRAND, KURA } from "@repo/boli"
 import { ROUTES } from "@/lib/routes"
 import { SIGNUP_URL } from "@/lib/app-links"
 
@@ -15,6 +15,9 @@ import { SIGNUP_URL } from "@/lib/app-links"
  * hero read as one screen. The P1-V3 day valley fills the bottom - wide from sm up, the portrait crop on a phone - and
  * the ground above it is the valley's own top sky colour, so the two meet without a seam and the headline reads over
  * the sky like a title screen. The headline is the LCP: static, no fade-in, no client JS.
+ *
+ * The product itself, in an app frame, opens the very next band (showcase.tsx) instead of sitting in here: inside the
+ * first screen it would cover the valley and its people (owner, 2026-12-10: keep the valley).
  */
 export function Hero() {
     return (
@@ -24,11 +27,13 @@ export function Hero() {
                     <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-emerald-600" />
                     <span className="truncate">{BRAND.announcement}</span>
                 </p>
-                <h1 id="hero-title" className="mt-4 text-[52px] leading-[0.98] text-boli-ink sm:mt-5 sm:text-[68px] sm:leading-[0.95] lg:text-[80px]" style={DISPLAY.display}>
-                    Open AI <span className={SKY_TEXT}>for Nepal</span>
+                {/* Two lines (owner, 2026-12-10): the upright line names it, the italic line carries the feeling. The sky
+                    tint is gone from the words - the italic now does that job, and the ground behind is already sky. */}
+                <h1 id="hero-title" className="mt-4 text-[42px] leading-[1.0] text-boli-ink sm:mt-5 sm:text-[60px] sm:leading-[0.98] lg:text-[72px]" style={DISPLAY.display}>
+                    <TwoLine first="Open AI for Nepal," second="in the way you type." />
                 </h1>
-                <p className="mt-3 max-w-xl text-base leading-7 text-boli-ink sm:mt-4 sm:text-lg sm:leading-8">
-                    Ask the way you talk - English, Romanized Nepali or both. An OpenAI-compatible API, priced in rupees.
+                <p className="mt-4 max-w-xl text-base leading-7 text-boli-ink sm:mt-5 sm:text-lg sm:leading-8">
+                    English, Romanized Nepali or both in one line. Chat in {KURA.name}, or call an OpenAI-compatible API priced in rupees.
                 </p>
                 <HeroActions />
             </div>

@@ -105,7 +105,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: ContactTopic }) {
 
     if (sent) {
         return (
-            <div role="status" className="rounded-3xl border border-boli-line bg-white p-8 text-center font-sans">
+            <div role="status" className="rounded-[22px] bg-white p-8 text-center font-sans ring-1 ring-boli-ink/[0.06] shadow-[0_30px_60px_-30px_rgba(20,40,70,0.35)]">
                 <CheckCircle2 className="mx-auto h-8 w-8 text-boli-sky-ink" strokeWidth={1.5} aria-hidden />
                 <p className="mt-4 text-3xl leading-tight text-boli-ink" style={DISPLAY.h3}>
                     Dhanyabad. Message received.
@@ -118,7 +118,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: ContactTopic }) {
     }
 
     return (
-        <form onSubmit={onSubmit} noValidate className="relative space-y-5 rounded-3xl border border-boli-line bg-white p-5 font-sans sm:p-8">
+        <form onSubmit={onSubmit} noValidate className="relative space-y-5 rounded-[22px] bg-white p-5 font-sans ring-1 ring-boli-ink/[0.06] shadow-[0_30px_60px_-30px_rgba(20,40,70,0.35)] sm:p-8">
             {/* A selector, not a wall of pills (owner, 2026-11-25): each topic keeps its one-line hint. */}
             <Field id="contact-topic" label="What is it about?" error={errors.topic}>
                 <ComboSelect
@@ -204,7 +204,7 @@ function PilotFields({ errors, businessType, onBusinessType, city, onCity, secto
 }) {
     const invalid = (k: FieldKey) => ({ "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `contact-${k}-error` : undefined })
     return (
-        <section aria-labelledby="contact-pilot-title" className="space-y-5 rounded-2xl border border-boli-line bg-boli-ground p-4 sm:p-5">
+        <section aria-labelledby="contact-pilot-title" className="space-y-5 rounded-[18px] bg-boli-sand p-4 ring-1 ring-boli-ink/[0.05] sm:p-5">
             <div>
                 <p id="contact-pilot-title" className="text-[22px] leading-tight text-boli-ink" style={DISPLAY.card}>
                     For your demo bot

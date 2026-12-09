@@ -59,6 +59,19 @@ const SHARED = {
     vestShade: "#2a2838",
     glasses: "#1b1220",
     lens: "#cfe4f4",
+    // The tall cast (hero valley): eye whites, jeans, the school bag and one more tone on the main clothes.
+    eyeWhite: "#f7f3ee",
+    denim: "#46679b",
+    denimShade: "#334d7c",
+    denimHi: "#6a8cbd",
+    bag: "#9a3b3c",
+    bagShade: "#702a31",
+    navyHi: "#44528c",
+    shirtHi: "#eef6fc",
+    dauraDeep: "#b6ab9d",
+    vestHi: "#57546c",
+    hoodieDeep: "#9c5a22",
+    tealDeep: "#174a48",
 
     // Things.
     laptop: "#c6cbd4",

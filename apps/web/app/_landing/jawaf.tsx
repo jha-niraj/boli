@@ -49,8 +49,8 @@ export function Jawaf() {
             <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
                 <div className="min-w-0">
                     <Kicker>Jawaf - for businesses</Kicker>
-                    <SectionTitle>
-                        <span id="jawaf-title">Answers for your customers, in the words they use</span>
+                    <SectionTitle id="jawaf-title" second="in the words they use.">
+                        Answers for your customers,
                     </SectionTitle>
                     <Lead>
                         Give Jawaf your website, your files, your prices and the questions people always ask. It answers your customers in Nepali, Romanized

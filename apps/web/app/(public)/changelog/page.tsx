@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
+import { Rss } from "lucide-react"
 import { QuietBadge } from "@repo/brand/quiet-badge"
 import { DISPLAY } from "@repo/brand/type"
-import { Kicker } from "@/components/public/section"
+import { Band } from "@/components/public/section"
 import { ContentBody } from "@/components/content/content-body"
 import { DraftBadge } from "@/components/content/draft-badge"
 import { JsonLd } from "@/components/json-ld"
@@ -10,6 +11,7 @@ import { CHANGELOG_FEED } from "@/lib/feed"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, collectionPageSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
+import { IndexHero } from "../blog/_components/index-hero"
 
 const DESCRIPTION = "Every change to Boli as it ships: the API, Kura, billing, docs and the site, newest first."
 
@@ -17,12 +19,14 @@ export const metadata: Metadata = pageMeta({ title: "Changelog", description: DE
 
 /**
  * The changelog: one timeline, newest first. Each entry is a dated MDX file (content/changelog) with tags for what it
- * touched; its anchor is its slug, so an entry can be linked (/changelog#kura).
+ * touched; its anchor is its slug, so an entry can be linked (/changelog#kura). Site patterns (owner 2026-12-10): the
+ * index hero, then each entry as a soft sand card on a white band with its date beside it (above it on a phone).
+ * Entry titles are data: never given an italic second line.
  */
 export default function ChangelogPage() {
     const entries = listChangelog()
     return (
-        <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-10 font-sans sm:px-6 sm:pt-14 lg:px-10">
+        <>
             <JsonLd
                 data={[
                     collectionPageSchema({
@@ -34,45 +38,58 @@ export default function ChangelogPage() {
                     breadcrumbSchema([{ name: "Changelog", path: ROUTES.changelog }]),
                 ]}
             />
-            <header className="max-w-3xl">
-                <Kicker reveal={false}>Changelog</Kicker>
-                <h1 className="mt-3 text-[42px] leading-[1.02] text-boli-ink sm:text-[56px]" style={DISPLAY.display}>
-                    What changed
-                </h1>
-                <p className="mt-4 max-w-2xl text-base leading-7 text-boli-text sm:text-lg sm:leading-8">Every change to Boli as it ships, newest first.</p>
-            </header>
+            <IndexHero
+                kicker="Changelog"
+                title="What changed,"
+                second="newest first."
+                line="Every change to Boli as it ships: the API, Kura, billing, docs and the site."
+            >
+                <a
+                    href={CHANGELOG_FEED.path}
+                    className="inline-flex cursor-pointer items-center gap-2 text-sm text-boli-muted underline underline-offset-4 transition-colors hover:text-boli-ink"
+                >
+                    <Rss aria-hidden className="size-4" strokeWidth={1.75} />
+                    Follow by RSS
+                </a>
+            </IndexHero>
 
-            {entries.length ? (
-                <ol className="mt-14 border-t border-boli-line">
-                    {entries.map((e) => (
-                        <li key={e.slug} id={e.slug} className="grid scroll-mt-24 gap-3 border-b border-boli-line py-10 md:grid-cols-[180px_minmax(0,1fr)] md:gap-10">
-                            <div className="md:pt-1.5">
-                                <time dateTime={e.date} className="text-sm text-boli-muted">
-                                    {formatContentDate(e.date)}
-                                </time>
-                            </div>
-                            <div className="min-w-0 max-w-3xl">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    {e.tags.map((t) => (
-                                        <QuietBadge key={t}>{t}</QuietBadge>
-                                    ))}
-                                    <DraftBadge draft={e.draft} />
+            <Band tone="white" labelledBy="changelog-entries" className="border-t-0" innerClassName="py-14 sm:py-16 lg:py-20">
+                <h2 id="changelog-entries" className="sr-only">
+                    Every change
+                </h2>
+                {entries.length ? (
+                    <ol className="grid gap-3">
+                        {entries.map((e, i) => (
+                            <li key={e.slug} id={e.slug} className="grid scroll-mt-24 gap-3 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8">
+                                <div className="flex items-center gap-3 md:flex-col md:items-start md:pt-7">
+                                    <time dateTime={e.date} className="text-sm text-boli-muted">
+                                        {formatContentDate(e.date)}
+                                    </time>
+                                    {i === 0 ? <QuietBadge tone="outline">Latest</QuietBadge> : null}
                                 </div>
-                                <h2 className="mt-3 font-serif text-[26px] leading-[1.15] text-boli-ink" style={DISPLAY.h3}>
-                                    <a href={`#${e.slug}`} className="cursor-pointer hover:underline hover:decoration-boli-line hover:underline-offset-8">
-                                        {e.title}
-                                    </a>
-                                </h2>
-                                <div className="[&>p:first-child]:mt-3">
-                                    <ContentBody entry={e} />
-                                </div>
-                            </div>
-                        </li>
-                    ))}
-                </ol>
-            ) : (
-                <p className="mt-14 rounded-2xl border border-boli-line bg-white px-6 py-10 text-center text-sm text-boli-muted">Nothing published here yet.</p>
-            )}
-        </div>
+                                <article className="min-w-0 rounded-[22px] bg-boli-sand p-5 font-sans ring-1 ring-boli-ink/[0.05] sm:p-7">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {e.tags.map((t) => (
+                                            <QuietBadge key={t} tone="outline">{t}</QuietBadge>
+                                        ))}
+                                        <DraftBadge draft={e.draft} />
+                                    </div>
+                                    <h3 className="mt-3 text-[26px] leading-[1.15] text-boli-ink" style={DISPLAY.h3}>
+                                        <a href={`#${e.slug}`} className="cursor-pointer hover:underline hover:decoration-boli-line hover:underline-offset-8">
+                                            {e.title}
+                                        </a>
+                                    </h3>
+                                    <div className="max-w-3xl [&>p:first-child]:mt-3">
+                                        <ContentBody entry={e} />
+                                    </div>
+                                </article>
+                            </li>
+                        ))}
+                    </ol>
+                ) : (
+                    <p className="rounded-[22px] bg-boli-sand px-6 py-10 text-center font-sans text-sm text-boli-muted ring-1 ring-boli-ink/[0.05]">Nothing published here yet.</p>
+                )}
+            </Band>
+        </>
     )
 }
