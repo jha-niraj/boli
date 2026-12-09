@@ -5,7 +5,7 @@
 | **App / module** | `web/site` (+ `packages/brand/src/art/valley`) |
 | **Status** | In progress |
 | **Opened** | 2026-12-10 |
-| **Last updated** | 2026-12-10 |
+| **Last updated** | 2026-12-10 (owner review round 1) |
 | **Files** | `apps/web/components/public/*` (nav, section, heroes, new `mocks/`), `apps/web/app/_landing/*`, `apps/web/app/(public)/**`, `packages/brand/src/art/valley/*`; design review: `apps/web/app/design/_navbar`, `_ideas` |
 
 ## What was asked
@@ -69,3 +69,36 @@ product]... on the second section [we] are drawing the pixels which is not looki
   - Verified: lead: /docs (three steps), /blog (featured card), /changelog (sand cards, Latest), /contact (form card) all render; HTTP 200 for all 13 pages.
 - [x] **8. Lead: typecheck, one browser pass (desktop + 390px), commit offered via the picker**
   - Verified: lead: one tsc pass exit 0, no em/en dashes in the touched folders; 390px iframe scrollWidth = 390 on all 13 pages (only clipped pixel-art SVGs and code blocks inside their own scrollers exceed). Commit offered via the picker.
+
+## Owner review, round 1 (2026-12-10)
+
+Niraj reviewed localhost:3102 with screenshots. Each point, as asked:
+
+- [x] **9. Tour scrolls through the tabs** - landing "The app" and /products "One account": the section pins and scrolling
+  steps Kura -> API keys -> Usage -> Jawaf; a tab press scrolls to its step; bigger frame. ONE component (ProductTour)
+  for both pages.
+  - Verified: lead 2026-12-10, Chrome localhost:3102: scrolling the landing #app track at 10/35/60/90% shows Kura / API keys / Usage / Jawaf (frame pinned at the same top), pressing API keys scrolls to its step; /products uses the same ProductTour; 390px iframe: pinned, Usage screen fits, scrollWidth 390.
+- [x] **10. /products "On the roadmap" cards align** - Kagaj and Swar drawings in equal-height panels so the names line
+  up; the Swar drawing bigger.
+  - Verified: lead: /products #later - Kagaj and Swar titles both at y=508; Swar wave fills the panel (56 bars, h-24).
+- [x] **11. /kura settings editable** - the settings card is real sliders + think switch; the code tabs on the right
+  rebuild from them, so Copy copies the tuned call.
+  - Verified: lead: /kura #code - ArrowRight x4 on Temperature -> 0.75, the Python tab reads temperature=0.75, Reset shows; colours return after the lazy highlighter loads.
+- [x] **12. No localhost in drawings** - every frame address and sample link in a mock-up shows `app.bolihq.com`
+  (display only, `DISPLAY_APP_HOST`); copyable code keeps the real env origin (so staging code works on staging).
+  - Verified: lead: grep - no APP_HOST left in drawings; tour address pill reads app.bolihq.com/keys; Jawaf share links app.bolihq.com/j/namuna-pasal. Code samples keep API_ORIGIN (localhost only in dev).
+- [x] **13. /models copy** - "Being tested on 39 public government notices" -> what is tested, not a small count.
+  - Verified: lead: /models shows "Tested on receipts, invoices, forms and Nepali government pages".
+- [x] **14. /models "Ask in Kura or call it" - code card the same height as the chat frame.**
+  - Verified: lead: /models #try - chat frame bottom 1028 = code card bottom 1028.
+- [x] **15. /models/boli-chat is about the model, not a second /kura** - hero shows the API call and its response
+  (model, usage, cost) instead of the Kura chat; API first in the actions and the closing band.
+  - Verified: lead: /models/boli-chat hero = ApiFrame (request, 200 OK, answer, usage, Rs 0.000452 from @repo/boli); actions Get API key + Quickstart; closing band API first.
+- [x] **16. Footer lines** - full-width rules and vertical lines between the columns (a grid), nothing hanging.
+  - Verified: lead: footer on /docs/quickstart - full-width rules top and bottom, vertical lines either side of the column and between brand / Product / Developers / Company.
+- [x] **17. Docs quickstart: the coding-agent prompt at the top of the page.**
+  - Verified: lead: /docs/quickstart - "Use a coding agent" is the first heading and first TOC item.
+- [x] **18. Blog / guides "On this page" wider** so items do not wrap.
+  - Verified: lead: blog post at 1512px - TOC 264px, all 7 items on one line (range client rects = 1 each).
+- [x] **19. Lead: typecheck, browser pass, commit via picker, deploy commands.**
+  - Verified: lead: scoped tsc (changed web files + ui slider) exit 0; no em/en dashes in the diff; 390px iframe scrollWidth 390 on /, /products, /kura, /jawaf, /models, /models/boli-chat, /docs/quickstart, the blog post.

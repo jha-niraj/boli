@@ -1,14 +1,11 @@
 import { ArrowRight, Brain } from "lucide-react"
 import { cn } from "@repo/ui/lib/utils"
-import { AppLink } from "@repo/ui/components/app-link"
-import { PillButton } from "@repo/brand/pill-button"
-import { BOLI_CHAT, KURA, KURA_DEFAULTS, KURA_LIMITS } from "@repo/boli"
+import { BOLI_CHAT, KURA } from "@repo/boli"
 import { AppFrame, FrameSidebar } from "@/components/public/mocks/app-frame"
 import { ChatBubble } from "@/components/public/mocks/chat-bubble"
 import { SAMPLE_KURA } from "@/components/public/mocks/sample"
 import { SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
-import { KEYS_URL, KURA_URL } from "@/lib/app-links"
-import { ROUTES } from "@/lib/routes"
+import { KURA_URL } from "@/lib/app-links"
 
 /*
  * Kura drawn as the real app (plan/web/site/site-redesign-hearagent.md task 5, owner 2026-12-10: "show the product, not
@@ -95,63 +92,7 @@ export function ThinkFrame() {
     )
 }
 
-/** Where a default sits in its range, as a percentage of the slider. */
-function at(value: number, range: { min: number; max: number }): number {
-    return Math.round(((value - range.min) / (range.max - range.min)) * 100)
-}
-
-const SLIDERS: readonly { name: string; value: string; pct: number; low: string; high: string }[] = [
-    { name: "Temperature", value: String(KURA_DEFAULTS.temperature), pct: at(KURA_DEFAULTS.temperature, KURA_LIMITS.temperature), low: "Steady", high: "Varied" },
-    { name: "Max tokens", value: KURA_DEFAULTS.maxTokens.toLocaleString("en-US"), pct: at(KURA_DEFAULTS.maxTokens, KURA_LIMITS.maxTokens), low: "Short", high: "Long, thinking included" },
-    { name: "Top-p", value: String(KURA_DEFAULTS.topP), pct: at(KURA_DEFAULTS.topP, KURA_LIMITS.topP), low: "Narrow", high: "Wide" },
-    { name: "Top-k", value: String(KURA_DEFAULTS.topK), pct: at(KURA_DEFAULTS.topK, KURA_LIMITS.topK), low: "Few words", high: "Many" },
-]
-
-export const CARD_SHADOW = "shadow-[0_1px_2px_rgba(20,20,20,0.05),0_18px_40px_-24px_rgba(20,20,20,0.3)]"
-
-/** The settings panel beside the chat, at its defaults. The two links under it are real links (key, quickstart). */
-export function SettingsCard() {
-    return (
-        <div data-reveal="1" className={cn("min-w-0 rounded-[22px] bg-white p-5 font-sans ring-1 ring-boli-line sm:p-6", CARD_SHADOW)}>
-            <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-[450] text-boli-ink">Settings</p>
-                <span className="text-xs text-boli-muted">Defaults</span>
-            </div>
-            <div aria-hidden className="mt-4 grid gap-1.5">
-                <p className="text-xs text-boli-muted">Instructions</p>
-                <p className="truncate rounded-2xl bg-boli-ground px-3 py-2 text-xs text-boli-ink">Boli&apos;s default - short replies, in your script</p>
-            </div>
-            <div className="mt-4 grid gap-3.5">
-                {SLIDERS.map((s) => (
-                    <div key={s.name} className="grid gap-1.5">
-                        <div className="flex items-baseline justify-between gap-2">
-                            <p className="text-xs text-boli-ink">{s.name}</p>
-                            <p className="font-mono text-xs text-boli-muted">{s.value}</p>
-                        </div>
-                        <span aria-hidden className="relative block h-1.5 rounded-full bg-boli-ground ring-1 ring-boli-line">
-                            <span className="absolute inset-y-0 left-0 rounded-full bg-boli-sky" style={{ width: `${s.pct}%` }} />
-                            <span className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-boli-sky bg-white" style={{ left: `${s.pct}%` }} />
-                        </span>
-                        <div className="flex justify-between gap-2 text-xs text-boli-muted">
-                            <span>{s.low}</span>
-                            <span className="truncate">{s.high}</span>
-                        </div>
-                    </div>
-                ))}
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-                <PillButton asChild size="sm">
-                    <a href={KEYS_URL}>
-                        Get an API key <ArrowRight aria-hidden />
-                    </a>
-                </PillButton>
-                <PillButton asChild size="sm" variant="secondary">
-                    <AppLink href={ROUTES.doc("quickstart")}>Quickstart</AppLink>
-                </PillButton>
-            </div>
-        </div>
-    )
-}
+export { CARD_SHADOW } from "./card-shadow"
 
 /** A compact Kura chat for the /products card: one Romanized request and its answer, no sidebar. */
 export function KuraCardFrame() {

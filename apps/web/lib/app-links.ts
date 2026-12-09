@@ -17,6 +17,13 @@ export const APP_URL = appOrigin()
 /** The app's host for display in copy ("app.bolihq.com"), from the same env value - never typed. */
 export const APP_HOST = APP_URL.replace(/^https?:\/\//, "")
 
+/**
+ * The app's host as DRAWN in a mock-up (a frame's address pill, a sample share link): always the product's own name,
+ * because a drawing reading "localhost:3100" looks unfinished (owner, 2026-12-10). Display text only - never a link,
+ * never an API base URL (those use APP_URL / API_ORIGIN, so staging code still calls staging).
+ */
+export const DISPLAY_APP_HOST = "app.bolihq.com"
+
 /** Absolute URL to a path on the app: `appUrl("/signin")` -> `https://app.bolihq.com/signin`. */
 export const appUrl = (path = "/") => `${APP_URL}${path.startsWith("/") ? path : `/${path}`}`
 

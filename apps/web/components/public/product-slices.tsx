@@ -126,20 +126,41 @@ export function ModelSlice() {
 
 const WAVE = Array.from({ length: 30 }, (_, i) => 0.25 + 0.75 * Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.31)))
 
-/** Speech (next): a waveform resolving into Romanized text. */
-export function SpeechSlice() {
+const WAVE_LG = Array.from({ length: 56 }, (_, i) => 0.22 + 0.78 * Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.31)))
+
+/**
+ * Speech (next): a waveform resolving into Romanized text. `size="lg"` (the /products roadmap card, owner 2026-12-10:
+ * "increase the size") fills the card's width with a taller wave, a "listening" label and bigger words.
+ */
+export function SpeechSlice({ size = "md" }: { size?: "md" | "lg" }) {
+    const lg = size === "lg"
+    const wave = lg ? WAVE_LG : WAVE
+    const heard = Math.round(wave.length * 0.6)
     return (
-        <div className="grid gap-3 font-sans">
-            <div className={cn("flex h-12 items-center gap-[3px] overflow-hidden rounded-xl bg-white px-3 shadow-[0_1px_2px_rgba(20,20,20,0.06)]", SKY_TEXT)} aria-hidden>
-                {WAVE.map((h, i) => (
+        <div className={cn("grid font-sans", lg ? "gap-4" : "gap-3")}>
+            <div
+                className={cn(
+                    "flex items-center overflow-hidden rounded-xl bg-white shadow-[0_1px_2px_rgba(20,20,20,0.06)]",
+                    lg ? "h-24 justify-between gap-[3px] px-5" : "h-12 gap-[3px] px-3",
+                    SKY_TEXT,
+                )}
+                aria-hidden
+            >
+                {wave.map((h, i) => (
                     <span
                         key={i}
-                        className={cn("w-[3px] shrink-0 rounded-full", i < 18 ? "bg-current" : "bg-boli-line")}
-                        style={{ height: `${Math.round(h * 28)}px`, opacity: i < 18 ? 1 - i * 0.03 : 1 }}
+                        className={cn("shrink-0 rounded-full", lg ? "w-1" : "w-[3px]", i < heard ? "bg-current" : "bg-boli-line")}
+                        style={{ height: `${Math.round(h * (lg ? 64 : 28))}px`, opacity: i < heard ? 1 - (i / heard) * 0.5 : 1 }}
                     />
                 ))}
             </div>
-            <p className="text-[13px] leading-5 text-boli-ink">
+            {lg ? (
+                <p className="flex items-center gap-2 text-xs text-boli-muted">
+                    <span aria-hidden className="size-1.5 rounded-full bg-boli-sky" />
+                    Listening - Nepali
+                </p>
+            ) : null}
+            <p className={cn("text-boli-ink", lg ? "text-[17px] leading-7" : "text-[13px] leading-5")}>
                 Bholi bihana saat baje <span className="text-boli-muted">bhetaun hai...</span>
             </p>
         </div>

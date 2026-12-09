@@ -5,12 +5,12 @@ import { cn } from "@repo/ui/lib/utils"
 import { KuraScene } from "@repo/brand/art/kura/kura-scene"
 import { KURA_BANNER_W, KURA_H, KURA_W } from "@repo/brand/art/kura/scene"
 import { BoliLogo } from "@repo/brand/boli-logo"
-import { HighlightedCodeTabs } from "@repo/brand/code-tabs-server"
 import { PillButton } from "@repo/brand/pill-button"
 import { SKY } from "@repo/brand/sky"
 import { DISPLAY } from "@repo/brand/type"
 import { BOLI_CHAT, KURA, KURA_DEFAULTS, KURA_LIMITS, RATE_LIMIT_PER_MIN, WELCOME_CREDITS } from "@repo/boli"
-import { buildSamples } from "@repo/boli/code-samples"
+import { buildSamples, SAMPLE_LANGUAGES } from "@repo/boli/code-samples"
+import { highlight } from "@repo/boli/highlight"
 import { CtaBand } from "@/app/_landing/cta-band"
 import { JsonLd } from "@/components/json-ld"
 import { FaqSection } from "@/components/public/faq-section"
@@ -24,7 +24,8 @@ import { API_ORIGIN, KURA_URL, SIGNUP_URL } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, faqSchema, kuraServiceSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
-import { CARD_SHADOW, KuraShowcase, SettingsCard, ThinkFrame } from "./_components/kura-mocks"
+import { CARD_SHADOW, KuraShowcase, ThinkFrame } from "./_components/kura-mocks"
+import { KuraTuner } from "./_components/kura-tuner"
 
 /*
  * /kura (owner, 2026-11-25, round 2 "show, don't tell"; real-UI pass 2026-12-10, plan
@@ -124,8 +125,9 @@ const KURA_FAQ: readonly { q: string; a: string }[] = [
     },
 ]
 
-export default function KuraPage() {
+export default async function KuraPage() {
     const samples = buildSamples({ baseUrl: API_ORIGIN })
+    const highlighted = Object.fromEntries(await Promise.all(SAMPLE_LANGUAGES.map(async (l) => [l.id, await highlight(samples[l.id], l.grammar)] as const)))
     return (
         <>
             <JsonLd
@@ -215,16 +217,9 @@ export default function KuraPage() {
                     id="code-title"
                     title="Tune it,"
                     second="then take it into your code."
-                    lead="Settings apply to the next message. The Code tab turns your chat into an API call."
+                    lead="Move a setting and the code follows. Copy it, add your key, and the same call runs from your app."
                 />
-                {/* The settings card sets the row's height; the code fills it and scrolls inside, so both end at the same bottom. */}
-                <div className="mt-12 grid gap-4 sm:mt-14 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:items-stretch lg:gap-6">
-                    <SettingsCard />
-                    {/* lg: the code is absolute inside its cell, so only the settings card sizes the row. */}
-                    <div data-reveal="2" className="min-w-0 lg:relative">
-                        <HighlightedCodeTabs samples={samples} fill className={cn("h-[19rem] min-w-0 rounded-[22px] sm:h-[22rem] lg:absolute lg:inset-0 lg:h-auto", CARD_SHADOW)} />
-                    </div>
-                </div>
+                <KuraTuner baseUrl={API_ORIGIN} highlighted={highlighted} />
             </Band>
 
             <Band id="built" labelledBy="built-title">

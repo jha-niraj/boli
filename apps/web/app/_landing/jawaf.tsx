@@ -12,7 +12,7 @@ import { API_PATHS } from "@repo/boli"
 import { Band, Kicker, Lead, revealStep, SectionTitle } from "@/components/public/section"
 import { JAWAF_PRICE_LINE } from "@/components/public/pricing"
 import { SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
-import { APP_HOST } from "@/lib/app-links"
+import { DISPLAY_APP_HOST } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 
 /*
@@ -27,7 +27,7 @@ const WAYS: readonly { icon: LucideIcon; title: string; line: string; detail: st
         icon: QrCode,
         title: "A link and a QR poster",
         line: "A page of your own that customers open without an app or a login. Print the QR poster for the counter - they can type or hold to speak.",
-        detail: `${APP_HOST}/j/your-name`,
+        detail: `${DISPLAY_APP_HOST}/j/namuna-pasal`,
     },
     {
         icon: Globe,

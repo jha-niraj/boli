@@ -16,7 +16,7 @@ import { API_ORIGIN, KEYS_URL, KURA_URL } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 import { apiServiceSchema, breadcrumbSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
-import { ChatFrame } from "../_components/chat-frame"
+import { ApiFrame } from "../_components/api-frame"
 import { ModelCard } from "../_components/model-card"
 import { ModelHero } from "../_components/model-hero"
 
@@ -48,6 +48,10 @@ const GOOD_FITS = [
 ] as const
 
 /*
+ * Owner review 2026-12-10: this page is the MODEL's (what it is, how it answers, what it costs, how to call it); /kura
+ * is the chat app. So the hero shows an API call and its response (ApiFrame), not a Kura chat, and the API leads the
+ * actions; Kura is one line in the note and the closing band's second button.
+ *
  * The boli-chat model page (plan/web/site/site-redesign-hearagent.md task 6, owner 2026-12-10: the landing's patterns,
  * "show the product"). Hero with boli-chat answering in Kura -> at a glance (the model card + the API facts) ->
  * languages (the same request in three scripts + the system prompt that keeps the script) -> prices (two numbers and a
@@ -93,22 +97,22 @@ export default function BoliChatPage() {
             <ModelHero
                 kicker="Models - Live"
                 title={M.id}
-                second="reads Nepali the way it is typed."
-                line={`${M.blurb} ${M.label}, open weights under ${M.licence}.`}
+                second="the model behind every Boli answer."
+                line={`${M.label}, open weights under ${M.licence}, served from our own servers. Call it from your code with any OpenAI SDK, priced per token in rupees.`}
                 actions={
                     <>
                         <PillButton asChild size="lg">
-                            <a href={KURA_URL}>
-                                Try in {KURA.name} <ArrowRight aria-hidden />
+                            <a href={KEYS_URL}>
+                                Get API key <ArrowRight aria-hidden />
                             </a>
                         </PillButton>
                         <PillButton asChild size="lg" variant="secondary">
-                            <a href={KEYS_URL}>Get API key</a>
+                            <AppLink href={ROUTES.doc("quickstart")}>Quickstart</AppLink>
                         </PillButton>
                     </>
                 }
-                note={`${WELCOME_CREDITS} free credits when you verify your email.`}
-                aside={<ChatFrame />}
+                note={`${WELCOME_CREDITS} free credits when you verify your email. Want to chat instead? ${KURA.name} runs on this model.`}
+                aside={<ApiFrame />}
             />
 
             <Band id="at-a-glance" tone="white" labelledBy="at-a-glance-title" innerClassName="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
@@ -267,11 +271,11 @@ export default function BoliChatPage() {
             </Band>
 
             <CtaBand
-                title={`Try ${M.id}`}
-                second="in your own words, then build with it."
+                title={`Build with ${M.id}`}
+                second="your first call in five minutes."
                 line={`${WELCOME_CREDITS} free credits when you verify your email. No card.`}
-                primary={{ label: `Try in ${KURA.name}`, href: KURA_URL }}
-                secondary={{ label: "Get API key", href: KEYS_URL }}
+                primary={{ label: "Get API key", href: KEYS_URL }}
+                secondary={{ label: `Try it in ${KURA.name}`, href: KURA_URL }}
             />
         </>
     )

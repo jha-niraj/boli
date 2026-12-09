@@ -91,7 +91,7 @@ const LATER = [
         name: "Swar",
         gloss: "Speech to text and text to speech",
         line: "Talk in Nepali and get text back; hear answers read aloud in a Nepali voice.",
-        slice: <SpeechSlice />,
+        slice: <SpeechSlice size="lg" />,
     },
 ] as const
 
@@ -210,11 +210,12 @@ export default function ProductsPage() {
                     second="not built yet."
                     lead="We will say so here, and in the changelog, when they are."
                 />
-                <div className="mt-10 grid gap-3 md:grid-cols-2">
+                <div className="mt-10 grid gap-3 md:grid-cols-2 md:items-stretch">
                     {LATER.map((l, i) => (
                         <article key={l.name} data-reveal={revealStep(i)} className="flex min-w-0 flex-col rounded-[22px] bg-boli-sand p-3 ring-1 ring-boli-ink/[0.05]">
-                            <div className="min-w-0 rounded-[16px] bg-boli-ground/70 p-4 ring-1 ring-boli-line">
-                                <div className="opacity-85 saturate-[0.6]">{l.slice}</div>
+                            {/* One height for both drawings, each centred in it, so the names below line up (owner, 2026-12-10). */}
+                            <div className="flex min-h-[260px] min-w-0 items-center rounded-[16px] bg-boli-ground/70 p-5 ring-1 ring-boli-line sm:p-6">
+                                <div className="w-full min-w-0 opacity-85 saturate-[0.6]">{l.slice}</div>
                             </div>
                             <div className="grid flex-1 content-start gap-2 px-3 pb-3 pt-5 sm:px-4">
                                 <div className="flex flex-wrap items-center gap-2">

@@ -62,7 +62,7 @@ export function ArticleLayout({ entry, crumbs, aside }: { entry: ContentEntry; c
 
             <Cover name={entry.cover} rounded="rounded-3xl" className="mt-10 shadow-[0_1px_2px_rgba(20,20,20,0.04),0_12px_32px_-18px_rgba(20,20,20,0.18)]" />
 
-            <div className="mt-12 grid gap-12 xl:grid-cols-[minmax(0,1fr)_208px]">
+            <div className="mt-12 grid gap-10 xl:grid-cols-[minmax(0,1fr)_264px]">
                 <div className="min-w-0 max-w-3xl">
                     <KeyTakeaways items={entry.takeaways} className="mb-10" />
                     <ContentBody entry={entry} />

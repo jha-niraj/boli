@@ -1,13 +1,13 @@
 import type { ReactNode } from "react"
 import { cn } from "@repo/ui/lib/utils"
 import { BoliLogo } from "@repo/brand/boli-logo"
-import { APP_HOST } from "@/lib/app-links"
+import { DISPLAY_APP_HOST } from "@/lib/app-links"
 
 /*
  * The product in a frame (plan/web/site/site-redesign-hearagent.md, owner pick 2026-12-10): a browser window with the
  * three window dots, the app's address in a pill and, optionally, the app's own sidebar. Everything inside is a drawing
  * of the real screen made of divs and spans - never a control - so the whole frame is ONE image to a screen reader
- * (`role="img"` + `label`). The address comes from APP_HOST (lib/app-links.ts), never a typed domain.
+ * (`role="img"` + `label`). The address is DISPLAY_APP_HOST (lib/app-links.ts): the product name, never localhost.
  *
  * Below sm the sidebar hides and the body keeps its padding, so a frame never pushes a 390px page sideways.
  */
@@ -23,7 +23,7 @@ export function FrameBar({ path, className }: { path: string; className?: string
                 <span key={c} className="size-2.5 shrink-0 rounded-full" style={{ background: c }} />
             ))}
             <span className="ml-3 min-w-0 truncate rounded-full bg-boli-ground px-3 py-0.5 text-xs text-boli-muted">
-                {APP_HOST}
+                {DISPLAY_APP_HOST}
                 {path}
             </span>
         </div>

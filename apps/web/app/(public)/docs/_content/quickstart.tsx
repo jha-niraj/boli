@@ -7,12 +7,12 @@ import { C, Callout, CodeBlock, DocPage, H2, List, P, type DocHeading } from "..
 import { API_ORIGIN, KEYS_URL, SIGNUP_URL } from "@/lib/app-links"
 
 const HEADINGS: DocHeading[] = [
+    { id: "coding-agent", title: "Use a coding agent" },
     { id: "account", title: "1. Create an account" },
     { id: "key", title: "2. Create an API key" },
     { id: "env", title: "3. Set BOLI_API_KEY" },
     { id: "sdk", title: "4. Install the OpenAI SDK" },
     { id: "first-call", title: "5. Make your first call" },
-    { id: "coding-agent", title: "Use a coding agent" },
     { id: "next", title: "Next steps" },
 ]
 
@@ -30,6 +30,15 @@ export function Quickstart() {
                 </p>
             }
         >
+            {/* First on the page (owner review, 2026-12-10): most people will paste this and skip the reading. */}
+            <H2 id="coding-agent">Use a coding agent</H2>
+            <P>
+                The fastest way in. Working with Cursor, Claude Code, Codex or a similar tool? Copy this prompt into it. It installs the SDK, reads the key
+                from <C>.env</C> without printing it, and stops for you to paste your key before it runs anything.
+            </P>
+            <CodeBlock label="Prompt for your coding agent" code={codingAgentPrompt(API_ORIGIN)} wrap />
+            <P>Prefer to do it by hand? The five steps below do the same thing.</P>
+
             <H2 id="account">1. Create an account</H2>
             <P>
                 <a href={SIGNUP_URL} className="cursor-pointer text-boli-sky-ink underline underline-offset-2">
@@ -82,13 +91,6 @@ export function Quickstart() {
                 </AppLink>{" "}
                 for every field.
             </P>
-
-            <H2 id="coding-agent">Use a coding agent</H2>
-            <P>
-                Working with Cursor, Claude Code, Codex or a similar tool? Paste this prompt into it. It installs the SDK, reads the key from <C>.env</C>{" "}
-                without printing it, and stops for you to paste your key before it runs anything.
-            </P>
-            <CodeBlock label="Prompt for your coding agent" code={codingAgentPrompt(API_ORIGIN)} wrap />
 
             <H2 id="next">Next steps</H2>
             <List>

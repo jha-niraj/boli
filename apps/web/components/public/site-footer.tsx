@@ -8,41 +8,47 @@ import { SiteLink } from "@/components/site-link"
 /**
  * F5 (owner pick, 2026-11-24): link columns above the big serif "Boli" filled with the day valley, which runs off the
  * bottom edge a little like a signature on the last line. Only real links.
+ *
+ * Drawn on a grid (owner review, 2026-12-10: a short rule "hanging" in the middle looked unfinished): every horizontal
+ * rule runs edge to edge across the page, the content column has a vertical line on each side, and the brand and each
+ * link column are cells divided by hairlines (a 1px gap over the line colour, so the lines follow any layout).
  */
 export function SiteFooter() {
+    const cell = "bg-boli-ground px-5 py-8 sm:px-8 sm:py-10"
     return (
         <footer className="relative mt-auto overflow-hidden border-t border-boli-line bg-boli-ground font-sans">
-            <div className="mx-auto w-full max-w-6xl px-4 pt-14 sm:px-6 lg:px-10">
-                <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-                    <div className="flex max-w-xs flex-col gap-3">
+            <div className="border-b border-boli-line">
+                <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-px border-x border-boli-line bg-boli-line md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+                    <div className={`${cell} col-span-2 flex flex-col gap-3 md:col-span-1`}>
                         <BoliLogo size={24} />
-                        <p className="text-sm leading-6 text-boli-muted">{BRAND.tagline}. Open models, priced in rupees, built in Nepal.</p>
+                        <p className="max-w-xs text-sm leading-6 text-boli-muted">{BRAND.tagline}. Open models, priced in rupees, built in Nepal.</p>
                     </div>
-                    <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-3">
-                        {FOOTER_COLUMNS.map((col) => (
-                            <div key={col.title}>
-                                <h2 className="text-xs text-boli-muted">{col.title}</h2>
-                                <ul className="mt-4 space-y-2.5">
-                                    {col.links.map((l) => (
-                                        <li key={l.label}>
-                                            <SiteLink href={l.href} className="cursor-pointer text-sm text-boli-text transition-colors hover:text-boli-ink">
-                                                {l.label}
-                                            </SiteLink>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ))}
-                    </div>
+                    {FOOTER_COLUMNS.map((col, i) => (
+                        // On a phone the last of three columns spans the row, so no empty cell shows the line colour.
+                        <div key={col.title} className={`${cell} ${i === FOOTER_COLUMNS.length - 1 && FOOTER_COLUMNS.length % 2 === 1 ? "col-span-2 md:col-span-1" : ""}`}>
+                            <h2 className="text-xs text-boli-muted">{col.title}</h2>
+                            <ul className="mt-4 space-y-2.5">
+                                {col.links.map((l) => (
+                                    <li key={l.label}>
+                                        <SiteLink href={l.href} className="cursor-pointer text-sm text-boli-text transition-colors hover:text-boli-ink">
+                                            {l.label}
+                                        </SiteLink>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
                 </div>
-                <div className="mt-14 flex flex-col gap-2 border-t border-boli-line pt-5 text-xs text-boli-muted sm:flex-row sm:items-center sm:justify-between">
+            </div>
+            <div className="border-b border-boli-line">
+                <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 border-x border-boli-line px-5 py-5 text-xs text-boli-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
                     <span>
                         {BRAND.name} - {BRAND.tagline}. Built in Nepal, for Nepal.
                     </span>
                     <span>Prices in NPR. 1 credit = Rs 1.</span>
                 </div>
             </div>
-            <ArtRoot className="mx-auto -mb-[3%] max-w-7xl px-3 pt-6 sm:px-6">
+            <ArtRoot className="mx-auto -mb-[3%] max-w-7xl px-3 pt-10 sm:px-6">
                 <ValleyWordmark />
             </ArtRoot>
         </footer>

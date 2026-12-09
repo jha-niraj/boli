@@ -43,7 +43,7 @@ const CARDS: readonly Card[] = [
         name: "Kagaj - documents",
         stage: "Later",
         line: "Read images and PDFs in Nepali, English or both - a scanned bill or a notice becomes text, or fields as JSON.",
-        facts: ["Being tested on 39 public government notices", "Printed, scanned and photographed pages", "Open models only"],
+        facts: ["Tested on receipts, invoices, forms and Nepali government pages", "Printed, scanned and photographed", "Open models only"],
         art: "bill",
     },
     {
@@ -140,15 +140,18 @@ export default function ModelsPage() {
                         lead="The same model behind both. It answers in the script you wrote in, and the API speaks the OpenAI format."
                     />
                 </div>
-                <div data-reveal="2" className="grid min-w-0 content-start gap-4">
+                {/* Both columns stretch to the row; the code fills its column (absolute on lg) so it ends where the chat frame ends. */}
+                <div data-reveal="2" className="flex min-w-0 flex-col gap-4">
                     <ChatFrame />
-                    <a href={KURA_URL} className="inline-flex cursor-pointer items-center gap-1 justify-self-start text-sm font-[450] text-boli-sky-ink underline-offset-4 hover:underline">
+                    <a href={KURA_URL} className="inline-flex cursor-pointer items-center gap-1 self-start text-sm font-[450] text-boli-sky-ink underline-offset-4 hover:underline">
                         Try in {KURA.name} <ArrowRight aria-hidden className="size-3.5" />
                     </a>
                 </div>
-                <div data-reveal="3" className="grid min-w-0 content-start gap-4">
-                    <HighlightedCodeTabs samples={samples} className="min-w-0" bodyViewportClassName="h-[19rem] sm:h-[22rem]" />
-                    <AppLink href={ROUTES.doc("quickstart")} className="inline-flex cursor-pointer items-center gap-1 justify-self-start text-sm font-[450] text-boli-sky-ink underline-offset-4 hover:underline">
+                <div data-reveal="3" className="flex min-w-0 flex-col gap-4">
+                    <div className="relative h-[22rem] min-w-0 sm:h-[26rem] lg:h-auto lg:flex-1">
+                        <HighlightedCodeTabs samples={samples} fill className="absolute inset-0 min-w-0 rounded-[22px]" />
+                    </div>
+                    <AppLink href={ROUTES.doc("quickstart")} className="inline-flex cursor-pointer items-center gap-1 self-start text-sm font-[450] text-boli-sky-ink underline-offset-4 hover:underline">
                         Read the quickstart <ArrowRight aria-hidden className="size-3.5" />
                     </AppLink>
                 </div>

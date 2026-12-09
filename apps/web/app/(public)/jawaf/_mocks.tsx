@@ -8,7 +8,7 @@ import { JAWAF_NOT_FOUND, JAWAF_SCRIPT_LABELS } from "@repo/boli/jawaf"
 import { AppFrame, FrameSidebar, ScreenTitle } from "@/components/public/mocks/app-frame"
 import { SAMPLE_JAWAF } from "@/components/public/mocks/sample"
 import { SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
-import { APP_HOST } from "@/lib/app-links"
+import { DISPLAY_APP_HOST } from "@/lib/app-links"
 
 /*
  * Small, real-looking mock-ups of Jawaf for /jawaf (owner, 2026-11-25: "show, don't tell"; 2026-12-10: the app's own
@@ -82,7 +82,7 @@ export function LinkPagePhone() {
                     <Mic aria-hidden strokeWidth={1.75} className="size-3.5" />
                 </span>
             </div>
-            <p className="mt-2.5 truncate text-center font-mono text-[11px] text-boli-muted">{APP_HOST}/j/your-name</p>
+            <p className="mt-2.5 truncate text-center font-mono text-[11px] text-boli-muted">{DISPLAY_APP_HOST}/j/namuna-pasal</p>
         </div>
     )
 }
@@ -130,7 +130,7 @@ export function QrPoster() {
                     <FakeQr className="block h-auto w-full" />
                 </div>
                 <p className="mt-3 text-xs leading-4 text-boli-text">Scan to ask - Nepali, Romanized or English</p>
-                <p className="mt-1 truncate font-mono text-[10px] text-boli-muted">{APP_HOST}/j/your-name</p>
+                <p className="mt-1 truncate font-mono text-[10px] text-boli-muted">{DISPLAY_APP_HOST}/j/namuna-pasal</p>
             </div>
         </div>
     )
@@ -279,7 +279,7 @@ export function ShareFrame() {
             <TabPills tabs={["Link", "QR poster", "Website", "API"]} active="Link" />
             <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl bg-white px-3 py-2.5 ring-1 ring-boli-line">
                 <span className="min-w-0 flex-1 truncate font-mono text-xs text-boli-ink">
-                    {APP_HOST}/j/your-name
+                    {DISPLAY_APP_HOST}/j/namuna-pasal
                 </span>
                 <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-boli-ink px-3 text-xs text-white">
                     <Copy strokeWidth={1.75} className="size-3" /> Copy link
@@ -397,7 +397,7 @@ export function StepShare() {
     return (
         <span className="grid w-full max-w-[240px] justify-items-center gap-2 font-sans">
             <TabPills tabs={["Link", "QR", "Website", "API"]} active="Link" />
-            <span className="w-full truncate rounded-full bg-white px-3 py-1.5 text-center font-mono text-[11px] text-boli-ink ring-1 ring-boli-line">{APP_HOST}/j/your-name</span>
+            <span className="w-full truncate rounded-full bg-white px-3 py-1.5 text-center font-mono text-[11px] text-boli-ink ring-1 ring-boli-line">{DISPLAY_APP_HOST}/j/namuna-pasal</span>
         </span>
     )
 }

@@ -26,7 +26,7 @@ export function DocPage({ slug, lead, headings, children }: { slug: string; lead
     const prev = index > 0 ? DOCS_PAGES[index - 1] : undefined
     const next = index >= 0 && index < DOCS_PAGES.length - 1 ? DOCS_PAGES[index + 1] : undefined
     return (
-        <div className="grid gap-12 font-sans xl:grid-cols-[minmax(0,1fr)_208px]">
+        <div className="grid gap-10 font-sans xl:grid-cols-[minmax(0,1fr)_240px]">
             <div className="min-w-0">
                 <DocsMobileNav current={page?.title ?? "Docs"} />
                 <header className="mt-6 max-w-3xl border-b border-boli-line pb-8 lg:mt-0">

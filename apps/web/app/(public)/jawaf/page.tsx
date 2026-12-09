@@ -36,7 +36,7 @@ import { JAWAF_PRICE } from "@/components/public/pricing"
 import { DhakaBand, ProductHero } from "@/components/public/product-hero"
 import { Band, Kicker, revealStep, SectionHead, SectionTitle, TwoLine } from "@/components/public/section"
 import { SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
-import { API_ORIGIN, APP_HOST } from "@/lib/app-links"
+import { API_ORIGIN, DISPLAY_APP_HOST } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, faqSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
@@ -277,7 +277,7 @@ export default function JawafPage() {
                     <ShareFrame />
                 </div>
                 <ul className="mt-3 grid gap-3 md:grid-cols-3">
-                    <WayCard i={0} title="A link page" detail={`${APP_HOST}/j/your-name`}>
+                    <WayCard i={0} title="A link page" detail={`${DISPLAY_APP_HOST}/j/namuna-pasal`}>
                         <LinkPagePhone />
                     </WayCard>
                     <WayCard i={1} title="A QR poster for the counter" detail="Print it A5 - type or hold to speak">
