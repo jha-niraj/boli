@@ -1,0 +1,83 @@
+[
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-bill-notice-1.jpg",
+  "seconds": 6.01,
+  "tokens_in": 527,
+  "tokens_out": 162,
+  "finish": "stop",
+  "output_chars": 553
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-01.jpg",
+  "seconds": 17.43,
+  "tokens_in": 565,
+  "tokens_out": 528,
+  "finish": "stop",
+  "output_chars": 1627
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-02.jpg",
+  "seconds": 15.04,
+  "tokens_in": 565,
+  "tokens_out": 479,
+  "finish": "stop",
+  "output_chars": 1543
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-03.jpg",
+  "seconds": 16.54,
+  "tokens_in": 565,
+  "tokens_out": 521,
+  "finish": "stop",
+  "output_chars": 1422
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-04.jpg",
+  "seconds": 14.53,
+  "tokens_in": 565,
+  "tokens_out": 461,
+  "finish": "stop",
+  "output_chars": 1444
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-05.jpg",
+  "seconds": 14.55,
+  "tokens_in": 565,
+  "tokens_out": 463,
+  "finish": "stop",
+  "output_chars": 1354
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-06.jpg",
+  "seconds": 13.71,
+  "tokens_in": 565,
+  "tokens_out": 436,
+  "finish": "stop",
+  "output_chars": 1376
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-07.jpg",
+  "seconds": 11.85,
+  "tokens_in": 565,
+  "tokens_out": 365,
+  "finish": "stop",
+  "output_chars": 1121
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-08.jpg",
+  "seconds": 10.92,
+  "tokens_in": 565,
+  "tokens_out": 320,
+  "finish": "stop",
+  "output_chars": 940
+ }
+]

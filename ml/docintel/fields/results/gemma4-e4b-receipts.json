@@ -1,0 +1,508 @@
+[
+ {
+  "kind": "receipts-cord",
+  "file": "cord-00.jpg",
+  "seconds": 3.46,
+  "tokens_in": 202,
+  "tokens_out": 98,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": false,
+   "tax": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "901016",
+     "qty": "2",
+     "price": "60.000"
+    }
+   ],
+   "subtotal": "120.000",
+   "tax": "5.455",
+   "total": "60.000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-01.jpg",
+  "seconds": 5.94,
+  "tokens_in": 616,
+  "tokens_out": 157,
+  "finish": "stop",
+  "fields": {
+   "total": true
+  },
+  "item_prices": [
+   3,
+   3
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "J.STB PROMO",
+     "qty": null,
+     "price": "17500"
+    },
+    {
+     "name": "Y.B.BAT",
+     "qty": null,
+     "price": "46000"
+    },
+    {
+     "name": "Y.BASO PROM",
+     "qty": null,
+     "price": "27500"
+    }
+   ],
+   "subtotal": null,
+   "tax": null,
+   "total": "91000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-02.jpg",
+  "seconds": 4.92,
+  "tokens_in": 562,
+  "tokens_out": 131,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "ASHINE MT (L)",
+     "qty": "1",
+     "price": "24.000"
+    },
+    {
+     "name": "COCONUT JELLY (L)",
+     "qty": null,
+     "price": "4.000"
+    }
+   ],
+   "subtotal": "28.000",
+   "tax": null,
+   "total": "28.000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-03.jpg",
+  "seconds": 3.85,
+  "tokens_in": 562,
+  "tokens_out": 91,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true
+  },
+  "item_prices": [
+   0,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "DONAT GULA",
+     "qty": "1X",
+     "price": "1.00xITEMS"
+    }
+   ],
+   "subtotal": "11,000",
+   "tax": null,
+   "total": "11,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-04.jpg",
+  "seconds": 6.11,
+  "tokens_in": 562,
+  "tokens_out": 171,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true
+  },
+  "item_prices": [
+   3,
+   3
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "ICE BLACKCOFFEE",
+     "qty": "2",
+     "price": "82,000"
+    },
+    {
+     "name": "AVOCADO COFFEE",
+     "qty": "1",
+     "price": "61,000"
+    },
+    {
+     "name": "CHICKEN KATSU FF",
+     "qty": "1",
+     "price": "51,000"
+    }
+   ],
+   "subtotal": "194,000",
+   "tax": null,
+   "total": "174,600"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-05.jpg",
+  "seconds": 7.12,
+  "tokens_in": 1176,
+  "tokens_out": 101,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true,
+   "tax": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "TRAD KY TOAST CARTE",
+     "qty": "1.00",
+     "price": "28.182"
+    }
+   ],
+   "subtotal": "28.182",
+   "tax": "2.818",
+   "total": "31.000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-06.jpg",
+  "seconds": 5.91,
+  "tokens_in": 562,
+  "tokens_out": 166,
+  "finish": "stop",
+  "fields": {
+   "total": true
+  },
+  "item_prices": [
+   3,
+   3
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "1 EGG TART",
+     "qty": "1",
+     "price": "13,000"
+    },
+    {
+     "name": "2 CHOC CUSTARD PASTRY",
+     "qty": "2",
+     "price": "24,000"
+    },
+    {
+     "name": "1 REDBEAN BREAD",
+     "qty": "1",
+     "price": "9,000"
+    }
+   ],
+   "subtotal": null,
+   "tax": null,
+   "total": "46,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-07.jpg",
+  "seconds": 4.28,
+  "tokens_in": 292,
+  "tokens_out": 130,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true,
+   "tax": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "Kupon 15",
+     "qty": null,
+     "price": null
+    },
+    {
+     "name": "ADO CHICKEN BOX",
+     "qty": null,
+     "price": "100,000"
+    }
+   ],
+   "subtotal": "100,909",
+   "tax": "10,091",
+   "total": "111,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-08.jpg",
+  "seconds": 6.16,
+  "tokens_in": 562,
+  "tokens_out": 171,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true,
+   "tax": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "1 [REG] BLACK SAKURA",
+     "qty": "1",
+     "price": "45,455"
+    },
+    {
+     "name": "1 COOKIE DOH SAUCES",
+     "qty": "1",
+     "price": "0"
+    },
+    {
+     "name": "1 NATA DE COCO",
+     "qty": "1",
+     "price": "0"
+    }
+   ],
+   "subtotal": "45,455",
+   "tax": "4,545",
+   "total": "50,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-09.jpg",
+  "seconds": 3.12,
+  "tokens_in": 292,
+  "tokens_out": 89,
+  "finish": "stop",
+  "fields": {
+   "subtotal": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "Bumbu Kaldu Ayam 1",
+     "qty": null,
+     "price": "36000"
+    }
+   ],
+   "subtotal": "36000",
+   "tax": null,
+   "total": "50000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-10.jpg",
+  "seconds": 3.13,
+  "tokens_in": 292,
+  "tokens_out": 91,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "CINNAMON SUGAR",
+     "qty": "1",
+     "price": "17,000"
+    }
+   ],
+   "subtotal": "17,000",
+   "tax": null,
+   "total": "17,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-11.jpg",
+  "seconds": 3.15,
+  "tokens_in": 292,
+  "tokens_out": 91,
+  "finish": "stop",
+  "fields": {
+   "total": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "1 BANANBERRY FRESH CREAM CAKE",
+     "qty": "1",
+     "price": "230,000"
+    }
+   ],
+   "subtotal": null,
+   "tax": null,
+   "total": "230,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-12.jpg",
+  "seconds": 4.04,
+  "tokens_in": 292,
+  "tokens_out": 120,
+  "finish": "stop",
+  "fields": {
+   "total": true
+  },
+  "item_prices": [
+   0,
+   0
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "BLUS WANITA",
+     "qty": "1",
+     "price": "120,000"
+    },
+    {
+     "name": "SHOPPING BAG",
+     "qty": "1",
+     "price": "880"
+    }
+   ],
+   "subtotal": null,
+   "tax": null,
+   "total": "120,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-13.jpg",
+  "seconds": 4.99,
+  "tokens_in": 562,
+  "tokens_out": 132,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": false,
+   "tax": false
+  },
+  "item_prices": [
+   2,
+   2
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "BASK KUAH",
+     "qty": "1",
+     "price": "43.636"
+    },
+    {
+     "name": "A. MINERAL GELAS",
+     "qty": "1",
+     "price": "3.000"
+    }
+   ],
+   "subtotal": "46.636",
+   "tax": "4.66",
+   "total": "51.300"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-14.jpg",
+  "seconds": 12.3,
+  "tokens_in": 1176,
+  "tokens_out": 283,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true,
+   "tax": false
+  },
+  "item_prices": [
+   6,
+   6
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "1 RedVelvet Cheese Slic",
+     "qty": "1",
+     "price": "38,000"
+    },
+    {
+     "name": "1 Chicken Baked Rice",
+     "qty": "1",
+     "price": "55,000"
+    },
+    {
+     "name": "1 Fish n Chips",
+     "qty": "1",
+     "price": "65,000"
+    },
+    {
+     "name": "1 Mushroom Soup",
+     "qty": "1",
+     "price": "35,000"
+    },
+    {
+     "name": "1 Chamile",
+     "qty": "1",
+     "price": "25,000"
+    },
+    {
+     "name": "1 Iced Tea",
+     "qty": "1",
+     "price": "20,000"
+    }
+   ],
+   "subtotal": "238,000",
+   "tax": null,
+   "total": "281,435"
+  }
+ }
+]

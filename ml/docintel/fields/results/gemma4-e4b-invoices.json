@@ -1,0 +1,402 @@
+[
+ {
+  "kind": "invoices",
+  "file": "invoice-00.jpg",
+  "seconds": 11.45,
+  "tokens_in": 1207,
+  "tokens_out": 253,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "invoice_no": "97159829",
+   "invoice_date": "09/18/2015",
+   "seller_tax_id": "985-73-8194",
+   "client_tax_id": "994-72-1270",
+   "iban": "GB1LZW032519172531418",
+   "items": [
+    {
+     "description": "12\" Marble Lapis Inlay Chess Table Top With 2\" Pieces & 15\" Wooden Stand W537",
+     "qty": "2.00",
+     "net_price": "444,60",
+     "gross_worth": "978,12"
+    }
+   ],
+   "total_net_worth": "889,20",
+   "total_vat": "88,92",
+   "total_gross_worth": "978,12"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-01.jpg",
+  "seconds": 20.08,
+  "tokens_in": 1207,
+  "tokens_out": 559,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   6,
+   6
+  ],
+  "output": {
+   "invoice_no": "13194726",
+   "invoice_date": "05/29/2021",
+   "seller_tax_id": "952-73-7223",
+   "client_tax_id": "995-88-9495",
+   "iban": "GB31LZXS20242755934691",
+   "items": [
+    {
+     "description": "Beach Lunch Lounge Strip Shirt Dress Large Navy Blue White Long Sleeve Casual",
+     "qty": "1.00",
+     "net_price": "16.99",
+     "gross_worth": "18.69"
+    },
+    {
+     "description": "Jams World Hawaiian Dress Rayon sz.L",
+     "qty": "5.00",
+     "net_price": "65.00",
+     "gross_worth": "357.50"
+    },
+    {
+     "description": "LuLaLo Nicole Dress Size Large 26",
+     "qty": "2.00",
+     "net_price": "1.99",
+     "gross_worth": "4.38"
+    },
+    {
+     "description": "Johnny Was Medium Linen Wrap Dress Dessert Rose Embroidered Bohemian",
+     "qty": "2.00",
+     "net_price": "89.99",
+     "gross_worth": "197.98"
+    },
+    {
+     "description": "Eileen Fisher Women's Long Sleeve Fleece Front Pockets Dress XS Gray",
+     "qty": "2.00",
+     "net_price": "15.99",
+     "gross_worth": "35.18"
+    },
+    {
+     "description": "Hanna Anderson Women's L Large Coral Short Sleeve Casual Fall Tee Shirt Dress",
+     "qty": "1.00",
+     "net_price": "24.00",
+     "gross_worth": "26.40"
+    }
+   ],
+   "total_net_worth": "581.93",
+   "total_vat": "58.19",
+   "total_gross_worth": "640.12"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-02.jpg",
+  "seconds": 10.42,
+  "tokens_in": 1207,
+  "tokens_out": 220,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": false,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "invoice_no": "62517865",
+   "invoice_date": "06/02/2015",
+   "seller_tax_id": "992-71-840",
+   "client_tax_id": "929-86-0601",
+   "iban": "GB73HCPH349598843289",
+   "items": [
+    {
+     "description": "Care & Repair of Furniture",
+     "qty": "2.00",
+     "net_price": "4,25",
+     "gross_worth": "9,35"
+    }
+   ],
+   "total_net_worth": "8,50",
+   "total_vat": "0,85",
+   "total_gross_worth": "9,35"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-03.jpg",
+  "seconds": 12.49,
+  "tokens_in": 1207,
+  "tokens_out": 297,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   2,
+   2
+  ],
+  "output": {
+   "invoice_no": "56014042",
+   "invoice_date": "10/01/2014",
+   "seller_tax_id": "953-87-6813",
+   "client_tax_id": "965-90-8517",
+   "iban": "GB08KXQT1971161357354",
+   "items": [
+    {
+     "description": "Jordan Hydro 2 (TD)-Child Size 10c",
+     "qty": "2.00",
+     "net_price": "5,75",
+     "gross_worth": "12,65"
+    },
+    {
+     "description": "Sketchers Energy Lights Boys Black Canvas Size 4 With Charging Cable",
+     "qty": "4.00",
+     "net_price": "12,00",
+     "gross_worth": "52,80"
+    }
+   ],
+   "total_net_worth": "59,50",
+   "total_vat": "5,95",
+   "total_gross_worth": "65,45"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-04.jpg",
+  "seconds": 23.15,
+  "tokens_in": 1207,
+  "tokens_out": 670,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": true,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   7,
+   7
+  ],
+  "output": {
+   "invoice_no": "16662010",
+   "invoice_date": "08/28/2016",
+   "seller_tax_id": "959-84-2124",
+   "client_tax_id": "938-85-4960",
+   "iban": "GB20BAKH22085364527355",
+   "items": [
+    {
+     "description": "Nintendo Gameboy Pocket Console Green with Box MGB-001 Japan Tested Working 59",
+     "qty": "1.00",
+     "net_price": "65.00",
+     "gross_worth": "71.50"
+    },
+    {
+     "description": "New Sony Playstation 4 Slim 1TB 3 Game Bundle Console Sealed!!!",
+     "qty": "3.00",
+     "net_price": "399.99",
+     "gross_worth": "1 319.97"
+    },
+    {
+     "description": "Atari Flashback 4 Classic Game Console 75 built in games Space Invaders Asteroid",
+     "qty": "4.00",
+     "net_price": "8.50",
+     "gross_worth": "37.40"
+    },
+    {
+     "description": "Sony PlayStation 1 PS1 Console model scph-7501",
+     "qty": "4.00",
+     "net_price": "14.99",
+     "gross_worth": "65.96"
+    },
+    {
+     "description": "Nintendo Wii Console - 2 Remotes, Nunchuks, Sensor Sega Game Bundle",
+     "qty": "1.00",
+     "net_price": "85.00",
+     "gross_worth": "93.50"
+    },
+    {
+     "description": "Sony PlayStation 3 PS3 Super Slim Black Console 20 GB *Tested* Console & Cables",
+     "qty": "4.00",
+     "net_price": "99.95",
+     "gross_worth": "439.78"
+    },
+    {
+     "description": "Nintendo Gameboy Pocket MGB-001 Japan Tested Working 55",
+     "qty": "3.00",
+     "net_price": "70.00",
+     "gross_worth": "231.00"
+    }
+   ],
+   "total_net_worth": "2 053.73",
+   "total_vat": "205.37",
+   "total_gross_worth": "2 259.10"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-05.jpg",
+  "seconds": 20.18,
+  "tokens_in": 1207,
+  "tokens_out": 561,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   5,
+   5
+  ],
+  "output": {
+   "invoice_no": "27543706",
+   "invoice_date": "07/20/2020",
+   "seller_tax_id": "980-78-9083",
+   "client_tax_id": "998-85-0115",
+   "iban": "GBB2GOCR2918894344551",
+   "items": [
+    {
+     "description": "Marble Beautiful White Coffee Table Top Malachite Inlay Art Home Decor H572",
+     "qty": "5.00",
+     "net_price": "271,01",
+     "gross_worth": "1 490,55"
+    },
+    {
+     "description": "15\"x15\" White Decorative Coffee Table Top Lapis Lazuli Marquetry Patio Décor",
+     "qty": "4.00",
+     "net_price": "645,77",
+     "gross_worth": "2 841,39"
+    },
+    {
+     "description": "16 Inches Marble Coffee Table Top Inlay with Multi Stone at Border Game Table",
+     "qty": "1.00",
+     "net_price": "280,50",
+     "gross_worth": "308,55"
+    },
+    {
+     "description": "18\" Black Marble Coffee Table Top Mother of Pearl Inlay Furniture Decors H18B3B",
+     "qty": "3.00",
+     "net_price": "377,65",
+     "gross_worth": "1 246,24"
+    },
+    {
+     "description": "7'x4' Pietra Dura Marble Dining Hallway Table Top Inlay Design Patio Decor E97A",
+     "qty": "2.00",
+     "net_price": "19 506,53",
+     "gross_worth": "42 914,37"
+    }
+   ],
+   "total_net_worth": "44 364,64",
+   "total_vat": "4 436,46",
+   "total_gross_worth": "48 801,10"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-06.jpg",
+  "seconds": 19.49,
+  "tokens_in": 1207,
+  "tokens_out": 536,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": true,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   4,
+   5
+  ],
+  "output": {
+   "invoice_no": "26343874",
+   "invoice_date": "07/17/2013",
+   "seller_tax_id": "916-97-6743",
+   "client_tax_id": "913-80-4636",
+   "iban": "GB78TZMX55978564099007",
+   "items": [
+    {
+     "description": "Microsoft Xbox One X 1TB 4k Ultra HD Console black controller works great 1787",
+     "qty": "5.00",
+     "net_price": "249.00",
+     "gross_worth": "1369.50"
+    },
+    {
+     "description": "Cables 500gb Sony PlayStation 4 PS4 CUH 1215A Black Console w/ Controller",
+     "qty": "5.00",
+     "net_price": "100.00",
+     "gross_worth": "550.00"
+    },
+    {
+     "description": "PS2 Slim Console System SCPH-7700 PINK Playstation 2 Tested",
+     "qty": "4.00",
+     "net_price": "252.00",
+     "gross_worth": "1108.80"
+    },
+    {
+     "description": "Nintendo Game Boy Micro Console Black (OXYFB)",
+     "qty": "2.00",
+     "net_price": "130.00",
+     "gross_worth": "260.00"
+    },
+    {
+     "description": "Nintendo GameCube System Console Bundle Mario Sunshine + Genuine controller LOT",
+     "qty": "1.00",
+     "net_price": "159.99",
+     "gross_worth": "175.99"
+    }
+   ],
+   "total_net_worth": "3 172.99",
+   "total_vat": "317.30",
+   "total_gross_worth": "3 490.29"
+  }
+ }
+]

@@ -1,0 +1,1093 @@
+[
+ {
+  "kind": "receipts-cord",
+  "file": "cord-00.jpg",
+  "seconds": 2.98,
+  "tokens_in": 209,
+  "tokens_out": 100,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true,
+   "tax": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "901016",
+     "qty": "2",
+     "price": "60.000"
+    }
+   ],
+   "subtotal": "60.000",
+   "tax": "5.455",
+   "total": "60.000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-01.jpg",
+  "seconds": 6.36,
+  "tokens_in": 623,
+  "tokens_out": 160,
+  "finish": "stop",
+  "fields": {
+   "total": true
+  },
+  "item_prices": [
+   3,
+   3
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "J.STB PROMO",
+     "qty": null,
+     "price": "17500"
+    },
+    {
+     "name": "Y.B.BAT",
+     "qty": null,
+     "price": "46000"
+    },
+    {
+     "name": "Y.BASO PROM",
+     "qty": null,
+     "price": "27500"
+    }
+   ],
+   "subtotal": null,
+   "tax": null,
+   "total": "91000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-02.jpg",
+  "seconds": 5.38,
+  "tokens_in": 569,
+  "tokens_out": 135,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "ASHINE MT (L)",
+     "qty": "1",
+     "price": "24.000"
+    },
+    {
+     "name": "COCONUT JELLY (L)",
+     "qty": "1",
+     "price": "4.000"
+    }
+   ],
+   "subtotal": "28.000",
+   "tax": null,
+   "total": "28.000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-03.jpg",
+  "seconds": 3.97,
+  "tokens_in": 569,
+  "tokens_out": 94,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "DONAT GULA",
+     "qty": "1X",
+     "price": "11,000"
+    }
+   ],
+   "subtotal": "11,000",
+   "tax": null,
+   "total": "11,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-04.jpg",
+  "seconds": 6.55,
+  "tokens_in": 569,
+  "tokens_out": 180,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true
+  },
+  "item_prices": [
+   3,
+   3
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "ICE BLACKCOFFEE",
+     "qty": "2",
+     "price": "82,000"
+    },
+    {
+     "name": "AVOCADO COFFEE",
+     "qty": "1",
+     "price": "61,000"
+    },
+    {
+     "name": "CHICKEN KATSU FF",
+     "qty": "1",
+     "price": "51,000"
+    }
+   ],
+   "subtotal": "194,000",
+   "tax": "19,400",
+   "total": "174,600"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-05.jpg",
+  "seconds": 7.41,
+  "tokens_in": 1183,
+  "tokens_out": 104,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true,
+   "tax": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "TRAD KY TOAST CARTE",
+     "qty": "1.00",
+     "price": "28.182"
+    }
+   ],
+   "subtotal": "28.182",
+   "tax": "2.818",
+   "total": "31.000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-06.jpg",
+  "seconds": 7.27,
+  "tokens_in": 569,
+  "tokens_out": 174,
+  "finish": "stop",
+  "fields": {
+   "total": false
+  },
+  "item_prices": [
+   3,
+   3
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "1 EGG TART",
+     "qty": "1",
+     "price": "13,000"
+    },
+    {
+     "name": "2 CHOC CURD PASTRY",
+     "qty": "2",
+     "price": "24,000"
+    },
+    {
+     "name": "1 REDBEAN BREAD",
+     "qty": "1",
+     "price": "9,000"
+    }
+   ],
+   "subtotal": "46,000",
+   "tax": null,
+   "total": "50,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-07.jpg",
+  "seconds": 4.33,
+  "tokens_in": 299,
+  "tokens_out": 133,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true,
+   "tax": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "Kupon 15",
+     "qty": null,
+     "price": null
+    },
+    {
+     "name": "ADO CHICKEN BOX",
+     "qty": null,
+     "price": "100,000"
+    }
+   ],
+   "subtotal": "100,909",
+   "tax": "10,091",
+   "total": "111,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-08.jpg",
+  "seconds": 6.9,
+  "tokens_in": 569,
+  "tokens_out": 174,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true,
+   "tax": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "1 [REG] BLACK SAKURA",
+     "qty": "1",
+     "price": "45,455"
+    },
+    {
+     "name": "1 COOKIE DOH SAUCES",
+     "qty": "1",
+     "price": "0"
+    },
+    {
+     "name": "1 NATA DE COCO",
+     "qty": "1",
+     "price": "0"
+    }
+   ],
+   "subtotal": "45,455",
+   "tax": "4,545",
+   "total": "50,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-09.jpg",
+  "seconds": 3.14,
+  "tokens_in": 299,
+  "tokens_out": 93,
+  "finish": "stop",
+  "fields": {
+   "subtotal": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "Bumbu Kaldu Ayam 1",
+     "qty": "1",
+     "price": "36000"
+    }
+   ],
+   "subtotal": "36000",
+   "tax": null,
+   "total": "50000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-10.jpg",
+  "seconds": 3.08,
+  "tokens_in": 299,
+  "tokens_out": 92,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "Cinnamon Sugar",
+     "qty": "1",
+     "price": "17,000"
+    }
+   ],
+   "subtotal": "17,000",
+   "tax": null,
+   "total": "17,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-11.jpg",
+  "seconds": 3.36,
+  "tokens_in": 299,
+  "tokens_out": 101,
+  "finish": "stop",
+  "fields": {
+   "total": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "1 BANANBERRY FRESH CREAM CAKE",
+     "qty": "1",
+     "price": "230,000"
+    }
+   ],
+   "subtotal": "230,000",
+   "tax": null,
+   "total": "230,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-12.jpg",
+  "seconds": 4.19,
+  "tokens_in": 299,
+  "tokens_out": 130,
+  "finish": "stop",
+  "fields": {
+   "total": true
+  },
+  "item_prices": [
+   0,
+   0
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "BLUS WANITA",
+     "qty": "1",
+     "price": "120,000"
+    },
+    {
+     "name": "SHOPPING BAG",
+     "qty": "1",
+     "price": "880"
+    }
+   ],
+   "subtotal": "120,000",
+   "tax": null,
+   "total": "120,000"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-13.jpg",
+  "seconds": 5.11,
+  "tokens_in": 569,
+  "tokens_out": 135,
+  "finish": "stop",
+  "fields": {
+   "total": true,
+   "subtotal": false,
+   "tax": false
+  },
+  "item_prices": [
+   2,
+   2
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "BASK KUAH",
+     "qty": "1",
+     "price": "43.636"
+    },
+    {
+     "name": "A. MINERAL GELAS",
+     "qty": "1",
+     "price": "3.000"
+    }
+   ],
+   "subtotal": "46.636",
+   "tax": "4.66",
+   "total": "51.300"
+  }
+ },
+ {
+  "kind": "receipts-cord",
+  "file": "cord-14.jpg",
+  "seconds": 12.22,
+  "tokens_in": 1183,
+  "tokens_out": 292,
+  "finish": "stop",
+  "fields": {
+   "total": false,
+   "subtotal": true,
+   "tax": false
+  },
+  "item_prices": [
+   6,
+   6
+  ],
+  "output": {
+   "items": [
+    {
+     "name": "1 RedVelvet Cheese Slic",
+     "qty": "1",
+     "price": "38,000"
+    },
+    {
+     "name": "1 Chicken Baked Rice",
+     "qty": "1",
+     "price": "55,000"
+    },
+    {
+     "name": "1 Fish n Chips",
+     "qty": "1",
+     "price": "65,000"
+    },
+    {
+     "name": "1 Mushroom Soup",
+     "qty": "1",
+     "price": "35,000"
+    },
+    {
+     "name": "1 Chamile",
+     "qty": "1",
+     "price": "25,000"
+    },
+    {
+     "name": "1 Iced Tea",
+     "qty": "1",
+     "price": "20,000"
+    }
+   ],
+   "subtotal": "238,000",
+   "tax": "17,850",
+   "total": "251,435"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-00.jpg",
+  "seconds": 11.27,
+  "tokens_in": 1214,
+  "tokens_out": 256,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "invoice_no": "97159829",
+   "invoice_date": "09/18/2015",
+   "seller_tax_id": "985-73-8194",
+   "client_tax_id": "994-72-1270",
+   "iban": "GB1LZW032519172531418",
+   "items": [
+    {
+     "description": "12\" Marble Lapis Inlay Chess Table Top With 2\" Pieces & 15\" Wooden Stand W537",
+     "qty": "2.00",
+     "net_price": "444,60",
+     "gross_worth": "978,12"
+    }
+   ],
+   "total_net_worth": "889,20",
+   "total_vat": "88,92",
+   "total_gross_worth": "978,12"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-01.jpg",
+  "seconds": 19.84,
+  "tokens_in": 1214,
+  "tokens_out": 564,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   6,
+   6
+  ],
+  "output": {
+   "invoice_no": "13194726",
+   "invoice_date": "05/29/2021",
+   "seller_tax_id": "952-73-7223",
+   "client_tax_id": "995-88-9495",
+   "iban": "GB31LZXS20242755934691",
+   "items": [
+    {
+     "description": "Beach Lunch Lounge Strip Shirt Dress Large Navy Blue White Long Sleeve Casual",
+     "qty": "1.00",
+     "net_price": "16.99",
+     "gross_worth": "18.69"
+    },
+    {
+     "description": "Jams World Hawaiian Dress Rayon sz.L",
+     "qty": "5.00",
+     "net_price": "65.00",
+     "gross_worth": "357.50"
+    },
+    {
+     "description": "LulaRose Nicole Dress Size Large 26",
+     "qty": "2.00",
+     "net_price": "1.99",
+     "gross_worth": "4.38"
+    },
+    {
+     "description": "Johnny Was Medium Linen Wrap Dress Dessert Rose Embroidered Bohemian",
+     "qty": "2.00",
+     "net_price": "89.99",
+     "gross_worth": "197.98"
+    },
+    {
+     "description": "Eileen Fisher Women's Long Sleeve Fleece Lined Front Pockets Dress XS Gray",
+     "qty": "2.00",
+     "net_price": "15.99",
+     "gross_worth": "35.18"
+    },
+    {
+     "description": "Hanna Anderson Women's L Large Coral Short Sleeve Casual Fall Tee Shirt Dress",
+     "qty": "1.00",
+     "net_price": "24.00",
+     "gross_worth": "26.40"
+    }
+   ],
+   "total_net_worth": "581.93",
+   "total_vat": "58.19",
+   "total_gross_worth": "640.12"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-02.jpg",
+  "seconds": 10.36,
+  "tokens_in": 1214,
+  "tokens_out": 224,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   1,
+   1
+  ],
+  "output": {
+   "invoice_no": "62517865",
+   "invoice_date": "06/02/2015",
+   "seller_tax_id": "992-71-8540",
+   "client_tax_id": "929-86-0601",
+   "iban": "GB73HCPH349598843289",
+   "items": [
+    {
+     "description": "Care & Repair of Furniture",
+     "qty": "2.00",
+     "net_price": "4.25",
+     "gross_worth": "9.35"
+    }
+   ],
+   "total_net_worth": "8.50",
+   "total_vat": "0.85",
+   "total_gross_worth": "9.35"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-03.jpg",
+  "seconds": 12.69,
+  "tokens_in": 1214,
+  "tokens_out": 300,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   2,
+   2
+  ],
+  "output": {
+   "invoice_no": "56014042",
+   "invoice_date": "10/01/2014",
+   "seller_tax_id": "953-87-6813",
+   "client_tax_id": "965-90-8517",
+   "iban": "GB08KXQT1971161357354",
+   "items": [
+    {
+     "description": "Jordan Hydro 2 (TD)-Child Size 10c",
+     "qty": "2.00",
+     "net_price": "5.75",
+     "gross_worth": "12.65"
+    },
+    {
+     "description": "Sketchers Energy Lights Boys Black Canvas Size 4 With Charging Cable",
+     "qty": "4.00",
+     "net_price": "12.00",
+     "gross_worth": "52.80"
+    }
+   ],
+   "total_net_worth": "59.50",
+   "total_vat": "5.95",
+   "total_gross_worth": "65.45"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-04.jpg",
+  "seconds": 23.29,
+  "tokens_in": 1214,
+  "tokens_out": 676,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": true,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   7,
+   7
+  ],
+  "output": {
+   "invoice_no": "16662010",
+   "invoice_date": "08/28/2016",
+   "seller_tax_id": "959-84-2124",
+   "client_tax_id": "938-85-4960",
+   "iban": "GB20BAKH22085364527355",
+   "items": [
+    {
+     "description": "Nintendo Gameboy Pocket Console Green with Box MGB-001 Japan Tested Working 59",
+     "qty": "1.00",
+     "net_price": "65.00",
+     "gross_worth": "71.50"
+    },
+    {
+     "description": "New Sony Playstation 4 Slim 1TB 3 Game Bundle Console. Sealed!!!",
+     "qty": "3.00",
+     "net_price": "399.99",
+     "gross_worth": "1 319.97"
+    },
+    {
+     "description": "Atari Flashback 4 Classic Game Console 75 built in games Space Invaders",
+     "qty": "4.00",
+     "net_price": "8.50",
+     "gross_worth": "37.40"
+    },
+    {
+     "description": "Sony PlayStation 1 PS1 Console model scph-7501",
+     "qty": "4.00",
+     "net_price": "14.99",
+     "gross_worth": "65.96"
+    },
+    {
+     "description": "Nintendo Wii Console - 2 Remotes, Nunchuks, Sensor Sega Game Bundle",
+     "qty": "1.00",
+     "net_price": "85.00",
+     "gross_worth": "93.50"
+    },
+    {
+     "description": "Sony PlayStation 3 PS3 Super Slim Black Console 20 GB *Tested* Console & Cables",
+     "qty": "4.00",
+     "net_price": "99.95",
+     "gross_worth": "439.78"
+    },
+    {
+     "description": "Nintendo Gameboy Pocket Console Green with Box MGB-001 Japan Tested Working 55",
+     "qty": "3.00",
+     "net_price": "70.00",
+     "gross_worth": "231.00"
+    }
+   ],
+   "total_net_worth": "2 053.73",
+   "total_vat": "205.37",
+   "total_gross_worth": "2 259.10"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-05.jpg",
+  "seconds": 21.17,
+  "tokens_in": 1214,
+  "tokens_out": 562,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": false,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   5,
+   5
+  ],
+  "output": {
+   "invoice_no": "27543706",
+   "invoice_date": "07/20/2020",
+   "seller_tax_id": "980-78-9083",
+   "client_tax_id": "998-85-0115",
+   "iban": "GB82GOCR291889434455",
+   "items": [
+    {
+     "description": "Marble Beautiful White Coffee Table Top Malachite Inlay Art Home Decor H5372",
+     "qty": "5.00",
+     "net_price": "271.01",
+     "gross_worth": "1 490.55"
+    },
+    {
+     "description": "15x15 White Decorative Coffee Table Top Lapis Lazuli Marquetry Patio Décor",
+     "qty": "4.00",
+     "net_price": "645.77",
+     "gross_worth": "2 841.39"
+    },
+    {
+     "description": "16 Inches Marble Coffee Table Top Inlay with Multi Stone at Border Game Table",
+     "qty": "1.00",
+     "net_price": "280.50",
+     "gross_worth": "308.55"
+    },
+    {
+     "description": "18' Black Marble Coffee Table Top Mother of Pearl Inlay Furniture Decors H1883B",
+     "qty": "3.00",
+     "net_price": "377.65",
+     "gross_worth": "1 246.24"
+    },
+    {
+     "description": "7'4' Pietra Dura Marble Dining Hallway Table Top Inlay Design Patio Decor E977A",
+     "qty": "2.00",
+     "net_price": "19 506.53",
+     "gross_worth": "42 914.37"
+    }
+   ],
+   "total_net_worth": "44 364.64",
+   "total_vat": "4 436.46",
+   "total_gross_worth": "48 801.10"
+  }
+ },
+ {
+  "kind": "invoices",
+  "file": "invoice-06.jpg",
+  "seconds": 20.05,
+  "tokens_in": 1214,
+  "tokens_out": 539,
+  "finish": "stop",
+  "fields": {
+   "invoice_no": true,
+   "invoice_date": true,
+   "seller_tax_id": true,
+   "client_tax_id": true,
+   "iban": true,
+   "total_net_worth": true,
+   "total_vat": true,
+   "total_gross_worth": true
+  },
+  "item_prices": [
+   4,
+   5
+  ],
+  "output": {
+   "invoice_no": "26343874",
+   "invoice_date": "07/17/2013",
+   "seller_tax_id": "916-97-6743",
+   "client_tax_id": "913-80-4636",
+   "iban": "GB78TZMX55978564099007",
+   "items": [
+    {
+     "description": "Microsoft Xbox One X 1TB 4k Ultra HD Console black controller works great 1787",
+     "qty": "5.00",
+     "net_price": "249.00",
+     "gross_worth": "1369.50"
+    },
+    {
+     "description": "Cables 500gb Sony PlayStation 4 PS4 CUH 1215A Black Console w/ Controller",
+     "qty": "5.00",
+     "net_price": "100.00",
+     "gross_worth": "550.00"
+    },
+    {
+     "description": "PS2 Slim Console System SCPH-7700 PINK PlayStation 2 Tested",
+     "qty": "4.00",
+     "net_price": "252.00",
+     "gross_worth": "1108.80"
+    },
+    {
+     "description": "Nintendo Game Boy Micro Console Black (OXYFB)",
+     "qty": "2.00",
+     "net_price": "130.00",
+     "gross_worth": "260.00"
+    },
+    {
+     "description": "Nintendo GameCube System Console Bundle Mario Sunshine + Genuine controller LOT",
+     "qty": "1.00",
+     "net_price": "159.99",
+     "gross_worth": "175.99"
+    }
+   ],
+   "total_net_worth": "3 172.99",
+   "total_vat": "317.30",
+   "total_gross_worth": "3 490.29"
+  }
+ },
+ {
+  "kind": "forms-funsd",
+  "file": "funsd-00.jpg",
+  "seconds": 13.96,
+  "tokens_in": 376,
+  "tokens_out": 458,
+  "finish": "stop",
+  "words": [
+   24,
+   217
+  ],
+  "output": "The user wants me to transcribe all the text from the provided image of a scanned form.\nI need to read the text in reading order and present it as plain text, without adding any extra commentary or formatting beyond what is necessary for transcription.\n\n**Plan:**\n1.  Transcribe the header information (top left/right).\n2.  Transcribe the main body of the form (labels and values).\n3.  Transcribe the footer information.\n\n**Execution:**\n(Scanning the image)"
+ },
+ {
+  "kind": "forms-funsd",
+  "file": "funsd-01.jpg",
+  "seconds": 12.66,
+  "tokens_in": 376,
+  "tokens_out": 409,
+  "finish": "stop",
+  "words": [
+   7,
+   128
+  ],
+  "output": "The user wants me to transcribe all the text from the provided image of a scanned form.\nI need to read the text in reading order and present it as plain text, without adding any extra commentary or formatting.\n\n**Plan:**\n1.  Start from the top left and proceed downwards, following the natural reading order of the document.\n2.  Transcribe every word and number.\n\n**Execution:**\n(Scanning the image)"
+ },
+ {
+  "kind": "forms-funsd",
+  "file": "funsd-02.jpg",
+  "seconds": 15.17,
+  "tokens_in": 376,
+  "tokens_out": 501,
+  "finish": "stop",
+  "words": [
+   32,
+   198
+  ],
+  "output": "The user wants me to transcribe all the text from the provided image of a \"Competitive Product Introduction Progress Report.\"\nI need to read the text in reading order and present it as plain text, without adding any extra commentary or formatting.\n\n**Plan:**\n1.  Start from the top title.\n2.  Transcribe the header information (TO, FROM, DATE, etc.).\n3.  Transcribe the sections (REPORTING PERIODS, TEST MARKET GEOGRAPHY, PRICE POINT, SALES FORCE INVOLVEMENT, etc.).\n4.  Transcribe the content of each section.\n5.  Include the footer/page number if visible.\n\n**Execution:**\n(Scanning the image and transcribing...)"
+ },
+ {
+  "kind": "forms-funsd",
+  "file": "funsd-03.jpg",
+  "seconds": 15.38,
+  "tokens_in": 376,
+  "tokens_out": 445,
+  "finish": "stop",
+  "words": [
+   18,
+   200
+  ],
+  "output": "The user wants me to transcribe all the text from the provided image of a scanned form.\nI need to read the text in reading order and present it as plain text, without adding any extra commentary or formatting.\n\n**Plan:**\n1.  Start from the top left and proceed across the page.\n2.  Capture all headers, dates, names, and body text.\n3.  Maintain the reading order.\n\n**Execution:**\n(Scanning the image)"
+ },
+ {
+  "kind": "forms-funsd",
+  "file": "funsd-04.jpg",
+  "seconds": 18.03,
+  "tokens_in": 376,
+  "tokens_out": 594,
+  "finish": "stop",
+  "words": [
+   81,
+   95
+  ],
+  "output": "The user wants me to transcribe all the text from the provided image of a scanned form.\nI need to read the text in reading order and present it as plain text, without adding any extra commentary or formatting.\n\n**Plan:**\n1.  Start from the top left and proceed downwards, following the natural reading order of the form.\n2.  Transcribe all labels, names, dates, and data entries.\n\n**Execution:**\n(Scanning the image)\n\n*   Top left: (Blank space/Logo)\n*   TO: K. A. Sparrow\n*   FROM: D. J. Landr\n*   SUBJECT: OLD GOLD MENTHOL LIGHTS & ULTRA LIGHTS 100'S - PROGRESS REPORT\n*   GEOGRAPHY: (Label)\n*   REGION: (Label)\n*   (ONLY IF PARTIAL REGION CONTINUE WITH DIVISION SCOPE) (Label)\n*   DIVISION: (Label)\n*   DIVISION NAME: Milw. South Division Name: # REP\n*   DIVISION NAME: Milw. North Division Name: # REP\n*   DIVISION NAME: (Blank) Division Name: (Blank)\n*   DISTRIBUTION: (Label)\n*   DIRECT ACCOUNTS AND CHAINS HEADQUARTERED WITHIN THE REGION (15+ STORES) STOCKING OLD GOLD MENTHOL LIGHTS OR ULTRA LIGHTS\n*   NAME OF ACCOUNT IND/LOR VOLUME NO. OF STORES NAME OF ACCOUNT IND/LOR VOLUME NO. OF STORES\n*   Walgreens Drug 144/14 93 (The last column is empty)\n*   Bottom left: OLOGOLD.XLS\n*   Bottom right: 8225295\n*   Bottom center: Page 1 of 3 Pages\n\nI will now compile the final transcription."
+ },
+ {
+  "kind": "forms-funsd",
+  "file": "funsd-05.jpg",
+  "seconds": 25.94,
+  "tokens_in": 376,
+  "tokens_out": 882,
+  "finish": "stop",
+  "words": [
+   126,
+   171
+  ],
+  "output": "The user wants me to transcribe all the text from the provided image (a scanned form) in reading order, as plain text.\n\nI will go through the image section by section, following the natural reading flow.\n\n1.  **Header/Top Bar:**\n    *   12/10/96\n    *   00:51\n    *   817 845071\n    *   LORILLARD\n    *   001/002\n\n2.  **Title:**\n    *   COMPETITIVE PRODUCT INTRODUCTION\n    *   PROGRESS REPORT\n\n3.  **Recipient/Sender/Date/Reporting Periods:**\n    *   TO: MRS. K. A. SPARROW\n    *   FROM: R.G. Ryan\n    *   DATE: 12/10/96\n    *   REPORTING PERIODS:\n    *   AUG\n    *   SEPT\n    *   OCT\n    *   NOV\n    *   X\n    *   (Forward by the 10th of the month.)\n\n4.  **Test Market Geography:**\n    *   TEST MARKET GEOGRAPHY: All of Region 7.\n\n5.  **Price Point:**\n    *   PRICE POINT: FULL $1.89 P/V (Indicate Distributor's Cost Per Carton)\n\n6.  **Sales Force Involvement:**\n    *   SALES FORCE INVOLVEMENT: Merchandising the top of permanent counter displays. Also placing metal signs and temporary counter displays.\n\n7.  **Distributors - Acceptance/Intro Terms/Intro Deals:**\n    *   DISTRIBUTORS - ACCEPTANCE/INTRO TERMS/INTRO DEALS: Product is being introduced to All Accounts in the Region. Acceptance is spotty at this time.\n\n8.  **Distributor Involvement:**\n    *   DISTRIBUTOR INVOLVEMENT: Assembly of promotional products and shipment to retail. Indianapolis Direct Accounts are reported to be receiving B1G1 product.\n\n9.  **Chains - Acceptance/Merchandising Allowance:**\n    *   CHAINS - ACCEPTANCE/MERCHANDISING ALLOWANCE: Chain acceptance has been very good.\n\n10. **Independents - Acceptance/Merchandising Allowance:**\n    *   INDEPENDENTS - ACCEPTANCE/MERCHANDISING ALLOWANCE: Acceptance is better at high volume locations than at lower volume retail calls.\n\n11. **Footer/Bottom:**\n    *   CAMEL WK1/FMT\n    *   82253058\n    *   PAGE 1 OF 2\n\nI will now compile this into a single block of plain text, ensuring the reading order is maintained."
+ },
+ {
+  "kind": "forms-funsd",
+  "file": "funsd-06.jpg",
+  "seconds": 13.67,
+  "tokens_in": 376,
+  "tokens_out": 456,
+  "finish": "stop",
+  "words": [
+   17,
+   219
+  ],
+  "output": "The user wants me to transcribe all the text from the provided image of a scanned form.\nI need to read the text in reading order and present it as plain text, without adding any extra commentary or formatting.\n\n**Plan:**\n1.  Start from the top left and proceed downwards, following the natural reading flow of the document.\n2.  Transcribe all headers, labels, and data entries.\n\n**Execution:**\n(Scanning the image)"
+ },
+ {
+  "kind": "forms-funsd",
+  "file": "funsd-07.jpg",
+  "seconds": 12.75,
+  "tokens_in": 376,
+  "tokens_out": 421,
+  "finish": "stop",
+  "words": [
+   8,
+   192
+  ],
+  "output": "The user wants me to transcribe all the text from the provided image of a scanned form.\nI need to read the text in reading order and present it as plain text, without adding any extra commentary or formatting beyond what is necessary for transcription.\n\n**Plan:**\n1.  Start from the top left and proceed downwards, following the natural reading order of the form.\n2.  Transcribe all labels, fields, and data entries.\n\n**Execution:**\n(Scanning the image)"
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-bill-notice-1.jpg",
+  "seconds": 10.49,
+  "tokens_in": 534,
+  "tokens_out": 294,
+  "finish": "stop",
+  "output_chars": 601
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-01.jpg",
+  "seconds": 73.07,
+  "tokens_in": 572,
+  "tokens_out": 2500,
+  "finish": "length",
+  "output_chars": 7720
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-02.jpg",
+  "seconds": 79.32,
+  "tokens_in": 572,
+  "tokens_out": 2500,
+  "finish": "length",
+  "output_chars": 30729
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-03.jpg",
+  "seconds": 52.15,
+  "tokens_in": 572,
+  "tokens_out": 1505,
+  "finish": "stop",
+  "output_chars": 3316
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-04.jpg",
+  "seconds": 86.82,
+  "tokens_in": 572,
+  "tokens_out": 2500,
+  "finish": "length",
+  "output_chars": 8670
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-05.jpg",
+  "seconds": 86.34,
+  "tokens_in": 572,
+  "tokens_out": 2500,
+  "finish": "length",
+  "output_chars": 30235
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-06.jpg",
+  "seconds": 80.19,
+  "tokens_in": 572,
+  "tokens_out": 2500,
+  "finish": "length",
+  "output_chars": 7719
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-07.jpg",
+  "seconds": 81.91,
+  "tokens_in": 572,
+  "tokens_out": 2500,
+  "finish": "length",
+  "output_chars": 33703
+ },
+ {
+  "kind": "nepal/ird-pages",
+  "file": "ird-forms-08.jpg",
+  "seconds": 80.21,
+  "tokens_in": 572,
+  "tokens_out": 2500,
+  "finish": "length",
+  "output_chars": 7659
+ }
+]
