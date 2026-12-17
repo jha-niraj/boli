@@ -51,6 +51,7 @@
         "react-markdown": "^10.1.0",
         "recharts": "^3.11.0",
         "remark-gfm": "^4.0.1",
+        "sarvam-conv-ai-sdk": "0.0.42",
         "server-only": "^0.0.1",
         "tailwindcss": "^4.3.5",
         "uqr": "0.1.3",

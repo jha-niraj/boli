@@ -164,9 +164,58 @@ export const JAWAF_SCRIPT_LABELS: Record<JawafScript, string> = {
     mixed: "Mixed",
 }
 
-export const JAWAF_CHANNELS = ["link", "qr", "widget", "api", "playground"] as const
+/** `call` = a voice call (plan/main/jawaf/jawaf-voice.md); its details live on jawaf_call. */
+export const JAWAF_CHANNELS = ["link", "qr", "widget", "api", "playground", "call"] as const
 export type JawafChannel = (typeof JAWAF_CHANNELS)[number]
-export const JAWAF_CHANNEL_LABELS: Record<JawafChannel, string> = { link: "Link", qr: "QR code", widget: "Website widget", api: "API", playground: "Playground" }
+/** Channels a typed question can come from (a call arrives through the voice path, never the text ask). */
+export const JAWAF_TEXT_CHANNELS = ["link", "qr", "widget", "api", "playground"] as const satisfies readonly JawafChannel[]
+export const JAWAF_CHANNEL_LABELS: Record<JawafChannel, string> = {
+    link: "Link", qr: "QR code", widget: "Website widget", api: "API", playground: "Playground", call: "Call",
+}
+
+// --- voice calls and bookings (plan/main/jawaf/jawaf-voice.md) -------------------------------------------------------
+// Text columns typed from these lists (no pg enums: a new value needs no migration). Shared with the browser.
+
+/** `ne-hi-voice` = the agent speaks Nepali text in a Hindi Bulbul voice (the default); `en` = English. */
+export const JAWAF_VOICE_LANGUAGES = ["ne-hi-voice", "en"] as const
+export type JawafVoiceLanguage = (typeof JAWAF_VOICE_LANGUAGES)[number]
+export const JAWAF_VOICE_LANGUAGE_LABELS: Record<JawafVoiceLanguage, string> = { "ne-hi-voice": "Nepali", en: "English" }
+
+/** `hold` = a call holds the time and staff confirm it; `direct` = a free time is booked at once. */
+export const JAWAF_BOOKING_MODES = ["hold", "direct"] as const
+export type JawafBookingMode = (typeof JAWAF_BOOKING_MODES)[number]
+export const JAWAF_BOOKING_MODE_LABELS: Record<JawafBookingMode, string> = { hold: "Hold for staff to confirm", direct: "Book directly" }
+
+/** Where a call was started: the Playground's Practice call, Call us on the public page, or the website widget. */
+export const JAWAF_CALL_SOURCES = ["practice", "public", "widget"] as const
+export type JawafCallSource = (typeof JAWAF_CALL_SOURCES)[number]
+export const JAWAF_CALL_SOURCE_LABELS: Record<JawafCallSource, string> = { practice: "Practice call", public: "Public page", widget: "Website widget" }
+
+export const JAWAF_CALL_STATUSES = ["in_progress", "completed", "failed"] as const
+export type JawafCallStatus = (typeof JAWAF_CALL_STATUSES)[number]
+export const JAWAF_CALL_STATUS_LABELS: Record<JawafCallStatus, string> = { in_progress: "In progress", completed: "Completed", failed: "Failed" }
+
+/** boli-chat's review of a call. */
+export const JAWAF_CALL_REVIEW_STATUSES = ["pending", "running", "done", "failed"] as const
+export type JawafCallReviewStatus = (typeof JAWAF_CALL_REVIEW_STATUSES)[number]
+
+export const JAWAF_RESOURCE_KINDS = ["staff", "room"] as const
+export type JawafResourceKind = (typeof JAWAF_RESOURCE_KINDS)[number]
+export const JAWAF_RESOURCE_KIND_LABELS: Record<JawafResourceKind, string> = { staff: "Staff", room: "Room" }
+
+export const JAWAF_BOOKING_STATUSES = ["held", "confirmed", "cancelled", "done", "no_show"] as const
+export type JawafBookingStatus = (typeof JAWAF_BOOKING_STATUSES)[number]
+export const JAWAF_BOOKING_STATUS_LABELS: Record<JawafBookingStatus, string> = {
+    held: "Held", confirmed: "Confirmed", cancelled: "Cancelled", done: "Done", no_show: "Did not come",
+}
+/** The statuses that take up a time. The database's no-overlap rule (scripts/jawaf-voice.sql) uses the same list. */
+export const JAWAF_LIVE_BOOKING_STATUSES = ["held", "confirmed"] as const satisfies readonly JawafBookingStatus[]
+
+export const JAWAF_BOOKING_CREATORS = ["call", "staff", "kura"] as const
+export type JawafBookingCreator = (typeof JAWAF_BOOKING_CREATORS)[number]
+
+export const JAWAF_FOLLOW_UP_STATUSES = ["open", "done"] as const
+export type JawafFollowUpStatus = (typeof JAWAF_FOLLOW_UP_STATUSES)[number]
 
 export const JAWAF_BOT_STATUSES = ["draft", "live"] as const
 export type JawafBotStatus = (typeof JAWAF_BOT_STATUSES)[number]

@@ -3,6 +3,7 @@
 import { pgTable, text, timestamp, jsonb, index, smallint } from 'drizzle-orm/pg-core'
 import { user } from './core'
 import { workspace } from './workspace'
+import { jawafBot } from './jawaf'
 
 export const aiConversations = pgTable(
     'ai_conversation',
@@ -17,6 +18,11 @@ export const aiConversations = pgTable(
          * defaults in apps/main/lib/boli.ts (KURA_DEFAULTS).
          */
         settings: jsonb('settings'),
+        /**
+         * The Jawaf bot this chat is about (the composer's bot chip); null = "Normal" chat. Set by each turn and by the
+         * `choose_bot` question card. A deleted bot leaves the chat on Normal (scripts/kura-bot-chip.sql).
+         */
+        botId: text('bot_id').references(() => jawafBot.id, { onDelete: 'set null' }),
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at').notNull().defaultNow(),
     },

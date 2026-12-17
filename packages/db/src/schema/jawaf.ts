@@ -10,7 +10,7 @@
 // Tables vs notes: an owner "table" is a jawaf_note with kind 'table' (title + columns/rows jsonb) - one list, one
 // editor, one chunker; a separate table would only duplicate the CRUD.
 import { sql } from 'drizzle-orm'
-import { bigint, boolean, customType, index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, vector } from 'drizzle-orm/pg-core'
+import { bigint, boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, vector } from 'drizzle-orm/pg-core'
 import { adminAccess, user } from './core'
 import { workspace } from './workspace'
 
@@ -66,6 +66,17 @@ export const jawafBot = pgTable(
         pausedAt: timestamp('paused_at'),
         /** Free first-read web pages used (JAWAF_PRICES.freePagesPerBot). Moved by one conditional UPDATE per page. */
         freePagesUsed: integer('free_pages_used').notNull().default(0),
+        // Voice calls and bookings (plan/main/jawaf/jawaf-voice.md). Values: @repo/boli/jawaf. Script: scripts/jawaf-voice.sql.
+        voiceEnabled: boolean('voice_enabled').notNull().default(false),
+        /** JawafVoiceLanguage: 'ne-hi-voice' (Nepali text in a Hindi Bulbul voice) or 'en'. */
+        voiceLanguage: text('voice_language').notNull().default('ne-hi-voice'),
+        /** A Bulbul speaker name; null = the default for the language. */
+        voiceSpeaker: text('voice_speaker'),
+        /** The first thing the agent says; null = built from the bot's name. */
+        voiceGreeting: text('voice_greeting'),
+        bookingsEnabled: boolean('bookings_enabled').notNull().default(false),
+        /** JawafBookingMode: 'hold' (staff confirm) or 'direct'. */
+        bookingMode: text('booking_mode').notNull().default('hold'),
         createdById: text('created_by_id').references(() => user.id, { onDelete: 'set null' }),
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -474,4 +485,259 @@ export const jawafEmailLog = pgTable(
         sentAt: timestamp('sent_at'),
     },
     (t) => [uniqueIndex('jawaf_email_log_key_uq').on(t.key), index('jawaf_email_log_bot_idx').on(t.botId, t.createdAt)],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Voice calls and bookings (plan/main/jawaf/jawaf-voice.md). SQL: scripts/jawaf-voice.sql - run it on a fresh database
+// too, after db:push: the rule that two live bookings of one resource never overlap is an exclusion constraint, which
+// Drizzle cannot express. Value lists (sources, statuses, kinds) live in @repo/boli/jawaf and are narrowed on read.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * One voice call to a bot (Sarvam's shared agent, facts per call). Started by our proxy (source, who, fact sheet size)
+ * and completed by Sarvam's webhook, upserted by `interaction_id` so a replayed delivery saves once. The transcript is
+ * written as the conversation's messages (channel 'call'); `raw` keeps the webhook body for fields we do not read yet.
+ * Money and credits are integer micro-credits; nothing is charged during the experiment (`charged` stays false).
+ */
+export const jawafCall = pgTable(
+    'jawaf_call',
+    {
+        id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+        workspaceId: text('workspace_id').notNull().references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').notNull().references(() => jawafBot.id, { onDelete: 'cascade' }),
+        /** Null until the webhook saves the transcript as a conversation. */
+        conversationId: text('conversation_id').references(() => jawafConversation.id, { onDelete: 'set null' }),
+        /** The caller as a contact, found again by phone. */
+        contactId: text('contact_id').references(() => jawafContact.id, { onDelete: 'set null' }),
+        /** Sarvam's id for the call (`<YYYYMMDD>/<id>`). Unique: the webhook, the browser and a backfill may all report one call. */
+        interactionId: text('interaction_id'),
+        /** The app-runtime `reference_id` handed to the browser at start. */
+        referenceId: text('reference_id'),
+        /** JawafCallSource: practice | public | widget. */
+        source: text('source').notNull(),
+        /** JawafCallStatus: in_progress | completed | failed. */
+        status: text('status').notNull().default('in_progress'),
+        /** The signed-in person who started a practice call. */
+        userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+        /** The visitor's cookie id (public page / widget). */
+        visitorId: text('visitor_id'),
+        callerPhone: text('caller_phone'),
+        startedAt: timestamp('started_at').notNull().defaultNow(),
+        endedAt: timestamp('ended_at'),
+        seconds: integer('seconds'),
+        /** R2 key of the recording (render through storageHref). */
+        recordingKey: text('recording_key'),
+        /** Bytes of the fact sheet sent as the call's variable - to see what the agent was given. */
+        factSheetBytes: integer('fact_sheet_bytes'),
+        /** Seconds Sarvam bills for (its own rounding); cost = these x the rate in @repo/boli. */
+        sarvamBilledSeconds: integer('sarvam_billed_seconds'),
+        sarvamCostMicro: bigint('sarvam_cost_micro', { mode: 'number' }).notNull().default(0),
+        reviewInputTokens: integer('review_input_tokens').notNull().default(0),
+        reviewOutputTokens: integer('review_output_tokens').notNull().default(0),
+        reviewCostMicro: bigint('review_cost_micro', { mode: 'number' }).notNull().default(0),
+        /** What the call WOULD cost the business in credits (micro-credits). */
+        creditsMicro: bigint('credits_micro', { mode: 'number' }).notNull().default(0),
+        /** False during the experiment: the credits are recorded, not taken. */
+        charged: boolean('charged').notNull().default(false),
+        /** JawafCallReviewStatus: pending | running | done | failed (boli-chat's review). */
+        reviewStatus: text('review_status').notNull().default('pending'),
+        reviewSummary: text('review_summary'),
+        reviewError: text('review_error'),
+        reviewedAt: timestamp('reviewed_at'),
+        /** The webhook body as it came (narrowed on read). */
+        raw: jsonb('raw').$type<unknown>(),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+        updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    },
+    (t) => [
+        uniqueIndex('jawaf_call_interaction_uq').on(t.interactionId),
+        index('jawaf_call_bot_started_idx').on(t.botId, t.startedAt),
+        index('jawaf_call_ws_started_idx').on(t.workspaceId, t.startedAt),
+        index('jawaf_call_reference_idx').on(t.referenceId),
+        index('jawaf_call_conversation_idx').on(t.conversationId),
+        index('jawaf_call_contact_idx').on(t.contactId),
+    ],
+)
+
+/** Something a business can be booked for, with its length. */
+export const jawafService = pgTable(
+    'jawaf_service',
+    {
+        id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+        workspaceId: text('workspace_id').notNull().references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').notNull().references(() => jawafBot.id, { onDelete: 'cascade' }),
+        name: text('name').notNull(),
+        minutes: integer('minutes').notNull().default(30),
+        /** How many bookings of this service may share one time when no staff or room is taken (owner, 2026-12-17). */
+        atOnce: integer('at_once').notNull().default(1),
+        /** Integer minor units (paisa); null = no price said on a call. */
+        priceMinor: bigint('price_minor', { mode: 'number' }),
+        active: boolean('active').notNull().default(true),
+        sort: integer('sort').notNull().default(0),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+        updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    },
+    (t) => [
+        uniqueIndex('jawaf_service_bot_name_uq').on(t.botId, sql`lower(${t.name})`),
+        index('jawaf_service_bot_idx').on(t.botId, t.active, t.sort),
+        check('jawaf_service_minutes_ck', sql`${t.minutes} > 0`),
+        check('jawaf_service_at_once_ck', sql`${t.atOnce} between 1 and 500`),
+    ],
+)
+
+/** A person or a room a booking takes. Deactivated, not deleted, once it has bookings. */
+export const jawafResource = pgTable(
+    'jawaf_resource',
+    {
+        id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+        workspaceId: text('workspace_id').notNull().references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').notNull().references(() => jawafBot.id, { onDelete: 'cascade' }),
+        name: text('name').notNull(),
+        /** JawafResourceKind: staff | room. */
+        kind: text('kind').notNull().default('staff'),
+        active: boolean('active').notNull().default(true),
+        sort: integer('sort').notNull().default(0),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+        updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    },
+    (t) => [
+        uniqueIndex('jawaf_resource_bot_name_uq').on(t.botId, sql`lower(${t.name})`),
+        index('jawaf_resource_bot_idx').on(t.botId, t.active, t.sort),
+    ],
+)
+
+/**
+ * Which resource does which service (Relay's doctor -> reasons, made general). A service with no rows here needs no
+ * resource; one with rows is offered only with those resources.
+ */
+export const jawafResourceService = pgTable(
+    'jawaf_resource_service',
+    {
+        workspaceId: text('workspace_id').notNull().references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').notNull().references(() => jawafBot.id, { onDelete: 'cascade' }),
+        resourceId: text('resource_id').notNull().references(() => jawafResource.id, { onDelete: 'cascade' }),
+        serviceId: text('service_id').notNull().references(() => jawafService.id, { onDelete: 'cascade' }),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+    },
+    (t) => [
+        primaryKey({ name: 'jawaf_resource_service_pk', columns: [t.resourceId, t.serviceId] }),
+        index('jawaf_resource_service_service_idx').on(t.serviceId),
+        index('jawaf_resource_service_bot_idx').on(t.botId),
+    ],
+)
+
+/**
+ * Weekly opening hours in the business's own time (Nepal): minutes from midnight. Several rows on one weekday = a
+ * break between them; no row = closed. `resource_id` null = the business; set = that person's or room's own hours.
+ */
+export const jawafHours = pgTable(
+    'jawaf_hours',
+    {
+        id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+        workspaceId: text('workspace_id').notNull().references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').notNull().references(() => jawafBot.id, { onDelete: 'cascade' }),
+        resourceId: text('resource_id').references(() => jawafResource.id, { onDelete: 'cascade' }),
+        /** 0 Sunday ... 6 Saturday. */
+        weekday: smallint('weekday').notNull(),
+        openMinute: integer('open_minute').notNull(),
+        closeMinute: integer('close_minute').notNull(),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+    },
+    (t) => [
+        index('jawaf_hours_bot_idx').on(t.botId, t.resourceId, t.weekday),
+        check('jawaf_hours_weekday_ck', sql`${t.weekday} between 0 and 6`),
+        check('jawaf_hours_span_ck', sql`${t.openMinute} >= 0 and ${t.closeMinute} <= 1440 and ${t.openMinute} < ${t.closeMinute}`),
+    ],
+)
+
+/** Days off: a holiday for the whole business, or one resource's leave. Dates are the business's calendar, inclusive. */
+export const jawafClosure = pgTable(
+    'jawaf_closure',
+    {
+        id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+        workspaceId: text('workspace_id').notNull().references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').notNull().references(() => jawafBot.id, { onDelete: 'cascade' }),
+        /** Null = the whole business. */
+        resourceId: text('resource_id').references(() => jawafResource.id, { onDelete: 'cascade' }),
+        startsOn: date('starts_on', { mode: 'string' }).notNull(),
+        endsOn: date('ends_on', { mode: 'string' }).notNull(),
+        /** What callers are told for a business closure ("Dashain"); for a resource it is for the team only. */
+        reason: text('reason').notNull().default(''),
+        createdById: text('created_by_id').references(() => user.id, { onDelete: 'set null' }),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+    },
+    (t) => [
+        index('jawaf_closure_bot_idx').on(t.botId, t.startsOn),
+        check('jawaf_closure_range_ck', sql`${t.startsOn} <= ${t.endsOn}`),
+    ],
+)
+
+/**
+ * A booked time. Instants are UTC. Two live bookings ('held', 'confirmed') of one resource never overlap: the exclusion
+ * constraint `jawaf_booking_no_overlap` in scripts/jawaf-voice.sql settles two callers taking one slot at the same
+ * moment (a booking with no resource counts as the business's one line). The unique index below is the part Drizzle
+ * can express (same start). Services and resources are deactivated, not deleted, once booked (no cascade).
+ */
+export const jawafBooking = pgTable(
+    'jawaf_booking',
+    {
+        id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+        workspaceId: text('workspace_id').notNull().references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').notNull().references(() => jawafBot.id, { onDelete: 'cascade' }),
+        serviceId: text('service_id').notNull().references(() => jawafService.id),
+        resourceId: text('resource_id').references(() => jawafResource.id),
+        contactId: text('contact_id').references(() => jawafContact.id, { onDelete: 'set null' }),
+        callId: text('call_id').references(() => jawafCall.id, { onDelete: 'set null' }),
+        /** The Sarvam call that booked it - an in-call tool knows this before the call row is complete. */
+        interactionId: text('interaction_id'),
+        startsAt: timestamp('starts_at').notNull(),
+        endsAt: timestamp('ends_at').notNull(),
+        /** JawafBookingStatus: held | confirmed | cancelled | done | no_show. */
+        status: text('status').notNull().default('held'),
+        name: text('name').notNull().default(''),
+        phone: text('phone'),
+        note: text('note').notNull().default(''),
+        /** JawafBookingCreator: call | staff | kura. */
+        createdBy: text('created_by').notNull(),
+        createdByUserId: text('created_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+        updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    },
+    (t) => [
+        uniqueIndex('jawaf_booking_live_start_uq')
+            .on(t.botId, t.resourceId, t.startsAt)
+            .where(sql`status in ('held', 'confirmed') and resource_id is not null`),
+        index('jawaf_booking_bot_starts_idx').on(t.botId, t.startsAt),
+        index('jawaf_booking_bot_status_idx').on(t.botId, t.status, t.startsAt),
+        index('jawaf_booking_contact_idx').on(t.contactId),
+        index('jawaf_booking_call_idx').on(t.callId),
+        index('jawaf_booking_interaction_idx').on(t.interactionId),
+        check('jawaf_booking_span_ck', sql`${t.startsAt} < ${t.endsAt}`),
+    ],
+)
+
+/** Something to do after a call or a chat (from boli-chat's review, or the agent's leave_message). */
+export const jawafFollowUp = pgTable(
+    'jawaf_follow_up',
+    {
+        id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+        workspaceId: text('workspace_id').notNull().references(() => workspace.id, { onDelete: 'cascade' }),
+        botId: text('bot_id').notNull().references(() => jawafBot.id, { onDelete: 'cascade' }),
+        callId: text('call_id').references(() => jawafCall.id, { onDelete: 'cascade' }),
+        conversationId: text('conversation_id').references(() => jawafConversation.id, { onDelete: 'cascade' }),
+        text: text('text').notNull(),
+        /** JawafFollowUpStatus: open | done. */
+        status: text('status').notNull().default('open'),
+        dueAt: timestamp('due_at'),
+        doneAt: timestamp('done_at'),
+        doneById: text('done_by_id').references(() => user.id, { onDelete: 'set null' }),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+        updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    },
+    (t) => [
+        index('jawaf_follow_up_bot_status_idx').on(t.botId, t.status, t.createdAt),
+        index('jawaf_follow_up_call_idx').on(t.callId),
+        index('jawaf_follow_up_conversation_idx').on(t.conversationId),
+        check('jawaf_follow_up_origin_ck', sql`${t.callId} is not null or ${t.conversationId} is not null`),
+    ],
 )

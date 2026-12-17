@@ -1,6 +1,6 @@
 import { z } from "zod"
 import {
-    JAWAF_BUILTIN_FIELDS, JAWAF_BUSINESS_TYPES, JAWAF_CHANNELS, JAWAF_CONTACT_STATUSES, JAWAF_CUSTOM_FIELD_TYPES, JAWAF_FACT_KEYS, JAWAF_LENGTHS,
+    JAWAF_BUILTIN_FIELDS, JAWAF_BUSINESS_TYPES, JAWAF_TEXT_CHANNELS, JAWAF_CONTACT_STATUSES, JAWAF_CUSTOM_FIELD_TYPES, JAWAF_FACT_KEYS, JAWAF_LENGTHS,
     JAWAF_LIMITS, JAWAF_NOTE_KINDS, JAWAF_SCRIPTS, JAWAF_SETUP_STEPS, JAWAF_SLUG_PATTERN, JAWAF_THEMES, JAWAF_TONES,
 } from "@repo/boli/jawaf"
 
@@ -210,7 +210,7 @@ export const jawafAskSchema = z.object({
     botId: jawafIdSchema,
     conversationId: jawafIdSchema.nullish(),
     message: z.string().trim().min(1, "Ask something.").max(JAWAF_LIMITS.questionChars),
-    channel: z.enum(JAWAF_CHANNELS).default("playground"),
+    channel: z.enum(JAWAF_TEXT_CHANNELS).default("playground"),
 })
 export type JawafAskInput = z.input<typeof jawafAskSchema>
 

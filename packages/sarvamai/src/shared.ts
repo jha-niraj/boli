@@ -63,3 +63,50 @@ export function bytesToBase64(bytes: Uint8Array): string {
     for (let i = 0; i < bytes.length; i += CHUNK) bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
     return btoa(bin)
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Voice agents (apps.sarvam.ai): one shared agent, addressed by org / workspace / app, with its own key.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Sarvam's voice agent platform (app runtime, analytics). Not the speech API host. */
+export const SARVAM_APPS_BASE = 'https://apps.sarvam.ai/api'
+
+/** The env names of the shared voice agent. The key is a voice agents key, separate from SARVAM_API_KEY. */
+export const SARVAM_AGENT_ENV = ['SARVAM_AGENTS_API_KEY', 'SARVAM_ORG_ID', 'SARVAM_WORKSPACE_ID', 'SARVAM_APP_ID'] as const
+
+/** Which Sarvam agent a call or a report belongs to. `appId` is the agent id ("Copy agent ID" in Sarvam). */
+export interface SarvamAgentScope {
+    orgId: string
+    workspaceId: string
+    appId: string
+    apiKey: string
+}
+
+/** Blank, whitespace-only and `__LIKE_THIS__` placeholders all count as not set. */
+function agentEnv(key: string): string | null {
+    const value = process.env[key]?.trim()
+    return value && !value.startsWith('__') ? value : null
+}
+
+/** True when every voice agent variable is set. Server-only. */
+export function isSarvamAgentConfigured(): boolean {
+    return SARVAM_AGENT_ENV.every((k) => agentEnv(k) !== null)
+}
+
+/**
+ * The shared agent from env (SARVAM_AGENTS_API_KEY, SARVAM_ORG_ID, SARVAM_WORKSPACE_ID, SARVAM_APP_ID). Throws naming
+ * the missing variables - never their values.
+ */
+export function sarvamAgentScope(): SarvamAgentScope {
+    const [apiKey, orgId, workspaceId, appId] = SARVAM_AGENT_ENV.map(agentEnv)
+    if (!apiKey || !orgId || !workspaceId || !appId) {
+        const missing = SARVAM_AGENT_ENV.filter((k) => agentEnv(k) === null).join(', ')
+        throw new AppError('unknown', `${missing} ${missing.includes(',') ? 'are' : 'is'} not set`)
+    }
+    return { apiKey, orgId, workspaceId, appId }
+}
+
+/** `org/workspace/app`, each part URL-encoded. */
+export function agentPath(scope: SarvamAgentScope): string {
+    return [scope.orgId, scope.workspaceId, scope.appId].map(encodeURIComponent).join('/')
+}
