@@ -2,7 +2,7 @@
  * Kura tools eval (plan/main/kura/kura-tools.md task 7): does boli-chat (Gemma 4 E4B) pick the right tool, with the right
  * arguments, from Kura's real tool list and frozen system prompt?
  *
- *   npx tsx apps/main/scripts/kura-tools-eval.mts            # all 40 prompts
+ *   npx tsx apps/main/scripts/kura-tools-eval.mts            # all 48 prompts (40 reads + 8 changes)
  *   npx tsx apps/main/scripts/kura-tools-eval.mts --only=e1,r3
  *   npx tsx apps/main/scripts/kura-tools-eval.mts --tokens   # print the tool list's size and stop (no model call)
  *
@@ -15,14 +15,18 @@
  *
  * Scores: tool choice (the first tool call's name, or no call for chit-chat), arguments (every expected argument right
  * on the cases whose tool was right), answered in text instead of calling a tool, median latency. Writes
- * apps/main/scripts/results/kura-tools-<date>.json. Not covered: read_conversation (it needs an id from an earlier turn).
+ * apps/main/scripts/results/kura-tools-<date>.json. Not covered: read_conversation (it needs a list from an earlier turn).
+ * The change prompts (c1-c8) score only the choice and the arguments: the tools resolve `row` on the server, and with no
+ * list in a single turn they would answer "show the list first" - that part is checked in the browser.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { KURA_DEFAULTS } from '@repo/boli'
-import { KURA_TOOL_ORDER, KURA_TOOL_SPECS, KURA_TOOLS_TOKENS, type KuraToolName } from '../lib/ai/tool-specs'
+import { detectScript, scriptInstruction } from '@repo/jawaf/script'
+import { KURA_TOOL_ORDER, KURA_TOOL_SPECS, KURA_TOOLS_TOKENS, kuraToolsFor, type KuraToolName } from '../lib/ai/tool-specs'
+import { parseTextToolCall } from '../lib/ai/text-tool-calls'
 import { KURA_TOOL_RULES } from '../lib/ai/system-prompt'
 import { turnContext } from '../lib/ai/context'
 
@@ -31,7 +35,7 @@ const appDir = join(here, '..')
 
 // ─── The cases ────────────────────────────────────────────────────────────────
 
-type ArgCheck = string | boolean | { contains: string[] }
+type ArgCheck = string | number | boolean | { contains: string[] }
 interface Case {
     id: string
     lang: 'en' | 'rom' | 'deva'
@@ -90,12 +94,22 @@ const CASES: Case[] = [
     { id: 'd9', lang: 'deva', prompt: 'बोटले जवाफ दिन नसकेका प्रश्नहरू देखाउ', expect: 'conversations', args: { show: 'unanswered' } },
     { id: 'd10', lang: 'deva', prompt: 'मेरा बोटहरू देखाउ', expect: 'list_bots' },
     { id: 'd11', lang: 'deva', prompt: 'यो महिना कति सम्पर्क आए?', expect: 'contacts', args: { window: 'month', show: 'count' } },
+
+    // Changes behind cards (task 5): English, Romanized, Devanagari
+    { id: 'c1', lang: 'en', prompt: 'Add that we are closed on Saturdays', expect: 'change_knowledge', args: { what: 'add_fact', text: { contains: ['saturday'] } } },
+    { id: 'c2', lang: 'en', prompt: 'Mark the second contact as contacted', expect: 'change_record', args: { row: 2, to: 'contacted' } },
+    { id: 'c3', lang: 'en', prompt: 'Cancel booking number 3', expect: 'change_record', args: { row: 3, to: 'cancelled' } },
+    { id: 'c4', lang: 'rom', prompt: 'review ma baseka sabai draft approve gardeu', expect: 'change_knowledge', args: { what: 'approve' } },
+    { id: 'c5', lang: 'rom', prompt: 'pahilo booking confirm gardeu', expect: 'change_record', args: { row: 1, to: 'confirmed' } },
+    { id: 'c6', lang: 'rom', prompt: '"parking cha?" bhanne prasna thapdeu, answer "cha, 10 ota gaadi ko lagi"', expect: 'change_knowledge', args: { what: 'add_qa', question: { contains: ['parking'] } } },
+    { id: 'c7', lang: 'deva', prompt: 'तेस्रो बुकिङ रद्द गर', expect: 'change_record', args: { row: 3, to: 'cancelled' } },
+    { id: 'c8', lang: 'deva', prompt: 'हामी शनिबार बन्द हुन्छौं भन्ने कुरा थप', expect: 'change_knowledge', args: { what: 'add_fact' } },
 ]
 
 // ─── What Kura sends ──────────────────────────────────────────────────────────
 
-function toolDefs() {
-    return KURA_TOOL_ORDER.map((name) => {
+function toolDefs(botChosen: boolean) {
+    return kuraToolsFor(botChosen).map((name) => {
         const spec = KURA_TOOL_SPECS[name]
         const parameters = { ...(z.toJSONSchema(spec.inputSchema, { io: 'input', target: 'draft-7' }) as Record<string, unknown>) }
         delete parameters.$schema
@@ -109,7 +123,10 @@ const NOW = new Date()
 
 function contextFor(c: Case): string {
     const chosen = c.botChosen !== false
-    return turnContext({ name: 'Sita', workspace: 'Himalaya Dental', bot: chosen ? { name: 'Himalaya Dental' } : null, botCount: 2, page: '/kura', now: NOW })
+    // The route's reply line: only for a Nepali or mixed message (an English guess never pushes Nepali into English).
+    const script = detectScript(c.prompt).script
+    const reply = script === 'english' ? undefined : scriptInstruction(script).replace('the visitor', 'they')
+    return turnContext({ name: 'Sita', workspace: 'Himalaya Dental', bot: chosen ? { name: 'Himalaya Dental' } : null, botCount: 2, page: '/kura', reply, now: NOW })
 }
 
 // ─── The run ──────────────────────────────────────────────────────────────────
@@ -171,6 +188,7 @@ interface ChatResponse {
 }
 
 async function runCase(c: Case, url: string, headers: Record<string, string>, model: string, tools: ReturnType<typeof toolDefs>): Promise<Result> {
+    const offered = tools.map((t) => t.function.name)
     const body = {
         model,
         messages: [
@@ -197,8 +215,10 @@ async function runCase(c: Case, url: string, headers: Record<string, string>, mo
         }
         const json = (await res.json()) as ChatResponse
         const msg = json.choices?.[0]?.message
-        const call = msg?.tool_calls?.[0]?.function
         const text = (msg?.content ?? '').trim()
+        // Kura's middleware turns a tool call written as text into a real one (lib/ai/text-tool-calls.ts): score it the same.
+        const written = msg?.tool_calls?.length ? null : parseTextToolCall(text, offered)
+        const call = msg?.tool_calls?.[0]?.function ?? (written ? { name: written.name, arguments: JSON.stringify(written.input) } : undefined)
         const got = call?.name ?? 'none'
         let args: Record<string, unknown> | null = null
         if (call) {
@@ -226,7 +246,7 @@ async function runCase(c: Case, url: string, headers: Record<string, string>, mo
 
 async function main() {
     const argv = process.argv.slice(2)
-    const tools = toolDefs()
+    const tools = toolDefs(true)
 
     if (argv.includes('--tokens')) {
         const toolChars = JSON.stringify(tools).length
@@ -257,7 +277,7 @@ async function main() {
     // One at a time: llama-server on the Mac has one slot, and parallel requests would only queue and skew latency.
     const results: Result[] = []
     for (const c of cases) {
-        const r = await runCase(c, url, headers, model, tools)
+        const r = await runCase(c, url, headers, model, toolDefs(c.botChosen !== false))
         results.push(r)
         const mark = r.error ? 'ERR ' : r.toolOk && r.argsOk !== false ? 'PASS' : 'FAIL'
         const detail = r.error

@@ -19,7 +19,8 @@
 //                                       (lib/jawaf/voice/proxy.ts). Session for a practice call, the call id for a
 //                                       visitor's. Returns only { url, reference_id }.
 //   POST /api/jawaf/voice/webhook       Sarvam reports a finished phone call (HMAC; lib/jawaf/voice/webhook.ts). No session.
-//   POST /api/jawaf/voice/tool/<name>   the agent's in-call tools (wave 3: bearer VOICE_TOOL_SECRET + the call token).
+//   POST /api/jawaf/voice/tool/<name>   the agent's in-call tools free-times, hold-booking, leave-message (bearer
+//                                       VOICE_TOOL_SECRET + the signed call token; lib/jawaf/voice/tools.ts). No session.
 //
 // Wave 3 adds the public channels (/j page, widget, API) here, calling the same lib/jawaf/ask.ts.
 import { NextResponse } from 'next/server'
@@ -37,6 +38,7 @@ import { loadBot } from '@/lib/jawaf/bots'
 import { advanceForPoll, loadJob, toJobView } from '@/lib/jawaf/jobs'
 import { handleJawafRuntimeProxy } from '@/lib/jawaf/voice/proxy'
 import { handleJawafVoiceWebhook } from '@/lib/jawaf/voice/webhook'
+import { handleJawafVoiceTool } from '@/lib/jawaf/voice/tools'
 import { jawafAskSchema, jawafIdSchema } from '@/schemas/jawaf'
 import type { JawafFrame } from '@/types/jawaf'
 
@@ -159,8 +161,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ path: s
         if (path.length === 3 && path[0] === 'jobs' && path[2] === 'tick') return await tick(path[1]!)
         if (path.length === 2 && path[0] === 'admin') return await adminBridge(req, path[1]!)
         if (path.length === 2 && path[0] === 'voice' && path[1] === 'webhook') return await handleJawafVoiceWebhook(req)
-        // voice/tool/<name>: free_times, hold_booking, leave_message come in wave 3 (task 10). Reserved, not found until then.
-        if (path.length === 3 && path[0] === 'voice' && path[1] === 'tool') return Response.json({ success: false, error: 'Not found', kind: 'notfound' }, { status: 404 })
+        // voice/tool/<name>: free-times, hold-booking, leave-message (lib/jawaf/voice/tools.ts). No session: the bearer
+        // secret + the signed call token in the body.
+        if (path.length === 3 && path[0] === 'voice' && path[1] === 'tool') return await handleJawafVoiceTool(path[2]!, req)
         return Response.json({ success: false, error: 'Not found', kind: 'notfound' }, { status: 404 })
     } catch (err) {
         return errorResponse(err, 'jawaf.route')

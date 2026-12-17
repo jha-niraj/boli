@@ -91,3 +91,24 @@ export interface ChatRequestBody {
     botId: string | null
     action?: ChatCardPress
 }
+
+/** What a records row can open as a quick look in the right column (plan task 6). */
+export const KURA_PEEK_KINDS = ['conversation', 'call', 'contact', 'booking'] as const
+export type KuraPeekKind = typeof KURA_PEEK_KINDS[number]
+
+export const isPeekKind = (v: string): v is KuraPeekKind => (KURA_PEEK_KINDS as readonly string[]).includes(v)
+
+/** A quick look at one record: a chat or call (summary, follow-ups, the newest messages), a contact or a booking. */
+export interface KuraPeekData {
+    kind: KuraPeekKind
+    title: string
+    /** One quiet line under the title (when, where from). */
+    sub: string
+    facts: { label: string; value: string }[]
+    /** A call's review, or a contact's summary. */
+    summary?: string
+    followUps?: { text: string; done: boolean }[]
+    /** The newest messages of a chat or call. Visitor words, shown as plain text. */
+    messages?: { from: 'visitor' | 'bot'; text: string }[]
+    messagesTotal?: number
+}

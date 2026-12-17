@@ -74,8 +74,24 @@ export interface KuraConfirmCard {
     cancelLabel?: string
     /** Takes something away: the button says so. */
     danger?: boolean
+    /**
+     * A small form filled on the card before the yes (task 6): `time` = pick a new start for a booking from its free
+     * times. The press then sends `confirm@<ISO instant>`; the route checks the format and the change re-checks the time.
+     */
+    form?: KuraCardForm
     action?: KuraCardAction
 }
+
+export interface KuraCardForm {
+    kind: 'time'
+    /** The booking whose free times the form reads (the browser already has it on the row). */
+    bookingId: string
+    /** The current start, ISO - the form opens on its day. */
+    current: string
+}
+
+/** The choice a time form sends: `confirm@` + the ISO instant. */
+export const TIME_CHOICE = 'confirm@'
 
 export interface KuraQuestionCard {
     kind: 'question'

@@ -19,6 +19,8 @@ import { kuraBotsFor } from '@/lib/ai/bots'
 import { turnContext } from '@/lib/ai/context'
 import { KURA_TOOL_RULES } from '@/lib/ai/system-prompt'
 import { buildTools } from '@/lib/ai/tools'
+import { listsFromParts } from '@/lib/ai/tool-kit'
+import { detectScript, scriptInstruction } from '@repo/jawaf/script'
 import { runKuraTurn } from '@/lib/ai/turn'
 import { encodeFrame, type KuraBotRef, type KuraCard, type KuraErrorCode, type KuraFrame, type KuraPart, type KuraUsage } from '@/lib/ai/protocol'
 import type { KuraBotOption } from '@/lib/ai/types'
@@ -58,13 +60,21 @@ const API_ERROR_CODE: Record<KuraErrorCode, string> = {
 
 /** Steps a turn may take (tool rounds + the answer). Small: a 4B model, an 8192-token context. */
 const MAX_STEPS = 5
-/** The tool definitions' share of the prompt, roughly (two tiny schemas). Grows with wave 3's tools. */
 /** The tool list's size as the model sees it (lib/ai/tool-specs.ts measures it). */
 const TOOLS_TOKENS = KURA_TOOLS_TOKENS
 /** Where Kura runs - the page line of the per-turn context. */
 const PAGE = 'Kura chat'
 
 const ref = (b: KuraBotOption | null): KuraBotRef | null => (b ? { id: b.id, name: b.name } : null)
+
+/** What the person last typed (a press stores `[I pressed ...]`; its `display` is the button). */
+function lastTypedText(rows: { role: string; content: string; display: string | null }[]): string {
+    for (let i = rows.length - 1; i >= 0; i--) {
+        const r = rows[i]!
+        if (r.role === 'user' && !r.content.startsWith('[')) return r.content
+    }
+    return ''
+}
 
 export async function POST(req: Request): Promise<Response> {
     const s = await getSession()
@@ -148,12 +158,17 @@ export async function POST(req: Request): Promise<Response> {
 
     const userText = press ? press.content : body.message ?? ''
     const display = press && press.display !== press.content ? press.display : null
+    // Reply in the person's own script (task 3b). Only a clear Nepali or mixed message gets a line: an English
+    // guess must never push a Romanized question into English. A press replies in the script of what they last typed.
+    const typedText = press ? lastTypedText(historyRows?.rows ?? []) : userText
+    const script = typedText ? detectScript(typedText).script : 'english'
     const context = turnContext({
         name: me.name,
         workspace: ws.name,
         bot,
         botCount: bots.length,
         page: PAGE,
+        reply: script === 'english' ? undefined : scriptInstruction(script).replace('the visitor', 'they'),
         outcome: !outcome ? undefined : outcome.ok
             ? `The person pressed the card and Boli has just done it: ${outcome.text}. It is already on the screen. Do not show a card for it again.`
             : `The person pressed the card, but Boli refused and NOTHING was changed: ${outcome.text}`,
@@ -185,7 +200,9 @@ export async function POST(req: Request): Promise<Response> {
     })
     const messages: ModelMessage[] = [...history, { role: 'user', content: userText }, ...(ctxMessage ? [ctxMessage] : [])]
     const promptTokens = estimateTokens(instructions + JSON.stringify(messages)) + TOOLS_TOKENS
-    const { tools, state } = buildTools({ userId: me.id, workspace: ws, bots, bot })
+    // The lists shown earlier in this chat, so a tool can resolve "row 2" without the model ever seeing an id (task 3b).
+    const lists = listsFromParts((historyRows?.rows ?? []).filter((r) => r.role === 'assistant').flatMap((r) => asParts(r.parts)))
+    const { tools, state } = buildTools({ userId: me.id, workspace: ws, bots, bot, lists })
     const convId = conversationId
     const convTitle = title
     const turnOutcome = outcome
@@ -212,6 +229,7 @@ export async function POST(req: Request): Promise<Response> {
                 tools,
                 maxSteps: MAX_STEPS,
                 botChosen: bot !== null,
+                botActive: () => bot !== null || state.autoBot !== null,
                 cardShown: () => state.cardShown,
                 abortSignal: req.signal,
             }, emit)

@@ -7,25 +7,35 @@ import { getJawafBot } from "@/actions/jawaf/bots.action"
 import { JAWAF_KEYS, unwrap } from "@/components/jawaf/keys"
 import type { JawafCan } from "@/lib/jawaf/current-bot"
 import type { JawafBot, JawafNotifyPrefs } from "@/types/jawaf"
+import type { JawafBookingSetup, JawafVoiceSettings } from "@/types/jawaf-settings"
 import { JAWAF_PAGES } from "../../_components/jawaf-pages"
+import { BookingsTab } from "./bookings-tab"
 import { BotTab } from "./bot-tab"
 import { ContactFieldsTab } from "./contact-fields-tab"
 import { DataTab } from "./data-tab"
 import { NotificationsTab } from "./notifications-tab"
+import { VoiceTab } from "./voice-tab"
 
 export const SETTINGS_TABS = [
     { value: "bot", label: "Bot" },
     { value: "contact", label: "Contact fields" },
+    { value: "voice", label: "Voice" },
+    { value: "bookings", label: "Bookings" },
     { value: "notifications", label: "Notifications" },
     { value: "data", label: "Data" },
 ] as const
 type TabId = (typeof SETTINGS_TABS)[number]["value"]
 const TAB_IDS = SETTINGS_TABS.map((t) => t.value)
 
-/** Jawaf Settings: one reading-width column, tabs on the right of the header (a dropdown below xl), synced to ?tab=. */
-export function SettingsView({ bot: initialBot, initialNotify, initialTab, can }: {
+/** Jawaf Settings (Bot, Contact fields, Voice, Bookings, Notifications, Data): one reading-width column, tabs on the right of the header (a dropdown below xl), synced to ?tab=. */
+export function SettingsView({ bot: initialBot, initialNotify, initialVoice, initialBookings, today, initialTab, can }: {
     bot: JawafBot
     initialNotify: JawafNotifyPrefs
+    /** Read on the server only when the page opened on that tab; otherwise the tab reads it when first shown. */
+    initialVoice: JawafVoiceSettings | null
+    initialBookings: JawafBookingSetup | null
+    /** Today in Nepal, YYYY-MM-DD (the earliest day off that can be picked). */
+    today: string
     initialTab: string | string[] | undefined
     can: JawafCan
 }) {
@@ -54,6 +64,8 @@ export function SettingsView({ bot: initialBot, initialNotify, initialTab, can }
                 ) : null}
                 {tab === "bot" ? <BotTab bot={bot} canManage={can.manage} /> : null}
                 {tab === "contact" ? <ContactFieldsTab bot={bot} canManage={can.manage} /> : null}
+                {tab === "voice" ? <VoiceTab botId={bot.id} initial={initialVoice} canManage={can.manage} /> : null}
+                {tab === "bookings" ? <BookingsTab botId={bot.id} initial={initialBookings} canManage={can.manage} today={today} /> : null}
                 {tab === "notifications" ? <NotificationsTab botId={bot.id} initial={initialNotify} /> : null}
                 {tab === "data" ? <DataTab bot={bot} canManage={can.manage} /> : null}
             </div>

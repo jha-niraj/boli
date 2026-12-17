@@ -3,6 +3,7 @@ import type { JSONValue } from '@repo/ai'
 import { canUseProduct } from '@repo/boli/workspace-access'
 import { AppError } from '@repo/errors'
 import type { CurrentWorkspace } from '@/lib/workspace'
+import type { KuraConfirmCard, KuraPart, KuraQuestionCard, KuraRecords, KuraRef } from './protocol'
 import type { KuraBotOption } from './types'
 
 /**
@@ -16,7 +17,14 @@ import type { KuraBotOption } from './types'
  *   `_card`    a confirm or question card (its id becomes the tool call id); the turn ends after it;
  *   `_outage`  the service behind the tool is down or not set up: a one-line notice, and the tool is dropped for this turn.
  *   `problem`  a refusal in plain words - an answer for the model, not an outage.
+ *
+ * ROWS, NOT IDS (plan task 3b): a list reaches the model with row numbers (`n`, 1..n) and never an id - a 4B model
+ * repeats ids into its answer. The ids stay in the records part on screen; a tool that takes `row` resolves it here on
+ * the server against the newest list of the right kind (this turn's lists first, then the chat's saved records parts).
  */
+
+/** The refs of one list on screen, in row order (null = a row that stands for nothing, e.g. a web source). */
+export type ListRefs = (KuraRef | null)[]
 
 export interface ToolContext {
     userId: string
@@ -25,6 +33,8 @@ export interface ToolContext {
     bots: KuraBotOption[]
     /** The chat's chosen bot (the composer chip), or null for Normal. */
     bot: KuraBotOption | null
+    /** The record lists shown earlier in this chat, oldest first (from the saved records parts; see `listsFromParts`). */
+    lists: ListRefs[]
 }
 
 /** What the tools decided this turn that the route must act on after the stream. */
@@ -33,6 +43,55 @@ export interface ToolTurnState {
     cardShown: boolean
     /** The only bot was used silently (`choose_bot` or a read with no bot chosen): the chip must follow. */
     autoBot: KuraBotOption | null
+    /** Lists shown THIS turn, oldest first (a list then a row of it can happen in one turn). */
+    lists: ListRefs[]
+}
+
+export function newTurnState(): ToolTurnState {
+    return { cardShown: false, autoBot: null, lists: [] }
+}
+
+/** The lists with refs in saved assistant parts, oldest first; only the last few matter. */
+export function listsFromParts(parts: KuraPart[]): ListRefs[] {
+    return parts.flatMap((p) => (p.type === 'records' && p.records.rows.some((r) => r.ref) ? [p.records.rows.map((r) => r.ref ?? null)] : [])).slice(-8)
+}
+
+/** Note a list this tool put on screen (so a later `row` finds it) and return it for `_records`. */
+export function remember(state: ToolTurnState, records: KuraRecords): KuraRecords {
+    if (records.rows.some((r) => r.ref)) state.lists.push(records.rows.map((r) => r.ref ?? null))
+    return records
+}
+
+/**
+ * The row the person means: `row` of the newest list holding any of `kinds`. Without `row`, the only such row of that
+ * list. Never guesses: anything else is a problem the model says plainly (or acts on).
+ */
+export function pickRow(ctx: ToolContext, state: ToolTurnState, kinds: readonly string[], row: number | undefined, what: { noun: string; tool: string }): KuraRef | { problem: string } {
+    const all = [...ctx.lists, ...state.lists]
+    for (let i = all.length - 1; i >= 0; i--) {
+        const list = all[i]!
+        if (!list.some((r) => r && kinds.includes(r.kind))) continue
+        if (row === undefined) {
+            const only = list.filter((r): r is KuraRef => !!r && kinds.includes(r.kind))
+            if (only.length === 1) return only[0]!
+            return { problem: `There are ${only.length} ${what.noun} in the last list. Ask the person which number; do not guess.` }
+        }
+        const ref = list[row - 1]
+        if (!ref) return { problem: `The last list of ${what.noun} has ${list.length} rows, so there is no row ${row}. Ask which one.` }
+        if (!kinds.includes(ref.kind)) return { problem: `Row ${row} of the last list is not one of the ${what.noun}. Ask which one.` }
+        return ref
+    }
+    return { problem: `No list of ${what.noun} is on the screen yet. Call ${what.tool} first, then use its row number.` }
+}
+
+/**
+ * One card a turn: two on the screen at once and a yes is ambiguous. The card's action is built by the calling tool
+ * from the database, never from the model's words.
+ */
+export function showCard(state: ToolTurnState, c: Omit<KuraConfirmCard, 'id'> | Omit<KuraQuestionCard, 'id'>, say: string) {
+    if (state.cardShown) return { problem: 'A card is already on the screen. One at a time: wait for the answer.' }
+    state.cardShown = true
+    return { shown: say, _card: c }
 }
 
 /** What the screen needs (`_card`, `_records`, `_sources`) is not sent to the model: it would pay for every row twice. */

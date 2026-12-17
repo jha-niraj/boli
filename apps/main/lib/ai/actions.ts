@@ -3,6 +3,7 @@ import { db, and, eq } from '@repo/db'
 import { aiConversations } from '@repo/db/schema'
 import { AppError, classifyError } from '@repo/errors'
 import type { CurrentWorkspace } from '@/lib/workspace'
+import { JAWAF_ACTIONS } from './actions-jawaf'
 import { kuraBotFor } from './bots'
 import type { KuraBotRef, KuraCardAction, KuraOutcome } from './protocol'
 
@@ -11,8 +12,11 @@ import type { KuraBotRef, KuraCardAction, KuraOutcome } from './protocol'
  * route runs it here after the person pressed yes (or picked a choice). The model cannot reach this file. Each change
  * goes through the same functions and checks as the screen it belongs to, filtered by the current workspace.
  *
- * Wave 3 adds the Jawaf changes (facts, Q&A, suggestions, bookings, contacts, follow-ups) to `REGISTRY`, each calling
- * the existing Jawaf functions - never a second copy of their rules.
+ * The Jawaf changes (facts, Q&A, drafts, contacts, follow-ups, bookings) live in ./actions-jawaf.ts, each calling the
+ * existing Jawaf functions - never a second copy of their rules; bookings go through ./actions-bookings.ts.
+ *
+ * Registered: bot.choose, knowledge.add_fact, knowledge.add_qa, knowledge.edit_answer, knowledge.approve,
+ * knowledge.discard, contact.status, contact.note, follow_up.done, booking.status, booking.move.
  */
 
 export interface ActionContext {
@@ -26,8 +30,11 @@ export interface ActionResultView extends KuraOutcome {
     bot?: KuraBotRef
 }
 
-/** `choice` is the pressed choice id of a question card (already checked to be on the stored card). */
-type ActionHandler = (ctx: ActionContext, input: Record<string, unknown>, choice: string | undefined) => Promise<Omit<ActionResultView, 'ok'>>
+/**
+ * `choice` is the pressed choice id of a question card (already checked to be on the stored card), or the ISO time a
+ * card's time form sent (checked by cards.ts `timeChoice`).
+ */
+export type ActionHandler = (ctx: ActionContext, input: Record<string, unknown>, choice: string | undefined) => Promise<Omit<ActionResultView, 'ok'>>
 
 const REGISTRY: Record<string, ActionHandler> = {
     /** The `choose_bot` question: the chat is now about this bot (the chip follows). */
@@ -39,6 +46,7 @@ const REGISTRY: Record<string, ActionHandler> = {
             .where(and(eq(aiConversations.id, ctx.conversationId), eq(aiConversations.userId, ctx.userId), eq(aiConversations.workspaceId, ctx.workspace.id)))
         return { text: `This chat is now about ${bot.name}`, bot: { id: bot.id, name: bot.name } }
     },
+    ...JAWAF_ACTIONS,
 }
 
 /** Never throws: a refusal is an outcome too, in the same words the screen would use. */

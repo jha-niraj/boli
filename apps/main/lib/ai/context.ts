@@ -19,6 +19,11 @@ export interface TurnContextInput {
     page: string
     /** How a card pressed this turn ended, in words for the model. */
     outcome?: string
+    /**
+     * The reply's language and script when the person wrote Nepali (Devanagari, Romanized or mixed), from the route's
+     * script check. Left out for English, so this English block never pulls a Nepali question into English.
+     */
+    reply?: string
     now?: Date
 }
 
@@ -35,5 +40,6 @@ export function turnContext(input: TurnContextInput): string {
         `Page: ${input.page}.`,
         `Now in Nepal: ${NEPAL_DAY.format(now)}, ${NEPAL_TIME.format(now)}. Today is ${NEPAL_ISO.format(now)}.`,
         ...(input.outcome ? [input.outcome] : []),
+        ...(input.reply ? [input.reply] : []),
     ].join('\n')
 }

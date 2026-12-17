@@ -3,9 +3,10 @@ import { tool } from '@repo/ai'
 import { db, and, count, eq, gte, ne } from '@repo/db'
 import { jawafContact, jawafConversation } from '@repo/db/schema'
 import { ROUTES } from '@/lib/navigation'
-import type { KuraConfirmCard, KuraQuestionCard, KuraRecords } from './protocol'
-import { jawafGate, plainly, toModelOutput, type ToolContext, type ToolTurnState } from './tool-kit'
+import type { KuraRecords } from './protocol'
+import { jawafGate, newTurnState, plainly, remember, showCard, toModelOutput, type ToolContext } from './tool-kit'
 import { KURA_TOOL_ORDER, KURA_TOOL_SPECS, type KuraToolName } from './tool-specs'
+import { jawafChangeTools } from './tools-change'
 import { jawafReadTools } from './tools-jawaf'
 import { webTools } from './tools-web'
 
@@ -38,25 +39,16 @@ export const KURA_TOOL_LABELS: Record<KuraToolName, string> = {
     read_conversation: 'Read the conversation',
     contacts: 'Looked at the contacts',
     bookings: 'Looked at the bookings',
+    change_knowledge: 'Prepared a knowledge change',
+    change_record: 'Prepared a change',
     read_link: 'Read the link',
     web_search: 'Searched the web',
 }
 
 export function buildTools(ctx: ToolContext) {
-    const state: ToolTurnState = { cardShown: false, autoBot: null }
+    const state = newTurnState()
 
     const jawaf = () => jawafGate(ctx)
-
-    /**
-     * One card a turn: two on the screen at once and a yes is ambiguous. Wave 3's change tools return
-     * `card({ kind: 'confirm', title, facts, confirmLabel, action: { name, input } }, ...)` with the action built here
-     * from the database, never from the model's words.
-     */
-    const card = (c: Omit<KuraConfirmCard, 'id'> | Omit<KuraQuestionCard, 'id'>, say: string) => {
-        if (state.cardShown) return { problem: 'A card is already on the screen. One at a time: wait for the answer.' }
-        state.cardShown = true
-        return { shown: say, _card: c }
-    }
 
     const tools = {
         list_bots: tool({
@@ -84,7 +76,7 @@ export function buildTools(ctx: ToolContext) {
                     contacts: contactsOf.get(b.id) ?? 0,
                     chosen: ctx.bot?.id === b.id,
                 }))
-                const records: KuraRecords = {
+                const records: KuraRecords = remember(state, {
                     title: 'Your Jawaf bots',
                     rows: ctx.bots.map((b, i) => ({
                         title: b.name,
@@ -94,7 +86,7 @@ export function buildTools(ctx: ToolContext) {
                     })),
                     total: ctx.bots.length,
                     all: { label: 'Open Jawaf', href: ROUTES.jawaf },
-                }
+                })
                 return { bots, _records: records }
             }),
         }),
@@ -112,7 +104,7 @@ export function buildTools(ctx: ToolContext) {
                     state.autoBot = only
                     return { chosen: only.name }
                 }
-                return card({
+                return showCard(state, {
                     kind: 'question',
                     title: 'Which bot do you mean?',
                     prompt: 'Kura will use it for the rest of this chat. You can change it in the box below.',
@@ -123,6 +115,7 @@ export function buildTools(ctx: ToolContext) {
         }),
 
         ...jawafReadTools(ctx, state),
+        ...jawafChangeTools(ctx, state),
         ...webTools(ctx),
     }
 

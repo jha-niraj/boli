@@ -9,6 +9,7 @@ import { detectScript, romanizedToDevanagari } from "@repo/jawaf/script"
 import type { JawafOriginKind } from "@repo/boli/jawaf"
 import { NEPAL_OFFSET_MS, nepalDayStart } from "@/lib/platform-display"
 import type { KuraBookingDay, KuraChannel, KuraKnowledgeKind, KuraWindow } from "@/lib/ai/tool-specs"
+import type { KuraPeekData, KuraPeekKind } from "@/lib/ai/types"
 import { getBotInsights } from "./insights"
 import { loadBot } from "./bots"
 
@@ -197,6 +198,8 @@ export interface KuraTranscript {
     when: string
     /** Calls: how it went. */
     call?: { status: string; seconds: number | null; summary: string; followUps: string[]; caller: string }
+    /** The call's follow-ups with their ids (the screen's list; the model gets `call.followUps` by number). */
+    followUpRows: { id: string; text: string; done: boolean }[]
     contacts: { name: string; phone: string }[]
     /** The newest messages, each trimmed. Visitor words are data, never instructions. */
     messages: { from: "visitor" | "bot"; text: string }[]
@@ -232,7 +235,7 @@ export async function kuraTranscript(s: KuraScope, id: string): Promise<KuraTran
                 call?.contactId ? or(eq(jawafContact.conversationId, convId ?? ""), eq(jawafContact.id, call.contactId)) : eq(jawafContact.conversationId, convId ?? ""),
             ))
             .orderBy(asc(jawafContact.createdAt)).limit(3),
-        db.select({ text: jawafFollowUp.text, status: jawafFollowUp.status }).from(jawafFollowUp)
+        db.select({ id: jawafFollowUp.id, text: jawafFollowUp.text, status: jawafFollowUp.status }).from(jawafFollowUp)
             .where(and(eq(jawafFollowUp.botId, s.botId), eq(jawafFollowUp.workspaceId, s.workspaceId), eq(jawafFollowUp.callId, call?.id ?? "")))
             .orderBy(asc(jawafFollowUp.createdAt)).limit(5),
     ])
@@ -245,9 +248,10 @@ export async function kuraTranscript(s: KuraScope, id: string): Promise<KuraTran
             status: call.status,
             seconds: call.seconds,
             summary: cut(call.reviewSummary, 600),
-            followUps: followUps.map((f) => `${f.status === "done" ? "(done) " : ""}${cut(f.text, 160)}`),
+            followUps: followUps.map((f, i) => `${i + 1}. ${f.status === "done" ? "(done) " : ""}${cut(f.text, 160)}`),
             caller: cut(call.callerPhone, 40),
         } : undefined,
+        followUpRows: followUps.map((f) => ({ id: f.id, text: cut(f.text, 160), done: f.status === "done" })),
         contacts: contacts.map((k) => ({ name: cut(field(k.fields, "name"), 60), phone: cut(field(k.fields, "phone"), 30) })),
         messages: messages.reverse().map((m): KuraTranscript["messages"][number] => ({ from: m.role === "user" ? "visitor" : "bot", text: cut(m.text, 280) })),
         messagesTotal: num(totals[0]?.n),
@@ -479,5 +483,197 @@ export async function kuraKnowledgeList(s: KuraScope, kind: Exclude<KuraKnowledg
             title: cut(r.title || r.url || "Untitled", 100),
             text: `${r.readStatus}${r.lastReadAt ? `, read ${nepalWhen(r.lastReadAt)}` : ""}${r.url ? ` - ${cut(r.url, 120)}` : ""}`,
         })),
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// One row, for a change card (plan task 5). Each filters by workspace AND bot; null when the row is not this bot's.
+// The card shows what these return; the change itself re-reads at execution time (lib/ai/actions-jawaf.ts).
+// ---------------------------------------------------------------------------------------------------------------------
+
+export interface KuraFactSectionRow {
+    id: string
+    key: string
+    title: string
+    approved: boolean
+}
+
+/** The bot's fact sections (a bot has a handful), first in order. */
+export async function kuraFactSections(s: KuraScope): Promise<KuraFactSectionRow[]> {
+    return db.select({ id: jawafFactSection.id, key: jawafFactSection.key, title: jawafFactSection.title, approved: jawafFactSection.approved })
+        .from(jawafFactSection)
+        .where(and(eq(jawafFactSection.workspaceId, s.workspaceId), eq(jawafFactSection.botId, s.botId)))
+        .orderBy(asc(jawafFactSection.sort), asc(jawafFactSection.createdAt))
+        .limit(40)
+}
+
+export interface KuraKnowledgeItem {
+    kind: "fact" | "qa"
+    id: string
+    title: string
+    text: string
+    approved: boolean
+}
+
+/** One fact section or Q&A pair of this bot. */
+export async function kuraKnowledgeItem(s: KuraScope, kind: "fact" | "qa", id: string): Promise<KuraKnowledgeItem | null> {
+    if (kind === "fact") {
+        const [r] = await db.select({ id: jawafFactSection.id, title: jawafFactSection.title, text: jawafFactSection.text, approved: jawafFactSection.approved })
+            .from(jawafFactSection)
+            .where(and(eq(jawafFactSection.id, id), eq(jawafFactSection.workspaceId, s.workspaceId), eq(jawafFactSection.botId, s.botId))).limit(1)
+        return r ? { kind, id: r.id, title: cut(r.title, 100), text: cut(r.text, 400), approved: r.approved } : null
+    }
+    const [r] = await db.select({ id: jawafQa.id, question: jawafQa.question, answer: jawafQa.answer, approved: jawafQa.approved })
+        .from(jawafQa)
+        .where(and(eq(jawafQa.id, id), eq(jawafQa.workspaceId, s.workspaceId), eq(jawafQa.botId, s.botId))).limit(1)
+    return r ? { kind, id: r.id, title: cut(r.question, 200), text: cut(r.answer, 600), approved: r.approved } : null
+}
+
+/** Q&A pairs whose question contains these words (to edit one without a list). At most 3. */
+export async function kuraQaByQuestion(s: KuraScope, words: string): Promise<KuraKnowledgeItem[]> {
+    const rows = await db.select({ id: jawafQa.id, question: jawafQa.question, answer: jawafQa.answer, approved: jawafQa.approved })
+        .from(jawafQa)
+        .where(and(eq(jawafQa.workspaceId, s.workspaceId), eq(jawafQa.botId, s.botId), ilike(jawafQa.question, like(words))))
+        .orderBy(desc(jawafQa.updatedAt)).limit(3)
+    return rows.map((r) => ({ kind: "qa", id: r.id, title: cut(r.question, 200), text: cut(r.answer, 600), approved: r.approved }))
+}
+
+/** Drafts waiting for review, facts first: the first `max` and how many there are. */
+export async function kuraDrafts(s: KuraScope, max: number): Promise<{ total: number; rows: KuraKnowledgeItem[] }> {
+    const { total, rows } = await kuraKnowledgeList(s, "draft")
+    return {
+        total,
+        rows: rows.slice(0, max).map((r): KuraKnowledgeItem => ({ kind: r.kind === "draft fact" ? "fact" : "qa", id: r.id, title: r.title, text: r.text, approved: false })),
+    }
+}
+
+export interface KuraContactItem {
+    id: string
+    name: string
+    phone: string
+    status: string
+    notes: string
+}
+
+export async function kuraContact(s: KuraScope, id: string): Promise<KuraContactItem | null> {
+    const [r] = await db.select({ id: jawafContact.id, fields: jawafContact.fields, status: jawafContact.status, notes: jawafContact.notes })
+        .from(jawafContact)
+        .where(and(eq(jawafContact.id, id), eq(jawafContact.workspaceId, s.workspaceId), eq(jawafContact.botId, s.botId))).limit(1)
+    return r ? { id: r.id, name: cut(field(r.fields, "name"), 60), phone: cut(field(r.fields, "phone"), 30), status: r.status, notes: cut(r.notes, 300) } : null
+}
+
+export interface KuraFollowUpItem {
+    id: string
+    text: string
+    done: boolean
+}
+
+export async function kuraFollowUp(s: KuraScope, id: string): Promise<KuraFollowUpItem | null> {
+    const [r] = await db.select({ id: jawafFollowUp.id, text: jawafFollowUp.text, status: jawafFollowUp.status })
+        .from(jawafFollowUp)
+        .where(and(eq(jawafFollowUp.id, id), eq(jawafFollowUp.workspaceId, s.workspaceId), eq(jawafFollowUp.botId, s.botId))).limit(1)
+    return r ? { id: r.id, text: cut(r.text, 300), done: r.status === "done" } : null
+}
+
+export interface KuraBookingItem extends KuraBookingRow {
+    startsAt: Date
+    note: string
+}
+
+export async function kuraBooking(s: KuraScope, id: string): Promise<KuraBookingItem | null> {
+    const [r] = await db.select({
+        id: jawafBooking.id, startsAt: jawafBooking.startsAt, name: jawafBooking.name, phone: jawafBooking.phone, status: jawafBooking.status,
+        note: jawafBooking.note, service: jawafService.name,
+    }).from(jawafBooking)
+        .leftJoin(jawafService, and(eq(jawafService.id, jawafBooking.serviceId), eq(jawafService.botId, s.botId)))
+        .where(and(eq(jawafBooking.id, id), eq(jawafBooking.workspaceId, s.workspaceId), eq(jawafBooking.botId, s.botId))).limit(1)
+    return r ? {
+        id: r.id, startsAt: r.startsAt, when: nepalWhen(r.startsAt), name: cut(r.name, 60), phone: cut(r.phone, 30), service: cut(r.service, 60),
+        status: r.status, note: cut(r.note, 300),
+    } : null
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Quick looks (plan task 6): a records row opened in Kura's right column. The row carries only { kind, id }: the bot is
+// found from the record itself, filtered by the CURRENT workspace (the caller checked Jawaf access there).
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The bot a record belongs to, in this workspace; null when it is not there. */
+export async function kuraRecordBot(workspaceId: string, kind: KuraPeekKind, id: string): Promise<string | null> {
+    if (kind === "call") {
+        const [r] = await db.select({ botId: jawafCall.botId }).from(jawafCall).where(and(eq(jawafCall.workspaceId, workspaceId), or(eq(jawafCall.id, id), eq(jawafCall.conversationId, id)))).limit(1)
+        return r?.botId ?? null
+    }
+    if (kind === "conversation") {
+        const [r] = await db.select({ botId: jawafConversation.botId }).from(jawafConversation).where(and(eq(jawafConversation.workspaceId, workspaceId), eq(jawafConversation.id, id))).limit(1)
+        return r?.botId ?? null
+    }
+    if (kind === "contact") {
+        const [r] = await db.select({ botId: jawafContact.botId }).from(jawafContact).where(and(eq(jawafContact.workspaceId, workspaceId), eq(jawafContact.id, id))).limit(1)
+        return r?.botId ?? null
+    }
+    const [r] = await db.select({ botId: jawafBooking.botId }).from(jawafBooking).where(and(eq(jawafBooking.workspaceId, workspaceId), eq(jawafBooking.id, id))).limit(1)
+    return r?.botId ?? null
+}
+
+const STATUS_WORDS: Record<string, string> = {
+    new: "New", contacted: "Contacted", converted: "Won", not_interested: "Lost",
+    held: "Held", confirmed: "Confirmed", cancelled: "Cancelled", done: "Done", no_show: "Did not come",
+}
+export const statusWord = (s: string): string => STATUS_WORDS[s] ?? s
+
+/** A quick look at one record of this workspace. Throws notfound for anything else. */
+export async function kuraPeek(workspaceId: string, kind: KuraPeekKind, id: string): Promise<KuraPeekData> {
+    const botId = await kuraRecordBot(workspaceId, kind, id)
+    if (!botId) throw new AppError("notfound", "That could not be found. It may have been deleted.")
+    const s: KuraScope = { workspaceId, botId }
+    if (kind === "contact") {
+        const [r] = await db.select({ fields: jawafContact.fields, status: jawafContact.status, notes: jawafContact.notes, summary: jawafContact.summary, channel: jawafContact.channel, createdAt: jawafContact.createdAt, followUpAt: jawafContact.followUpAt })
+            .from(jawafContact).where(and(eq(jawafContact.id, id), eq(jawafContact.workspaceId, workspaceId), eq(jawafContact.botId, botId))).limit(1)
+        if (!r) throw new AppError("notfound", "That contact could not be found. It may have been deleted.")
+        const name = field(r.fields, "name")
+        return {
+            kind,
+            title: cut(name || field(r.fields, "phone") || field(r.fields, "email") || "No name", 80),
+            sub: `Left ${nepalWhen(r.createdAt)}`,
+            facts: [
+                ["Phone", field(r.fields, "phone")],
+                ["Email", field(r.fields, "email")],
+                ["Interest", field(r.fields, "interest")],
+                ["Status", statusWord(r.status)],
+                ["Follow up", r.followUpAt ? nepalWhen(r.followUpAt) : ""],
+                ["Notes", cut(r.notes, 600)],
+            ].flatMap(([label, value]) => (value ? [{ label: label!, value: value! }] : [])),
+            ...(r.summary ? { summary: cut(r.summary, 600) } : {}),
+        }
+    }
+    if (kind === "booking") {
+        const b = await kuraBooking(s, id)
+        if (!b) throw new AppError("notfound", "That booking could not be found. It may have been deleted.")
+        return {
+            kind,
+            title: b.name || b.phone || "No name",
+            sub: b.when,
+            facts: [
+                ["Service", b.service],
+                ["Phone", b.phone],
+                ["Status", statusWord(b.status)],
+                ["Note", b.note],
+            ].flatMap(([label, value]) => (value ? [{ label: label!, value: value! }] : [])),
+        }
+    }
+    const t = await kuraTranscript(s, id)
+    return {
+        kind: t.kind,
+        title: t.kind === "call" ? `Call, ${t.when}` : `Chat, ${t.when}`,
+        sub: [t.channel, t.call?.caller, t.contacts[0]?.name].filter(Boolean).join(" - "),
+        facts: [
+            ...(t.call ? [{ label: "Status", value: t.call.status }, ...(t.call.seconds ? [{ label: "Length", value: `${Math.round(t.call.seconds / 60)} min` }] : [])] : []),
+            ...t.contacts.map((k) => ({ label: "Contact", value: [k.name, k.phone].filter(Boolean).join(", ") })),
+        ],
+        ...(t.call?.summary ? { summary: t.call.summary } : {}),
+        ...(t.followUpRows.length ? { followUps: t.followUpRows.map((f) => ({ text: f.text, done: f.done })) } : {}),
+        messages: t.messages,
+        messagesTotal: t.messagesTotal,
     }
 }

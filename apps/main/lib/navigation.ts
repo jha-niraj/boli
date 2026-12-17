@@ -1,5 +1,5 @@
 import {
-    BookOpen, Boxes, ChartLine, ChartNoAxesColumn, Contact, FlaskConical, House, Inbox, KeyRound, Library, Settings, Share2,
+    BookOpen, Boxes, CalendarDays, ChartLine, ChartNoAxesColumn, Contact, FlaskConical, House, Inbox, KeyRound, Library, Settings, Share2,
 } from "lucide-react"
 import { ApiIcon, DocumentAiIcon, HomeIcon, JawafIcon, KuraIcon, SpeechIcon } from "@repo/brand/product-icons"
 import type { ShellNavSection, ShellProduct } from "@repo/ui/lib/shell"
@@ -40,6 +40,8 @@ export const ROUTES = {
     jawafKnowledge: "/jawaf/knowledge",
     jawafConversations: "/jawaf/conversations",
     jawafContacts: "/jawaf/contacts",
+    /** Bookings taken on calls and by staff (plan/main/jawaf/jawaf-voice.md task 10); `?b=<id>` opens one. */
+    jawafBookings: "/jawaf/bookings",
     jawafShare: "/jawaf/share",
     jawafInsights: "/jawaf/insights",
     jawafSettings: "/jawaf/settings",
@@ -153,6 +155,7 @@ export const PRODUCTS: Product[] = [
                     { name: "Knowledge", href: ROUTES.jawafKnowledge, icon: Library },
                     { name: "Conversations", href: ROUTES.jawafConversations, icon: Inbox, tab: true },
                     { name: "Contacts", href: ROUTES.jawafContacts, icon: Contact, tab: true },
+                    { name: "Bookings", href: ROUTES.jawafBookings, icon: CalendarDays },
                 ],
             },
             {

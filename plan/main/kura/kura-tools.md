@@ -125,15 +125,52 @@ Confirmations, questions and forms open in the right column with a one-line poin
     "row N of the last list" resolved on the server from the saved records part.
   - A Romanized Nepali question was answered in English (the person's own prompt asks for the same language and
     script). Check the late context's wording and add one rule.
+  - Done in code (2026-12-17), not yet checked: list results reach the model numbered (`n`) and WITHOUT ids (conversations,
+    questions, contacts, bookings, knowledge lists and search); ids stay only in the records part on screen. `lib/ai/tool-kit.ts`:
+    `ListRefs`, `listsFromParts` (the route reads the chat's saved records parts into `ToolContext.lists`), `remember`
+    (a tool notes the list it showed THIS turn in `state.lists`), `pickRow` (row N of the newest list holding the wanted
+    kinds; no row = the only one; never guesses). `read_conversation { row?, id? }` resolves `row` on the server; a call
+    with follow-ups also lists them (kind `follow_up`, for change_record). The screen numbers rows with a ref. Language:
+    one frozen rule "Reply in the language and script of their latest message, even though the context and tool results
+    are in English" (system-prompt.ts); the route runs `detectScript` on what the person typed and the late context gets
+    `scriptInstruction` ONLY for Devanagari / Romanized / mixed (`TurnContextInput.reply`) - an English guess adds nothing,
+    so the English context block can no longer pull a Romanized question into English. The eval sends the same line.
   - Verified:
 - [ ] **5. Change tools behind cards** - add / edit a fact or Q&A, approve / dismiss a suggestion, add a note, confirm /
   move / cancel a booking, update a contact, close a follow-up; each card built on the server, executed once through
   the existing Jawaf functions, the outcome told to the model.
   - Acceptance: each change made once in Chrome and read back from the database; two presses -> 200 then 409.
-  - Verified:
+  - Done in code (2026-12-17), not yet checked: TWO tools (11 in all, about 1,300 tokens, `KURA_TOOLS_TOKENS` 1350):
+    `change_knowledge { what: add_fact|add_qa|edit_answer|approve|discard, row?, question?, text? }` and
+    `change_record { row?, to: new|contacted|won|lost|note|confirmed|cancelled|done|no_show|move, text? }` - the row's kind
+    from the last list says whether it is a contact, booking or follow-up (`done` = the newest booking or follow-up
+    list). `lib/ai/tools-change.ts` builds each card from the database (reads in `lib/jawaf/kura-reads.ts`: fact
+    sections, one fact / Q&A, Q&A by question words, drafts, contact, follow-up, booking), checks the Jawaf level
+    (knowledge `edit`, the rest `answer`) and stores the exact action. Knowledge follows the Knowledge page: a new
+    section or Q&A is approved (live at once, the card says so); a line is added to the guessed section (hours / prices
+    / location / policies, else More) and a draft section stays a draft (the card says so); approve / discard take a
+    row or the first 5 drafts (the card names each; never "all"). Actions in `lib/ai/actions-jawaf.ts`, registered in
+    `actions.ts`: knowledge.add_fact, knowledge.add_qa, knowledge.edit_answer, knowledge.approve, knowledge.discard,
+    contact.status, contact.note (a dated line appended to the notes), follow_up.done, booking.status, booking.move -
+    each re-checks access (`canUseProduct` level + `loadBot(workspace, bot)`) and runs the screens' own functions
+    (`saveFact` / `saveQa` / `approveFacts` / `approveQa` / `deleteFact` / `deleteQa`, `updateBotContact`,
+    `setFollowUpDone`). Bookings go through `lib/ai/actions-bookings.ts` (TODO for the lead: connect `setBookingStatus`,
+    `moveBooking`, `bookingFreeTimes` to `lib/jawaf/bookings/**`; until then they answer "not connected yet" and change
+    nothing). Rules: one line on numbered rows, one on which change tool. Eval: 8 change prompts (c1-c8: 3 English, 3
+    Romanized, 2 Devanagari) - NOT run.
+  - Verified: lead 2026-12-17: eval with the change tools, temperature 0.2. All 11 tools at once: 34/47 (72%) - Gemma wrote calls as text (`conversations{window:<|"|>yesterday<|"|>}`, `knowledge(query="fee")`) or asked first. Fixes: (1) tools by chip (tool-specs.ts kuraToolsFor: Normal = list_bots, choose_bot, read_link, web_search; a bot = list_bots + its reads + 2 change tools + web), switching mid-turn after choose_bot; (2) lib/ai/text-tool-calls.ts, a model middleware that holds back text that could be a written call and turns a whole written call into a real tool call (the eval scores the same parser); (3) rule: call change tools at once, never ask first. Result 39/48 (81%): reads 36/40, changes 3/8 (c2/c5 list the records first, sensible with no list on screen; c1/c7/c8 still ask). Nothing changes without a card press. Typecheck exit 0.
 - [ ] **6. Column: cards, forms, quick looks** - confirmations and forms open in the side column with the one-line
   pointer in the chat; quick looks for a conversation, call, booking, contact.
   - Acceptance: desktop and 390px; nothing scrolls sideways; typing instead of pressing still works.
+  - Done in code (2026-12-17), not yet checked: a records row for a chat, call, contact or booking is a button (its
+    number, then the text) that opens a quick look IN THE COLUMN in place of the tab's body (wide; a tab press or X
+    closes it) or in the side sheet (phone; reset on exit). `components/kura/kura-peek.tsx` `PeekPanel` (title, facts,
+    a call's summary and follow-ups, the newest messages as bubbles, a skeleton shaped like it, Try again) reads
+    `getKuraPeek` in the NEW `apps/main/actions/ai/kura-peek.action.ts` (session + Kura + Jawaf view checked there; the
+    record found by id INSIDE the current workspace by `kuraRecordBot` / `kuraPeek` in kura-reads.ts). Move a booking:
+    the card carries `form: { kind: 'time', bookingId, current }`; `TimeForm` (DatePicker + that day's free times from
+    `getKuraFreeTimes` -> the adapter) sends `confirm@<ISO>` as the press; `cards.ts` `timeChoice` checks it (now to 120
+    days ahead) and the route passes it to `booking.move`. A typed yes does not count for a form card.
   - Verified:
 - [x] **7. Test set and eval** - `apps/main/scripts/kura-tools-eval.mts`: 40 prompts (Nepali, Romanized, English)
   with the expected tool and arguments, run against boli-chat, printing accuracy and the misses.

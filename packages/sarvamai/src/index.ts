@@ -43,6 +43,7 @@ export {
     getInteractions, getInteraction, getRecording, RECORDING_MAX_BYTES,
     type SarvamInteraction, type SarvamTurn, type SarvamRecording,
 } from './interactions'
+export { BULBUL_V3_SPEAKERS, BULBUL_V3_SPEAKER_IDS, BULBUL_V3_DEFAULT_SPEAKER, isBulbulSpeaker, type BulbulSpeaker } from './speakers'
 export { startAgentCall, agentRuntimePath, type AgentCallAddress } from './runtime'
 export {
     verifyWebhookSignature, signWebhook, webhookHeaders, SARVAM_SIGNATURE_HEADER, SARVAM_TIMESTAMP_HEADER, WEBHOOK_MAX_AGE_SECONDS,

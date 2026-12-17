@@ -1,10 +1,12 @@
 import 'server-only'
-import { getBoliChatModel, boliProviderOptions, isStepCount, streamText, type ModelMessage } from '@repo/ai'
+import { getBoliChatModel, boliProviderOptions, isStepCount, streamText, wrapLanguageModel, type ModelMessage } from '@repo/ai'
+import { textToolCalls } from './text-tool-calls'
 import type { KuraSettings } from '@repo/boli'
 import { classifyModelError } from './errors'
 import { asCard, asRecords, asSources, MAX_RECORD_ROWS } from './parts'
 import { publicCard, type KuraErrorCode, type KuraFrame, type KuraPart, type KuraRecords } from './protocol'
 import { KURA_TOOL_LABELS, KURA_TOOL_ORDER, type KuraToolName, type KuraTools } from './tools'
+import { kuraToolsFor } from './tool-specs'
 
 /**
  * One Kura turn on `boli-chat` (llama-server, `--jinja`): the tool loop, streamed as Kura frames. Ported from Relay's
@@ -23,6 +25,12 @@ import { KURA_TOOL_LABELS, KURA_TOOL_ORDER, type KuraToolName, type KuraTools } 
 /** The highest temperature used while a bot is chosen (plan/main/kura/kura-tools.md task 7). */
 export const KURA_DATA_TEMPERATURE = 0.2
 
+/** boli-chat with the written-tool-call rescue (text-tool-calls.ts). */
+function kuraModel() {
+    const base = getBoliChatModel()
+    return typeof base === 'string' ? base : wrapLanguageModel({ model: base, middleware: textToolCalls() })
+}
+
 export interface KuraTurnOptions {
     settings: KuraSettings
     /** Frozen text: the tool rules, then the person's own system prompt (stable per conversation). */
@@ -32,6 +40,8 @@ export interface KuraTurnOptions {
     maxSteps: number
     /** A bot is chosen in the chip: the turn is about the business's data, so sampling is kept steady (below). */
     botChosen: boolean
+    /** A bot is in play right now: chosen by the chip, or picked by choose_bot during this turn (tool-specs.ts kuraToolsFor). */
+    botActive: () => boolean
     /** True once a tool put a card on screen this turn. */
     cardShown: () => boolean
     abortSignal: AbortSignal
@@ -94,15 +104,15 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
 
     try {
         const result = streamText({
-            model: getBoliChatModel(),
+            model: kuraModel(),
             instructions: { role: 'system', content: opts.instructions },
             allowSystemInMessages: true,
             messages: opts.messages,
             tools: opts.tools,
             toolOrder: KURA_TOOL_ORDER,
-            activeTools: KURA_TOOL_ORDER,
+            activeTools: [...kuraToolsFor(opts.botChosen)],
             stopWhen: [isStepCount(opts.maxSteps), () => opts.cardShown()],
-            prepareStep: () => ({ activeTools: KURA_TOOL_ORDER.filter((t) => !outages.has(t)) }),
+            prepareStep: () => ({ activeTools: kuraToolsFor(opts.botActive()).filter((t) => !outages.has(t)) }),
             // With a bot chosen, a low temperature keeps tool choice steady: the eval (scripts/kura-tools-eval.mts,
             // 2026-12-17) went from answering 1 in 36 data questions with an invented number at 0.7 to none at 0.2.
             temperature: opts.botChosen ? Math.min(opts.settings.temperature, KURA_DATA_TEMPERATURE) : opts.settings.temperature,

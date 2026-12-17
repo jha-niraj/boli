@@ -1,4 +1,4 @@
-import type { KuraCard, KuraCardAction, KuraCardState, KuraOutcome, KuraPart, KuraRecords, KuraUsage } from './protocol'
+import type { KuraCard, KuraCardAction, KuraCardForm, KuraCardState, KuraOutcome, KuraPart, KuraRecords, KuraUsage } from './protocol'
 
 /**
  * Narrow stored `parts` jsonb and tool output. Rows are written by our own route; anything malformed (or a part from
@@ -68,6 +68,11 @@ export function asRecords(v: unknown): KuraRecords | null {
     return { title: v.title.slice(0, 120), rows, total: typeof v.total === 'number' ? v.total : undefined, all: asLink(v.all) }
 }
 
+function asForm(v: unknown): KuraCardForm | undefined {
+    if (!isObj(v) || v.kind !== 'time' || typeof v.bookingId !== 'string' || typeof v.current !== 'string') return undefined
+    return { kind: 'time', bookingId: v.bookingId.slice(0, 100), current: v.current.slice(0, 40) }
+}
+
 /** A card from a tool's `_card` (its id becomes the tool call id) or from a stored part. */
 export function asCard(v: unknown, id?: string): KuraCard | null {
     if (!isObj(v) || typeof v.title !== 'string') return null
@@ -80,7 +85,7 @@ export function asCard(v: unknown, id?: string): KuraCard | null {
             : []
         return {
             kind: 'confirm', id: cardId, title: v.title.slice(0, 160), summary: str(v.summary, 300), facts,
-            confirmLabel: str(v.confirmLabel, 40) ?? 'Confirm', cancelLabel: str(v.cancelLabel, 40), danger: v.danger === true, action,
+            confirmLabel: str(v.confirmLabel, 40) ?? 'Confirm', cancelLabel: str(v.cancelLabel, 40), danger: v.danger === true, form: asForm(v.form), action,
         }
     }
     if (v.kind === 'question' && Array.isArray(v.choices)) {

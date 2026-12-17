@@ -55,9 +55,12 @@ export default async function JawafEmbedPage({ params, searchParams }: Props) {
 
     const [bot, restore] = await Promise.all([loadPublicBot(slug), restoreConversation(row, readVisitorId(jar.get(VISITOR_COOKIE)?.value))])
     if (!bot) notFound()
+    // Voice on: "Call us" inside the panel (task 11 of plan/main/jawaf/jawaf-voice.md). widget.js gives the iframe
+    // allow="microphone"; the call's cookie is the partitioned visitor cookie set by the call setup.
+    const call = row.voiceEnabled ? { botId: row.id, source: "widget" as const } : null
     return (
         <JawafThemeRoot theme={bot.theme} accent={bot.accent} accentInk={bot.accentInk} className="h-dvh min-h-0 overflow-hidden">
-            <PublicChat bot={bot} restore={restore} src="widget" variant="embed" host={host.origin} card={<BusinessCard bot={bot} />} />
+            <PublicChat bot={bot} restore={restore} src="widget" variant="embed" host={host.origin} card={<BusinessCard bot={bot} />} call={call} />
         </JawafThemeRoot>
     )
 }

@@ -24,7 +24,7 @@ Jawaf voice
 | `business_facts` | (empty) | the fact sheet: approved facts + top Q&A, trimmed to a budget (`fact-sheet.ts`) |
 | `bookings` | no | `yes` when the bot has Bookings on, else `no` |
 | `booking_mode` | hold | `hold` (staff confirm) or `direct` |
-| `call_token` | (empty) | a signed token for this call (bot id + expiry); only ever sent to tools, never said |
+| `call_token` | none | a signed token for this call (bot, workspace, call, expiry); in context (Sarvam offers only in-context variables to tools), with a rule never to say it |
 
 ## Greeting (default; each call overrides it with the bot's own greeting)
 
@@ -93,8 +93,12 @@ Every tool body carries `call_token` = @call_token and `interaction_id` = Intera
 | `hold_booking` | `/api/jawaf/voice/tool/hold-booking` | service, day, time, name, phone, note |
 | `leave_message` | `/api/jawaf/voice/tool/leave-message` | name, phone, reason, urgency |
 
-Relay's five clinic tools (check_slots, book/change/cancel_appointment, lookup_caller) are removed when these three
-exist (jawaf-voice task 10). Until then the draft keeps them and is NOT committed.
+Committed as v5 (2026-12-17). Body fields: free_times = day (required), time, staff, service, interaction_id,
+user_identifier, call_token; hold_booking = day, time, name, phone, staff, service, language, note, interaction_id,
+user_identifier, call_token; leave_message = reason, urgency, name, phone, interaction_id, user_identifier, call_token.
+They were Relay's check_slots, book_appointment and change_appointment, edited so their stored bearer auth stays
+(Boli's VOICE_TOOL_SECRET = Relay's). Host today: https://relay-dev.gurukulhq.com (Relay's dev tunnel to :3199 -> :3100);
+its gate must pass /api/jawaf/voice/... before a test call.
 
 ## Settings to keep / change
 

@@ -132,6 +132,12 @@ All new endpoints go through the existing `/api/jawaf/[...path]` dispatcher (no 
     with the page text), max call length 10 minutes. NOT committed: Relay's five clinic tools are still attached
     until the three Jawaf tools exist (task 10); committing a version needs the owner's yes. Env key names still to
     add to the env files (values by the owner).
+  - Owner, 2026-12-17: "Commit v4 now and then swap the tools ... hold the testing ... complete the build part".
+    Done: v4 committed in Sarvam with the note "Jawaf voice: general instructions for any business, facts and settings
+    per call through variables" (toast "Version committed"; the editor moved to a v5 draft). Relay's five tools are
+    still attached in v4 (their address, Relay's tunnel, is down); the three Jawaf tools replace them in v5 (task 10).
+    Local env: Relay's four Sarvam agent values copied into apps/main/.env.local only (not printed), a new
+    VOICE_TOOL_SECRET generated; staging and production values stay empty for the owner.
 - [ ] **4. Fact sheet, call setup + runtime proxy** - `packages/jawaf/src/voice/fact-sheet.ts` (approved facts + Q&A,
   trimmed, language-aware), a signed call token (bot id + expiry, HMAC), the call-setup action and the runtime proxy
   `/api/jawaf/voice/runtime/...` (session for practice, visitor cookie for public; Relay's
@@ -232,6 +238,18 @@ All new endpoints go through the existing `/api/jawaf/[...path]` dispatcher (no 
   speaker with a "Hear it" sample (Bulbul), greeting, what the fact sheet holds (bytes used of the budget).
   - Acceptance: changes reach the next call's variables; the sample plays.
   - Verified:
+  - Done in code (2026-12-17), not yet checked: Settings tab `voice` (`settings/_components/voice-tab.tsx`): "Take
+    calls" switch; Language Select (Nepali in a Hindi voice, English); Voice Select of the 37 Bulbul v3 speakers
+    (women / men groups, "Default (Shubh)" = null) with "Hear it" / Stop (`getJawafVoiceSample`: manage level,
+    `textToSpeech` of the default greeting with the bot's name, hi-IN for Nepali, MP3 base64 back, nothing stored; no
+    SARVAM_API_KEY -> a sentence naming it); Greeting Textarea (300, placeholder = `greetingFor` default for the chosen
+    language); "What the agent knows": Progress of fact-sheet bytes / `VOICE_FACT_SHEET_BYTES`, a note when nothing is
+    approved or when truncated, link to Knowledge. Save / Discard like Bot, toast "Saved". Files:
+    `actions/jawaf-voice-settings.action.ts` (get / save / sample; session + `requireWorkspaceAccess("jawaf", view |
+    manage)` + `loadBot`), `schemas/jawaf-voice-settings.ts`, `types/jawaf-settings.ts`, `settings/_lib/settings-data.ts`
+    (server-only reads shared by the page and the actions), `packages/sarvamai/src/speakers.ts` (+ `./speakers` export,
+    browser-safe; list from Sarvam's docs read 2026-12-17). OPEN: the speaker is saved but a call does not carry it yet
+    (one shared agent; the SDK start message has no voice field we use) - the tab says so.
 - [ ] **10. Bookings** - Settings > Bookings: on/off, mode (hold | book directly), services, staff / rooms, hours,
   closures; the slot engine generalised from Relay (`slots`, `hours`, `spoken-time`, business time zone Nepal);
   in-call tools `free_times`, `hold_booking`, `leave_message`; a Bookings page (list by day, confirm / move / cancel /
@@ -241,11 +259,65 @@ All new endpoints go through the existing `/api/jawaf/[...path]` dispatcher (no 
     and booking code enforce it with a guarded insert. Staff and rooms never overlap (database rule).
   - Acceptance: on a call, asking for "bholi bihana" offers free times and holds one; it shows as held; confirming it
     works; two presses at once give one booking.
-  - Verified:
+  - Verified: lead 2026-12-17 (build only; the owner holds testing): scoped tsc of all wave 3 files exit 0. Tool endpoint on localhost:3100: no bearer -> 401, bearer + bad call token -> 401 {kind: token}, unknown tool -> 404. Sarvam v5 COMMITTED with the three Jawaf tools (Relay's check_slots, book_appointment and change_appointment edited into free_times, hold_booking and leave_message so their stored auth stays - Boli's local VOICE_TOOL_SECRET now equals Relay's, not printed; cancel_appointment and lookup_caller detached), call_token added as an input variable (in context, plus a rule never to say it), optional fields made not required. Tool URLs: https://relay-dev.gurukulhq.com/api/jawaf/voice/tool/<name>. BEFORE a test call: the tunnel's gate (a small script from Relay's session on :3199) only passes /api/voice/...; it must also pass POST /api/jawaf/voice/(tool/[a-z-]+|webhook). Kura booking actions connected to the engine (lib/ai/actions-bookings.ts).
+  - Done in code (2026-12-17), not yet checked: engine, in-call tools and the Bookings page (Settings > Bookings is
+    another agent's). `apps/main/lib/jawaf/bookings/`: `nepal-time.ts` (plain; Asia/Kathmandu as a fixed +05:45,
+    nepalDate / nepalMinutes / toInstant, sayDate / sayTime in English or Nepali words "बेलुका साढे 6 बजे"),
+    `spoken-time.ts` (plain; Relay's readDate / readTime plus aaja, bholi, parsi, bihana, diuso, beluka, "3 baje",
+    sadhe / sawa / paune, Nepali weekdays Romanized and Devanagari, "arko sombar", "N din pachhi", Devanagari digits;
+    readPhone: 98/97 mobiles to 10 digits, +977 / 0 / Devanagari digits, else +international), `slots.ts` (plain finder:
+    business hours, several spans a day, close 1440 = end of day, resource hours inside the business's, business and
+    resource closures, resource_service capability, `at_once` for services with no resource, a grid of the service
+    length in quarter hours 15-60, no hours at all = "no_hours"), `engine.ts` (server-only: loadBookingSetup one batch,
+    loadBusy, freeTimes, holdBooking / bookDirect = ONE guarded insert in a batch: pg_advisory_xact_lock per bot +
+    service, INSERT ... SELECT that writes only while overlapping live resource-less bookings < at_once and the same
+    person at the same start of the same service is not there yet; a resource's clash is the exclusion error (23P01 /
+    23505) -> the next free resource, then "taken"; a repeat returns the first booking with `already`; moveBooking and
+    "back to confirmed" are one guarded UPDATE; setBookingStatus with `from` (JAWAF_BOOKING_MOVES in
+    schemas/jawaf-bookings.ts), done / did not come only after the start; listBookings, bookingStats, getBooking,
+    linkContactByPhone: calls create the contact by phone, staff only link an existing one), `page-data.ts`, `index.ts`.
+    In-call tools `lib/jawaf/voice/tools.ts` wired in the dispatcher's POST `voice/tool/<name>` (free-times,
+    hold-booking, leave-message; underscores accepted): bearer VOICE_TOOL_SECRET (safeEqual), the call token -> bot
+    and call, bookings off / no hours -> "take a message", Relay's flat reply with every field present, a reply by 9 s
+    whatever happens, Nepali day / time words when `language` is Nepali. Page `/jawaf/bookings` (ROUTES.jawafBookings,
+    sidebar after Contacts, CalendarDays; always shown, an EmptyState with a link to Settings ?tab=bookings when off):
+    StatBand (Today, Waiting for you, This week), tabs Today / Tomorrow / This week / All upcoming in `?tab=`
+    (replaceState, skeleton rows while a tab loads), the bounded table, the keep-open booking sheet (Confirm, Move with
+    DatePicker + free times, Cancel / Say no in a popover, Done, Did not come, Put it back, Open the call, Contact),
+    Add booking sheet (confirmed at once). Actions `actions/jawaf-bookings.action.ts` (view to read, answer to change),
+    zod `schemas/jawaf-bookings.ts`, types `types/jawaf-bookings.ts`. Not typechecked, not run.
+  - Done in code (2026-12-17), not yet checked (settings part): Settings tab `bookings`
+    (`settings/_components/bookings-tab.tsx`, `booking-sheets.tsx`, `week-hours-editor.tsx`): switch + mode radio cards
+    ("Hold for the team to confirm" default, "Book directly when the time is free", one line each) with their own Save;
+    Services (drag to reorder, saved at once; right sheet: name, minutes, price in rupees -> paisa, "How many at the same
+    time" 1-500 explained, offered on / off; Delete only with no bookings, else turn off); Staff and rooms (drag; sheet:
+    name, kind, services as checkboxes, own hours switch + week editor, takes bookings on / off, Delete only with no
+    bookings); Opening hours (7 days, switch per day, TimePicker spans, up to 3 a day, "Save hours"; 23:59 stored as
+    1440); Days off (upcoming only, Nepal date; sheet with DatePickers, who, reason; remove by ConfirmPopover). Lists in a
+    bounded ScrollArea (max-h-48rem), divider rows, EmptyState. `actions/jawaf-booking-setup.action.ts` (get, settings,
+    service save / delete / reorder, business hours, resource save / delete / reorder, closure add / remove; manage
+    level, bot + workspace filters, batches for the replace writes, every write returns the whole tab),
+    `schemas/jawaf-booking-setup.ts`. Page reads Voice / Bookings on the server only when opened on that tab;
+    loading.tsx draws six tabs; tab skeletons in `tab-skeletons.tsx`.
 - [ ] **11. Call us on the public page and widget** - the call component in visitor mode on `/j/<slug>` and in the
   widget when the bot has voice on.
   - Acceptance: a call from the public page saves with source `public`; the widget call works on a test page.
   - Verified:
+  - Done in code (2026-12-17), not yet checked: `apps/main/components/jawaf/public/call-us.tsx` (`CallUs`: a "Call
+    us" outline pill with a phone icon and "Talk to <business> now, in Nepali or English" in one row just above the
+    composer; the call stage in visitor mode in a right sheet, `sm:max-w-md`, which leaves the strip on a phone; cannot
+    close while the phone is in use; stage dropped after the slide-out; the press starts the call at once).
+    `/j/<slug>?call=1` opens the sheet on arrival with a big "Start the call" button (a user gesture before any sound),
+    and `?call=1` leaves the address on close so a refresh does not reopen it. `PublicChat` takes `call` (bot id +
+    source); `page.tsx` passes source `public` and the embed page source `widget`, both only when
+    `jawaf_bot.voice_enabled` (read off the row the page already loads; voice off = nothing shows). The widget hosts
+    the call INSIDE its iframe (/j/<slug>/embed is a page of this app): widget.js already gives the iframe
+    `allow="microphone"`, the page's `Permissions-Policy: microphone=(self)` allows the app's own origin, the call
+    setup sets the partitioned visitor cookie for `widget`, and the runtime proxy is same-origin to the iframe.
+    `call-stage.tsx`: visitor mode's outcome is a thank-you ("Thank you for calling <business>.", "Send again" if the
+    report failed, no saving words, no dashboard link); practice mode unchanged. No session / rail / ROUTES imports.
+    OPEN: Safari's third-party cookie rules in the widget iframe (the partitioned cookie) - if it is dropped,
+    reportJawafCall cannot match the visitor and the call shows "has not reached <business> yet"; check on a test page.
 - [ ] **12. Lead: typecheck, browser pass, commit via the picker**
   - Acceptance: scoped tsc exit 0; one Chrome pass (Playground call, Conversations, Bookings, Settings, public page)
     at desktop and 390px; no em / en dashes; commit offered.

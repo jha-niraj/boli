@@ -85,7 +85,7 @@ function useSideColumnWidth() {
 }
 
 export function SideColumn({
-    open, tab, onTab, onClose, bodies, headerHeight, top,
+    open, tab, onTab, onClose, bodies, headerHeight, top, peek,
 }: {
     open: boolean
     tab: SideTab
@@ -96,6 +96,8 @@ export function SideColumn({
     headerHeight?: number
     /** Above the tabs' bodies: the card waiting on the person (AGENTS.md section 12), gone once answered. */
     top?: ReactNode
+    /** A quick look at a row (task 6): shown in place of the tab's body; the tabs stay mounted underneath. */
+    peek?: ReactNode
 }) {
     const reduced = useReducedMotion()
     const { width, viewport, setWidth } = useSideColumnWidth()
@@ -173,7 +175,10 @@ export function SideColumn({
                         </div>
 
                         {top}
-                        <SideBodiesView tab={tab} bodies={bodies} />
+                        {peek}
+                        <div className={cn('flex min-h-0 flex-1 flex-col', peek ? 'hidden' : undefined)}>
+                            <SideBodiesView tab={tab} bodies={bodies} />
+                        </div>
                     </aside>
                 </motion.div>
             )}

@@ -11,6 +11,7 @@ import { cn } from "@repo/ui/lib/utils"
 import type { JawafAnswerSource } from "@/types/jawaf"
 import type { JawafPublicBot, JawafPublicFrame, JawafPublicMessage, JawafPublicRestore } from "@/types/jawaf-public"
 import { AnswerText } from "./answer-text"
+import { CallUs, type PublicCallTarget } from "./call-us"
 import { JawafComposer } from "./composer"
 import { ContactCard, ReachUsCard } from "./contact-card"
 import { BusinessLogo } from "./logo"
@@ -107,14 +108,16 @@ const BUBBLE = "w-fit max-w-full rounded-2xl rounded-tl-md border border-neutral
 /**
  * `variant="embed"`: the website bubble's panel (/j/<slug>/embed, task I2) - the chat fills the iframe, the card moves
  * into the About sheet, and a Close button asks the bubble (on `host`, the website's origin) to close the panel.
+ * `call`: the bot has Voice on - "Call us" sits just above the composer (plan/main/jawaf/jawaf-voice.md task 11).
  */
-export function PublicChat({ bot, restore, src, card, variant = "page", host = null }: {
+export function PublicChat({ bot, restore, src, card, variant = "page", host = null, call = null }: {
     bot: JawafPublicBot
     restore: JawafPublicRestore
     src: "link" | "qr" | "widget"
     card: ReactNode
     variant?: "page" | "embed"
     host?: string | null
+    call?: PublicCallTarget | null
 }) {
     const base = `/j/${bot.slug}/api`
     const embed = variant === "embed"
@@ -358,6 +361,7 @@ export function PublicChat({ bot, restore, src, card, variant = "page", host = n
                 </ScrollArea>
 
                 <div className={embed ? "shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2" : "sticky bottom-0 z-10 rounded-b-3xl bg-boli-ground/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:static lg:bg-transparent lg:pb-3 lg:backdrop-blur-none dark:bg-[#121314]/95 lg:dark:bg-transparent"}>
+                    {call ? <CallUs bot={bot} target={call} /> : null}
                     <JawafComposer ref={composer} value={draft} onChange={setDraft} onSend={() => void send(draft)} busy={!!pending} speechEndpoint={`${base}/speech`} />
                 </div>
             </section>

@@ -15,7 +15,7 @@ import { BoliStatus } from "@repo/brand/status/status-screen"
  * bot's PUBLIC fields (lib/jawaf/public.ts) and the visitor's last conversation (HttpOnly cookie, 30 days, this path).
  */
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ src?: string | string[] }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ src?: string | string[]; call?: string | string[] }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params
@@ -53,12 +53,15 @@ export default async function JawafPublicPage({ params, searchParams }: Props) {
     const [bot, restore] = await Promise.all([loadPublicBot(slug), restoreConversation(row, readVisitorId(jar.get(VISITOR_COOKIE)?.value))])
     if (!bot) notFound()
     const src = (Array.isArray(sp.src) ? sp.src[0] : sp.src) === "qr" ? "qr" : "link"
+    // Voice on: "Call us" (plan/main/jawaf/jawaf-voice.md task 11). `?call=1` opens the call at once, behind one tap.
+    const askFirst = (Array.isArray(sp.call) ? sp.call[0] : sp.call) === "1"
+    const call = row.voiceEnabled ? { botId: row.id, source: "public" as const, askFirst } : null
 
     return (
         <JawafThemeRoot theme={bot.theme} accent={bot.accent} accentInk={bot.accentInk}>
             {bot.demo ? <DemoRibbon slug={bot.slug} /> : null}
             <JawafCover bot={bot} />
-            <PublicChat bot={bot} restore={restore} src={src} card={<BusinessCard bot={bot} />} />
+            <PublicChat bot={bot} restore={restore} src={src} card={<BusinessCard bot={bot} />} call={call} />
         </JawafThemeRoot>
     )
 }

@@ -13,8 +13,8 @@ import { CallController } from "./call-controller"
 import { announcement, IDLE, IN_CALL, RING_SECONDS, type Caption, type CallState, type MicProblem } from "./call-machine"
 
 /**
- * A voice call to a Jawaf bot, drawn for any container (the Playground's sheet now; the public page and the widget
- * later). The agent speaks AS the business: the screen names the business, never "the agent". One frame for every
+ * A voice call to a Jawaf bot, drawn for any container (the Playground's sheet; "Call us" on the public page and in
+ * the widget, components/jawaf/public/call-us.tsx). The agent speaks AS the business: the screen names the business, never "the agent". One frame for every
  * state, so nothing jumps while the call is on: the dial on top, what to do now (or the words as they are said) in the
  * middle, the buttons at the bottom. Mic problems and "not ready" reasons are designed states with a way out.
  *
@@ -226,7 +226,7 @@ function Middle({ state, call, name, mode }: { state: CallState; call: CallContr
         return (
             <>
                 <Captions captions={state.captions} live={state.phase === "live"} name={name} />
-                <div className="shrink-0 border-t border-neutral-200 px-4 py-3 dark:border-neutral-800">{over ? <Outcome state={state} call={call} /> : <Speaking state={state} name={name} />}</div>
+                <div className="shrink-0 border-t border-neutral-200 px-4 py-3 dark:border-neutral-800">{over ? <Outcome state={state} call={call} name={name} mode={mode} /> : <Speaking state={state} name={name} />}</div>
             </>
         )
     }
@@ -241,7 +241,7 @@ function Middle({ state, call, name, mode }: { state: CallState; call: CallContr
                         {steps.map((step, i) => <li key={step} className="flex gap-3"><span className="tabular-nums text-neutral-500 dark:text-neutral-400">{i + 1}</span>{step}</li>)}
                     </ol>
                 ) : null}
-                {over ? <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800"><Outcome state={state} call={call} /></div> : null}
+                {over ? <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800"><Outcome state={state} call={call} name={name} mode={mode} /></div> : null}
             </div>
         </ScrollArea>
     )
@@ -289,11 +289,27 @@ function Speaking({ state, name }: { state: CallState; name: string }) {
     return <p className="flex min-w-0 items-center gap-2.5 text-sm text-neutral-800 dark:text-neutral-200"><span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dot)} /><span className="truncate">{text}</span></p>
 }
 
-/** Where the call went. Says only what has happened. */
-function Outcome({ state, call }: { state: CallState; call: CallController }) {
+/**
+ * Where the call went. Says only what has happened. A visitor is not told about saving (the business keeps the call,
+ * not them): a short thank-you, and a quiet way to send it again if it did not reach the business.
+ */
+function Outcome({ state, call, name, mode }: { state: CallState; call: CallController; name: string; mode: CallStageProps["mode"] }) {
     const { status } = state.save
     const cut = state.phase === "lost" && state.captions.length > 0
     if (status === "none") return null
+    if (mode === "visitor") {
+        return (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium leading-6 text-neutral-900 dark:text-white">Thank you for calling {name}.</p>
+                    {status === "failed"
+                        ? <p className="text-xs leading-5 text-neutral-600 dark:text-neutral-400">Your call has not reached {name} yet.</p>
+                        : cut ? <p className="text-xs leading-5 text-neutral-600 dark:text-neutral-400">The line dropped. Call again if you were not finished.</p> : null}
+                </div>
+                {status === "failed" ? <Button type="button" size="sm" variant="outline" onClick={call.saveAgain} className="cursor-pointer">Send again</Button> : null}
+            </div>
+        )
+    }
     if (status === "failed") {
         return (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

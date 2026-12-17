@@ -8,7 +8,10 @@ import { cn } from '@repo/ui/lib/utils'
 import { SpinnerDots } from '@repo/brand/loaders/spinners'
 import { cardStateWord } from '@/lib/ai/cards'
 import type { KuraCard, KuraCardState, KuraOutcome, KuraPart, KuraRecordRow, KuraRecords } from '@/lib/ai/protocol'
+import { isPeekKind } from '@/lib/ai/types'
 import { SKY_TEXT } from '@/components/platform/sky'
+import { useKuraCardContext } from './kura-card-context'
+import { TimeForm } from './kura-peek'
 
 /**
  * Kura's tool parts: the tool line, rows a tool found (web sources are rows with a `url`, opened in a new tab), the outcome of a pressed card, the one-line pointer to a card
@@ -32,9 +35,15 @@ export function ToolLine({ part }: { part: Extract<KuraPart, { type: 'tool' }> }
 
 const plural = (n: number) => n.toLocaleString('en-GB')
 
-/** Rows a tool found, under the reply. About ten show, then the list scrolls inside its own box. */
+/**
+ * Rows a tool found, under the reply. About ten show, then the list scrolls inside its own box. Rows that stand for
+ * something carry their number (the person and Kura both say "row 2"; the model never sees ids), and a chat, call,
+ * contact or booking opens a quick look in the right column.
+ */
 export function RecordsList({ records }: { records: KuraRecords }) {
+    const { onPeek } = useKuraCardContext()
     const total = records.total ?? records.rows.length
+    const numbered = records.rows.some((r) => r.ref)
     if (!records.rows.length) return null
     return (
         <section aria-label={records.title} className={cn(BOX, 'overflow-hidden')}>
@@ -54,8 +63,22 @@ export function RecordsList({ records }: { records: KuraRecords }) {
                                     <RowText row={r} link />
                                     <ExternalLink aria-hidden className="h-3.5 w-3.5 shrink-0 text-neutral-500 group-hover:text-neutral-900 dark:group-hover:text-white" />
                                 </a>
+                            ) : r.ref && isPeekKind(r.ref.kind) ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => { if (r.ref) onPeek(r.ref) }}
+                                    className="-mx-2 flex h-auto w-[calc(100%+1rem)] min-w-0 cursor-pointer items-center justify-start gap-3 rounded-xl px-2 py-2.5 text-left font-normal"
+                                    data-sheet-keep-open
+                                >
+                                    <RowNumber n={i + 1} />
+                                    <RowText row={r} />
+                                    {r.meta ? <span className="max-w-[45%] shrink-0 truncate text-xs tabular-nums text-neutral-600 dark:text-neutral-400">{r.meta}</span> : null}
+                                    <PanelRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
+                                </Button>
                             ) : (
                                 <div className="flex min-w-0 items-center gap-3 py-2.5">
+                                    {numbered ? <RowNumber n={i + 1} /> : null}
                                     <RowText row={r} />
                                     {r.meta ? <span className="max-w-[45%] shrink-0 truncate text-xs tabular-nums text-neutral-600 dark:text-neutral-400">{r.meta}</span> : null}
                                 </div>
@@ -73,6 +96,10 @@ export function RecordsList({ records }: { records: KuraRecords }) {
             ) : null}
         </section>
     )
+}
+
+function RowNumber({ n }: { n: number }) {
+    return <span aria-label={`Row ${n}`} className="w-5 shrink-0 text-right text-xs tabular-nums text-neutral-500 dark:text-neutral-400">{n}</span>
 }
 
 function RowText({ row, link }: { row: KuraRecordRow; link?: boolean }) {
@@ -172,6 +199,13 @@ export function KuraCardView({ card, busy, onPress }: { card: KuraCard; busy: bo
                 </dl>
             ) : null}
             {card.summary ? <p className="mt-2.5 text-xs leading-5 text-neutral-600 dark:text-neutral-400">{card.summary}</p> : null}
+            {card.form ? (
+                // A form card (move a booking): its yes carries the picked time, so a typed yes does not count.
+                <>
+                    <TimeForm card={card} busy={busy} onPress={onPress} />
+                    <p className="mt-3 text-xs text-neutral-600 dark:text-neutral-400">Nothing changes until you press <span className={SKY_TEXT}>{card.confirmLabel}</span>.</p>
+                </>
+            ) : <>
             <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant={card.danger ? 'destructive' : 'default'} disabled={busy} className="cursor-pointer" onClick={() => onPress(card.id, 'confirm', card.confirmLabel)}>
                     {card.confirmLabel}
@@ -181,6 +215,7 @@ export function KuraCardView({ card, busy, onPress }: { card: KuraCard; busy: bo
                 </Button>
             </div>
             <p className="mt-3 text-xs text-neutral-600 dark:text-neutral-400">Nothing changes until you press <span className={SKY_TEXT}>{card.confirmLabel}</span>. Typing yes works too.</p>
+            </>}
         </div>
     )
 }

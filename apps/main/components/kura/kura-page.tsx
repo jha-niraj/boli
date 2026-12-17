@@ -28,6 +28,8 @@ import { useKuraSettings } from './use-kura-settings'
 import { useKuraBot } from './kura-bot.store'
 import { latestOpenCard } from './kura-chat-parts'
 import { CardPanel } from './kura-parts'
+import { PeekPanel } from './kura-peek'
+import type { KuraRef } from '@/lib/ai/protocol'
 import { KuraCardContext, type KuraCardContextValue } from './kura-card-context'
 
 /**
@@ -173,6 +175,10 @@ export function KuraPage({
         onCardRef.current = () => { if (isWide) setColumn(true) }
     }, [isWide, setColumn])
 
+    // ── A row's quick look (task 6): in the column (wide) or the side sheet (phone), in place of the tab's body. ──
+    const [peek, setPeek] = useState<KuraRef | null>(null)
+    const [sheetOpen, setSheetOpen] = useState(false)
+
     // ── The one answerable card: open, on the latest reply. Wide: in the column with a pointer in the chat; phone: in
     // the chat under its pointer. Never over the composer, never disabling it. ──
     const liveCard = latestOpenCard(messages)
@@ -185,6 +191,11 @@ export function KuraPage({
         busy: streaming,
         onPress,
         onOpenCard: () => setColumn(true),
+        onPeek: (ref: KuraRef) => {
+            setPeek(ref)
+            if (isWide) setColumn(true)
+            else setSheetOpen(true)
+        },
     }), [liveCard?.card.id, isWide, streaming, onPress, setColumn])
 
     // ── Header height, measured, so the column's header rule meets the chat's frame rule. ──
@@ -203,10 +214,10 @@ export function KuraPage({
         return () => ro.disconnect()
     }, [isWide])
 
-    // ── Phone: the same tabs in one sheet. ──
-    const [sheetOpen, setSheetOpen] = useState(false)
+    // ── Phone: the same tabs in one sheet (its state sits with the quick look's, above). ──
     const showTab = useCallback((t: SideTab) => {
         setTab(t)
+        setPeek(null)
         if (isWide) setColumn(true)
         else setSheetOpen(true)
     }, [isWide, setColumn])
@@ -221,6 +232,7 @@ export function KuraPage({
     const bridge = useMemo(() => ({
         open: (id: string) => {
             setSheetOpen(false)
+            setPeek(null)
             if (useKuraChat.getState().conversationId === id) return
             openConversation(id).catch(() => undefined)
         },
@@ -297,24 +309,25 @@ export function KuraPage({
                     <SideColumn
                         open={columnOpen}
                         tab={tab}
-                        onTab={setTab}
+                        onTab={(t) => { setTab(t); setPeek(null) }}
                         onClose={() => setColumn(false)}
                         bodies={bodies}
                         headerHeight={headerHeight}
                         top={liveCard ? <CardPanel card={liveCard.card} busy={streaming} onPress={onPress} /> : null}
+                        peek={peek ? <PeekPanel key={`${peek.kind}-${peek.id}`} peek={peek} onClose={() => setPeek(null)} /> : null}
                     />
                 )}
             </div>
 
             {!isWide && (
-                <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+                <Sheet open={sheetOpen} onOpenChange={setSheetOpen} onExitComplete={() => setPeek(null)}>
                     <SheetContent side="right" resizable={false} className="flex h-[100dvh] w-full flex-col gap-0 p-0 sm:max-w-md">
                         <SheetTitle className="sr-only">Kura side panel</SheetTitle>
                         <SheetDescription className="sr-only">Settings, code and what needs you</SheetDescription>
                         <div className="flex min-h-12 shrink-0 items-center border-b border-neutral-200 px-3 pr-12 dark:border-neutral-800">
-                            <SideTabsStrip tab={tab} onTab={setTab} />
+                            <SideTabsStrip tab={tab} onTab={(t) => { setTab(t); setPeek(null) }} />
                         </div>
-                        <SideBodiesView tab={tab} bodies={bodies} />
+                        {peek ? <PeekPanel key={`${peek.kind}-${peek.id}`} peek={peek} onClose={() => setPeek(null)} /> : <SideBodiesView tab={tab} bodies={bodies} />}
                     </SheetContent>
                 </Sheet>
             )}
