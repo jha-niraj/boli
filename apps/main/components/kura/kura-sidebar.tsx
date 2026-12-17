@@ -195,7 +195,9 @@ function HistoryRow({ row, current, onRemove }: { row: ConversationRow; current:
             >
                 <span className="min-w-0 truncate">{row.title || 'Untitled chat'}</span>
             </AppLink>
-            <div className="flex shrink-0 items-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+            {/* Owner, 2026-12-17: the title runs to the end of the row; on a desktop the buttons take space only on
+                hover, focus or while one of their popovers is open (invisible buttons used to cut titles short). */}
+            <div className="flex shrink-0 items-center lg:hidden lg:group-hover:flex lg:group-focus-within:flex lg:group-has-[[data-state=open]]:flex">
                 <Popover open={renaming} onOpenChange={(o) => { setRenaming(o); if (o) setName(row.title) }}>
                     <PopoverTrigger asChild>
                         <Button type="button" variant="ghost" size="icon-sm" aria-label="Rename chat" title="Rename" className="h-7 w-7 cursor-pointer rounded-lg">

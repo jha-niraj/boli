@@ -161,14 +161,21 @@ export async function POST(req: Request): Promise<Response> {
     // Reply in the person's own script (task 3b). Only a clear Nepali or mixed message gets a line: an English
     // guess must never push a Romanized question into English. A press replies in the script of what they last typed.
     const typedText = press ? lastTypedText(historyRows?.rows ?? []) : userText
-    const script = typedText ? detectScript(typedText).script : 'english'
+    const scriptInfo = typedText ? detectScript(typedText) : null
+    const script = scriptInfo?.script ?? 'english'
+    // Plain English (3+ words, not one Nepali word) also gets its line, so an English question after a Romanized chat
+    // is answered in English (browser pass 2026-12-17: it carried the earlier script over).
+    const plainEnglish = script === 'english' && !!scriptInfo && scriptInfo.romanizedShare === 0 && (typedText?.match(/[a-z]+/gi)?.length ?? 0) >= 3
+    // Romanized: their own words are the example to match (a description alone lost to English tool results, build 3).
+    const romanizedExample = script === 'romanized' && typedText ? ` Write it in Latin letters the way they wrote: "${typedText.replace(/\s+/g, ' ').trim().slice(0, 80)}".` : ''
+    const replyLine = script !== 'english' ? scriptInstruction(script).replace('the visitor', 'they') + romanizedExample : plainEnglish ? 'Their latest message is in English: reply in English.' : undefined
     const context = turnContext({
         name: me.name,
         workspace: ws.name,
         bot,
         botCount: bots.length,
         page: PAGE,
-        reply: script === 'english' ? undefined : scriptInstruction(script).replace('the visitor', 'they'),
+        reply: replyLine,
         outcome: !outcome ? undefined : outcome.ok
             ? `The person pressed the card and Boli has just done it: ${outcome.text}. It is already on the screen. Do not show a card for it again.`
             : `The person pressed the card, but Boli refused and NOTHING was changed: ${outcome.text}`,
@@ -230,6 +237,7 @@ export async function POST(req: Request): Promise<Response> {
                 maxSteps: MAX_STEPS,
                 botChosen: bot !== null,
                 botActive: () => bot !== null || state.autoBot !== null,
+                replyLine,
                 cardShown: () => state.cardShown,
                 abortSignal: req.signal,
             }, emit)

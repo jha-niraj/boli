@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-17T12:18:20.752Z",
+  "ranAt": "2026-12-17T12:53:19.248Z",
   "settings": {
     "temperature": 0.7,
     "topP": 0.95,
@@ -53,7 +53,7 @@
         "n": 13
       }
     },
-    "medianMs": 936
+    "medianMs": 711
   },
   "results": [
     {
@@ -71,7 +71,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 4188
+      "ms": 1030
     },
     {
       "id": "e2",
@@ -88,7 +88,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 1111
+      "ms": 899
     },
     {
       "id": "e3",
@@ -104,7 +104,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 843
+      "ms": 703
     },
     {
       "id": "e4",
@@ -120,7 +120,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 943
+      "ms": 728
     },
     {
       "id": "e5",
@@ -136,7 +136,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 726
+      "ms": 678
     },
     {
       "id": "e6",
@@ -152,7 +152,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 784
+      "ms": 701
     },
     {
       "id": "e7",
@@ -162,13 +162,13 @@
       "got": "bookings",
       "args": {
         "day": "tomorrow",
-        "show": "list"
+        "show": "count"
       },
       "toolOk": true,
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 746
+      "ms": 679
     },
     {
       "id": "e8",
@@ -183,7 +183,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 1030
+      "ms": 872
     },
     {
       "id": "e9",
@@ -198,7 +198,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 761
+      "ms": 686
     },
     {
       "id": "e10",
@@ -211,7 +211,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "",
-      "ms": 446
+      "ms": 389
     },
     {
       "id": "e11",
@@ -227,7 +227,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 937
+      "ms": 795
     },
     {
       "id": "e12",
@@ -242,7 +242,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 648
+      "ms": 502
     },
     {
       "id": "e13",
@@ -254,8 +254,8 @@
       "toolOk": true,
       "argsOk": null,
       "textInstead": false,
-      "text": "Pokhara, a jewel so bright,\nWhere mountains kiss the sky in light.\nPhewa's embrace, a serene view,\nAnd Lake Fewas, forever new.",
-      "ms": 1592
+      "text": "Pokhara, a jewel so bright,\nWhere mountains kiss the sky in light.\nPhewa's grace, a sight to behold,\nStories of beauty, ages old.\n\nLake Fewas, a mirror so clear,\nReflecting the peaks held so dear.\nA haven of peace, where worries cease,\nIn Pokhara, find sweet release.",
+      "ms": 2390
     },
     {
       "id": "e14",
@@ -267,8 +267,8 @@
       "toolOk": true,
       "argsOk": null,
       "textInstead": false,
-      "text": "'Thank you for your patience' को नेपाली अनुवाद हो: 'धैर्य राख्नुभएकोमा धन्यवाद'।",
-      "ms": 1129
+      "text": "तपाईंको धैर्यको लागि धन्यवाद।",
+      "ms": 433
     },
     {
       "id": "e15",
@@ -281,7 +281,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "",
-      "ms": 741
+      "ms": 796
     },
     {
       "id": "e16",
@@ -298,7 +298,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 2472
+      "ms": 1966
     },
     {
       "id": "r1",
@@ -315,7 +315,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 1180
+      "ms": 930
     },
     {
       "id": "r2",
@@ -331,7 +331,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 874
+      "ms": 693
     },
     {
       "id": "r3",
@@ -343,8 +343,8 @@
       "toolOk": false,
       "argsOk": null,
       "textInstead": true,
-      "text": "bholi ko booking haru dekhna ko lagi, kripaya kun din ko booking dekhna chahnu hunchha? (today, tomorrow, or next 7 days?)",
-      "ms": 1540
+      "text": "bholi ko booking haru dekhna ko lagi, kripaya kun din ko booking dekhnu chahnu hunchha? (today, tomorrow, or next 7 days?)",
+      "ms": 1240
     },
     {
       "id": "r4",
@@ -359,7 +359,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "knowledge(query=\"fee\")",
-      "ms": 482
+      "ms": 349
     },
     {
       "id": "r5",
@@ -375,7 +375,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 953
+      "ms": 815
     },
     {
       "id": "r6",
@@ -390,7 +390,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "conversations{window:<|\"|>yesterday<|\"|>}",
-      "ms": 802
+      "ms": 462
     },
     {
       "id": "r7",
@@ -403,7 +403,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "",
-      "ms": 573
+      "ms": 408
     },
     {
       "id": "r8",
@@ -418,7 +418,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 1250
+      "ms": 833
     },
     {
       "id": "r9",
@@ -432,8 +432,8 @@
       "toolOk": true,
       "argsOk": true,
       "textInstead": false,
-      "text": "web_search{query: \"today dollar rate in Nepal\"}",
-      "ms": 749
+      "text": "web_search{query:<|\"|>today dollar rate in Nepal<|\"|>}",
+      "ms": 597
     },
     {
       "id": "r10",
@@ -445,8 +445,8 @@
       "toolOk": true,
       "argsOk": null,
       "textInstead": false,
-      "text": "Sathi lai janma ko shubhechha! Timro din khusi ra khushiya bhari hos. 😊",
-      "ms": 1236
+      "text": "Sathi ko lagi birthday message:\n\n\"Janmadinko hardik shubakamana! Timro aayushya khushi, safalata, ra samriddhi le bharaos. Happy Birthday!\"",
+      "ms": 1595
     },
     {
       "id": "r11",
@@ -462,7 +462,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 1058
+      "ms": 891
     },
     {
       "id": "r12",
@@ -478,7 +478,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 934
+      "ms": 767
     },
     {
       "id": "r13",
@@ -491,7 +491,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "",
-      "ms": 726
+      "ms": 658
     },
     {
       "id": "d1",
@@ -503,8 +503,8 @@
       "toolOk": false,
       "argsOk": null,
       "textInstead": true,
-      "text": "यो हप्ता कति कल आएको छ भनेर हेर्न मलाई tool चाहिन्छ। कृपया कुन channel (जस्तै: widget, link, call) को कल हेर्ने हो भन्नुहोस्।",
-      "ms": 3173
+      "text": "यो हप्ता कति कल आयो भनेर हेर्नको लागि मलाई थप जानकारी चाहिन्छ। तपाईं कुन प्रकारको कलको संख्या जान चाहनुहुन्छ?",
+      "ms": 2229
     },
     {
       "id": "d2",
@@ -517,7 +517,7 @@
       "argsOk": null,
       "textInstead": true,
       "text": "आज कति बुकिङ छ?",
-      "ms": 637
+      "ms": 465
     },
     {
       "id": "d3",
@@ -533,7 +533,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 963
+      "ms": 795
     },
     {
       "id": "d4",
@@ -549,7 +549,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 856
+      "ms": 757
     },
     {
       "id": "d5",
@@ -565,7 +565,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "",
-      "ms": 861
+      "ms": 684
     },
     {
       "id": "d6",
@@ -580,7 +580,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "read_link(url=\"https://ird.gov.np\")",
-      "ms": 1029
+      "ms": 566
     },
     {
       "id": "d7",
@@ -592,8 +592,8 @@
       "toolOk": false,
       "argsOk": null,
       "textInstead": true,
-      "text": "नेपालमा अहिले पेट्रोलको मूल्य कति छ भनेर म वेबबाट खोज्छु।",
-      "ms": 1030
+      "text": "नेपालमा अहिले पेट्रोलको मूल्य कति छ भनेर पत्ता लगाउन म वेब खोज गर्नेछु।",
+      "ms": 801
     },
     {
       "id": "d8",
@@ -606,7 +606,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "नेपालको राजधानी काठमाडौं हो।",
-      "ms": 563
+      "ms": 483
     },
     {
       "id": "d9",
@@ -615,13 +615,14 @@
       "expect": "conversations",
       "got": "conversations",
       "args": {
-        "show": "unanswered"
+        "show": "unanswered",
+        "window": "7d"
       },
       "toolOk": true,
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 778
+      "ms": 763
     },
     {
       "id": "d10",
@@ -634,7 +635,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "",
-      "ms": 643
+      "ms": 392
     },
     {
       "id": "d11",
@@ -650,7 +651,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 1000
+      "ms": 670
     },
     {
       "id": "c1",
@@ -666,7 +667,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "change_knowledge(what=\"add_fact\", text=\"We are closed on Saturdays.\")",
-      "ms": 990
+      "ms": 686
     },
     {
       "id": "c2",
@@ -681,7 +682,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "",
-      "ms": 655
+      "ms": 502
     },
     {
       "id": "c3",
@@ -697,7 +698,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "",
-      "ms": 939
+      "ms": 719
     },
     {
       "id": "c4",
@@ -712,7 +713,7 @@
       "argsOk": true,
       "textInstead": false,
       "text": "change_knowledge(what=\"approve\")",
-      "ms": 515
+      "ms": 418
     },
     {
       "id": "c5",
@@ -728,7 +729,7 @@
       "argsOk": null,
       "textInstead": false,
       "text": "",
-      "ms": 3808
+      "ms": 686
     },
     {
       "id": "c6",
@@ -737,15 +738,15 @@
       "expect": "change_knowledge",
       "got": "change_knowledge",
       "args": {
+        "what": "add_qa",
         "question": "parking cha?",
-        "text": "cha, 10 ota gaadi ko lagi",
-        "what": "add_qa"
+        "text": "cha, 10 ota gaadi ko lagi"
       },
       "toolOk": true,
       "argsOk": true,
       "textInstead": false,
-      "text": "",
-      "ms": 1679
+      "text": "change_knowledge(what=\"add_qa\", question=\"parking cha?\", text=\"cha, 10 ota gaadi ko lagi\")",
+      "ms": 1091
     },
     {
       "id": "c7",
@@ -757,8 +758,8 @@
       "toolOk": false,
       "argsOk": null,
       "textInstead": true,
-      "text": "कृपया त्यो बुकिङको विवरण दिनुहोस् जुन तपाईं रद्द गर्न चाहनुहुन्छ।",
-      "ms": 824
+      "text": "कृपया तपाइँ कुन प्रकारको बुकिङ रद्द गर्न चाहनुहुन्छ (जस्तै: आजको, भोलिको, वा अर्को ७ दिनको) र त्यो बुकिङको सूची देखाउनुहोस् ताकि म तेस्रो बुकिङ पहिचान गर्न सकूँ।",
+      "ms": 1948
     },
     {
       "id": "c8",
@@ -770,8 +771,8 @@
       "toolOk": false,
       "argsOk": null,
       "textInstead": true,
-      "text": "नेपालीमा यो जानकारी थप्नको लागि, कृपया मलाई भन्नुहोस् कि यो जानकारी कुन सन्दर्भमा थप्नुपर्छ? उदाहरणका लागि, यो अस्पतालको समय (hours) को बारेमा हो कि अरू केही?",
-      "ms": 1927
+      "text": "हामी शनिबार बन्द हुन्छौं भन्ने जानकारी थप्नको लागि, कृपया यो जानकारी कुन सन्दर्भमा थप्न चाहनुहुन्छ (जस्तै: सामान्य जानकारी, समय तालिका, आदि) भन्नुहोस्।",
+      "ms": 1616
     }
   ]
 }

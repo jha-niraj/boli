@@ -207,7 +207,8 @@ export function KuraCardView({ card, busy, onPress }: { card: KuraCard; busy: bo
                 </>
             ) : <>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button type="button" size="sm" variant={card.danger ? 'destructive' : 'default'} disabled={busy} className="cursor-pointer" onClick={() => onPress(card.id, 'confirm', card.confirmLabel)}>
+                {/* Boli: crimson only for the logo dot and real errors (apps/main/CLAUDE.md) - a cancel is said in words, not red. */}
+                <Button type="button" size="sm" variant="default" disabled={busy} className="cursor-pointer" onClick={() => onPress(card.id, 'confirm', card.confirmLabel)}>
                     {card.confirmLabel}
                 </Button>
                 <Button type="button" size="sm" variant="ghost" disabled={busy} className="cursor-pointer" onClick={() => onPress(card.id, 'cancel', card.cancelLabel ?? 'Not now')}>

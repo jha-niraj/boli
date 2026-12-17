@@ -42,6 +42,9 @@ export interface KuraTurnOptions {
     botChosen: boolean
     /** A bot is in play right now: chosen by the chip, or picked by choose_bot during this turn (tool-specs.ts kuraToolsFor). */
     botActive: () => boolean
+    /** The reply's language and script, repeated after tool results (browser pass 2026-12-17: an English tool result
+     * read last pulled Romanized questions into Devanagari or English). */
+    replyLine?: string
     /** True once a tool put a card on screen this turn. */
     cardShown: () => boolean
     abortSignal: AbortSignal
@@ -112,7 +115,11 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
             toolOrder: KURA_TOOL_ORDER,
             activeTools: [...kuraToolsFor(opts.botChosen)],
             stopWhen: [isStepCount(opts.maxSteps), () => opts.cardShown()],
-            prepareStep: () => ({ activeTools: kuraToolsFor(opts.botActive()).filter((t) => !outages.has(t)) }),
+            prepareStep: ({ stepNumber, messages }) => ({
+                activeTools: kuraToolsFor(opts.botActive()).filter((t) => !outages.has(t)),
+                // After a tool ran, the reply's script goes last, after the tool results (appended: the cached prefix stays).
+                ...(stepNumber > 0 && opts.replyLine ? { messages: [...messages, { role: 'system' as const, content: opts.replyLine }] } : {}),
+            }),
             // With a bot chosen, a low temperature keeps tool choice steady: the eval (scripts/kura-tools-eval.mts,
             // 2026-12-17) went from answering 1 in 36 data questions with an invented number at 0.7 to none at 0.2.
             temperature: opts.botChosen ? Math.min(opts.settings.temperature, KURA_DATA_TEMPERATURE) : opts.settings.temperature,

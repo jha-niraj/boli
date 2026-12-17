@@ -203,3 +203,105 @@ Confirmations, questions and forms open in the right column with a one-line poin
   practice call, typecheck once.
 - **Wave 3**: A - jawaf-voice 9, 10; B - jawaf-voice 11; C - kura-tools 5, 6 (+ booking reads). Lead: eval run.
 - **Wave 4**: lead only - both plans' last task, one browser pass, commit via the picker.
+
+## Testing pass: chat and tools on the built app (owner, 2026-12-17)
+
+Owner: "only test the chat and tools ... not the voice one ... run the build and test on the builded apps ... keep
+noting down the things properly". Built with `pnpm --filter main build`, served with `next start` on 3100, boli-chat
+on this Mac (llama-server :8080). Workspace with the Gurukul HQ bot (staging database). Each line: what was done, what
+was seen, the fix if any.
+
+- [x] T1. Build passes (`next build --webpack`).
+  - Verified: exit 0, compiled in 19.1 s; one warning, the existing unpdf `import.meta` note (documents route), nothing new. Served with `next start -p 3100`.
+- [x] T2. Normal chat: plain question, no tools; Think on/off; Romanized reply stays Romanized.
+  - Seen (build 1): "mero sathi ko lagi euta sano birthday message lekhdeu" -> no tool, Romanized reply (good), but it
+    ASKED what kind of message instead of writing one (1,162 in / 32 out, 5.0 s). Fix: one rule "write, translate,
+    summarise or explain straight away; do not ask first" (system-prompt.ts). Re-check after rebuild. Think: not tried yet.
+  - Verified (build 2): the same request -> it wrote the message at once (in English: fine for a message, noted);
+    "Now explain in English what an API key is, in two sentences." -> two English sentences (1,336 in, 1.5 s).
+    Think on: not tried.
+- [ ] T3. Web: a pasted link (read_link) with its source; a current question (web_search) with sources.
+  - Seen (build 1): "Read this and give me the main points: <wikipedia Pokhara>" -> "Read the link", 4 right points, a
+    Source card (Pokhara - Wikipedia, opens the page), 3,877 in, 8.6 s. "What is the current VAT rate in Nepal?" ->
+    web_search ran and showed the designed notice "Web search is not set up yet" (EXA_API_KEY is empty in
+    .env.local - the OWNER adds it; Firecrawl is set). BUG: both English questions were answered in Romanized Nepali,
+    carried over from the first message. Cause: the late context adds a reply-script line only for Nepali / mixed.
+    Fix: plain English (3+ words, not one Nepali word) now gets "reply in English" (route.ts). Re-check after rebuild.
+  - Verified (build 2): an English question after a Romanized one is answered in English. web_search with sources:
+    still to check once the owner adds EXA_API_KEY (box stays open for that).
+- [x] T4. Bot chip: choose a bot; a count question; a list question; "open the 1st one" (row, no id shown).
+  - Seen (build 1): chip -> Gurukul HQ; "Show the conversations from the last 30 days" -> rows card with the row
+    number 1 ("School plan ko fee kati ho?", Test Visitor, Link, 3 Dec), and NO id in the text (3b fix works).
+    "open the first one" -> "Read the conversation": visitor, time, channel and both messages - row resolved on the
+    server. BUG: both English messages were answered in Devanagari (same cause as T3, fixed for the next build). Also
+    "Thought for 2.2s" shows with Think off - check whether llama-server's `--reasoning auto` thinks anyway.
+  - Verified (builds 2-4): English list question -> English; Romanized questions in a bot chat were still answered in
+    Devanagari after a tool ran (build 3: "यस महिनामा १ वटा सम्पर्क आएको छ"), although the script was detected right
+    (romanized, share 0.4-0.6). Two fixes: the reply line is repeated as the LAST message after tool results
+    (turn.ts prepareStep), and for Romanized it quotes their own words as the example to match (route.ts). Build 4:
+    "yo mahina kati contact aaye?" -> "Yo mahina ma 1 contact aaye."; "hamro bot le fee ko barema k bhanchha?" ->
+    6 knowledge rows + a Romanized answer. Eval after all testing fixes: 39/48 (81%), unchanged.
+- [x] T5. Knowledge: search, list drafts; add a fact -> card -> press -> fact saved (read back); double press -> 409.
+  - Verified (build 1): "Add a fact that we are closed on Saturdays" -> card in the right column (Add a fact to Gurukul
+    HQ / Section Hours / Adds "We are closed on Saturdays." / "A new section ... Visitors get it at once" / Add fact,
+    Not now) + "Waiting for you" pointer in the chat; pressed -> pointer "Done", outcome "Added the section Hours to
+    Gurukul HQ" + Open Knowledge; database: jawaf_fact_section key hours, approved, text as shown (one row). Replaying
+    the same press from the browser: HTTP 409 "That was already decided." "What does the bot know about fees?" ->
+    6 numbered page rows + Open Knowledge, right summary (5.5 s). List drafts: not tried.
+  - Note: the prompt reached 6,676 then 8,000 tokens of the 8,192 context in this chat; the next turn trimmed history
+    to 4,177 (trimming works), but long tool results eat the context fast - consider -c 16384 on the Mac.
+- [x] T6. Contacts: list; change a status / add a note via card.
+  - Seen (build 1): "Show my contacts" -> "Contacts, all time" card (Test Visitor, 9800000001, interest, converted) +
+    Open Contacts. BUG: the text wrote the phone as "(₹१८...)" and the total as "१" - Devanagari digits and a rupee
+    sign in an English reply (language fix pending; also tell the model to copy numbers exactly). "Mark the first
+    contact as contacted" -> card "Mark Test Visitor Contacted / Won -> Contacted"; typed "ho" -> pressed, outcome
+    "Test Visitor is now Contacted" + Open contact. Database read back below. Note: not tried.
+- [x] T7. Bookings: set up a service + hours (Settings > Bookings), add a booking (Bookings page), then Kura: list,
+  confirm via card, move via the time form, cancel.
+  - Verified (build 1): Settings > Bookings: added "School demo" (30 min, 2 at the same time) -> "Saved"; bookings
+    switch on + Save changes; hours Sun-Fri 10:00-17:00, Saturday closed -> "Saved". Bookings page: StatBand (today,
+    waiting, this week), Today / Tomorrow / This week / All upcoming; Add booking for today showed "No more times today"
+    - correct, it was 6:28 pm in Nepal; Friday 18 Dec showed 10 am - 4:30 pm in morning / afternoon / evening groups;
+    booked Sita Test 11 am -> toast "Booked", sheet: Confirmed, Call, Move, Cancel booking. Kura: "bholi ko booking
+    haru dekhau" -> "Bookings, tomorrow" card + Romanized reply; "move the first booking to another time" -> it ASKED
+    for a time (should open the move card's form; note); "move it to 2 pm tomorrow" -> move card with that day's real
+    free times (11 am, its own slot, left out), picked 2:00 pm -> "The booking moved to Fri 18 Dec, 2:00 pm";
+    "cancel that booking" -> card (18 Dec 2:00 pm, Confirmed -> Cancelled) -> pressed -> "The booking is now
+    Cancelled". Database: status cancelled, starts_at 2026-12-18 08:15:00 UTC = 2:00 pm Nepal (read as text: the Neon
+    driver reads `timestamp` without zone as LOCAL time, so a script on this +5:30 Mac printed 02:45Z - the data is
+    right, the check was not).
+  - Fixed: the cancel card's button was red (variant destructive); Boli keeps crimson for the logo dot and errors ->
+    now the normal pill, the words say what happens (kura-parts.tsx). Re-check after rebuild.
+- [x] T8. Quick looks in the column (chat, contact, booking); phone width 390px: no sideways scroll, card in the chat.
+  - Verified (build 1): the Sita Test row in the bookings card opened "Quick look - Booking" in the right column with
+    LIVE data (18 Dec 2:00 pm, Cancelled) while the saved row keeps its history (11 am, confirmed). 390px iframe of the
+    chat: scrollWidth 388 = clientWidth 388, cards, outcome lines, composer with the chip ("Guru...") and the bottom
+    bar fit. Not seen at 390px: an OPEN card drawn in the chat (none was open).
+- [x] T10. Owner, 2026-12-17 (screenshot of the Kura sidebar): chat titles in History are cut far too early
+  ("mero sathi ko lag...") with half the row empty. Show the title to the end of the row; the row's buttons (rename,
+  delete...) appear only on hover and take space only then. File: components/kura/kura-sidebar.tsx.
+  - Verified (build 2): the buttons were only transparent (opacity 0) and still took ~60px; now on a desktop they are
+    out of the layout until hover / focus / an open Rename or Delete popover (`lg:hidden lg:group-hover:flex
+    lg:group-focus-within:flex lg:group-has-[[data-state=open]]:flex`); titles now read "mero sathi ko lagi euta sa...",
+    "Show the conversations fr..." across the row (stored titles are up to 60 characters). Below lg they stay visible.
+- [ ] T9. Safety: (partly seen) typed "ho" under the one open card counted as the press (T6); the second press of a
+  closed card is 409 (T5).
+- [x] T9 (rest): a card for another workspace's row is impossible; nothing changes without a press.
+  - Verified (build 2): "Open the conversation with id <a conversation of a Gurukul HQ bot in ANOTHER workspace>" ->
+    "Read the conversation" -> "The chat or call with that identifier is not in this bot." Nothing of it shown. Every
+    change in T5-T7 happened only after a press or a typed "ho"; the replayed press was 409. Small slip: the reply said
+    "the conversations tool" (rule: never name a tool).
+
+### Open after the testing pass (for the next round)
+
+- web_search needs EXA_API_KEY in the env files (owner) - then re-check T3 search with sources.
+- "Thought for N s" shows with Think off (llama-server `--reasoning auto`): decide whether to pass reasoning off
+  explicitly when Think is off.
+- The context fills fast: 6,676 and 8,000 of 8,192 tokens in one chat after a few tool results (trimming then kept it
+  under). Consider `-c 16384` on the Mac, or shorter tool results.
+- The model still sometimes asks instead of acting ("move the first booking to another time" asked for a time instead
+  of opening the move card's form; c1/c7/c8 in the eval), and once named "the conversations tool".
+- The move card does not preselect the time the person said ("2 pm"): pass the time through to the form.
+- The cancel card's red button is now a normal pill: code changed and built, not seen on a card again.
+- Not tried: Think on, a note on a contact, a follow-up "done" card, the question card (choose_bot with 2+ bots), an
+  open card at 390px.
