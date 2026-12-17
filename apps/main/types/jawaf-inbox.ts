@@ -1,5 +1,6 @@
 import type { JawafChannel, JawafContactStatus, JawafIntent, JawafScript } from "@repo/boli/jawaf"
 import type { JawafAnswerSource } from "@repo/jawaf/types"
+import type { JawafCallBrief, JawafCallTotals } from "./jawaf-call"
 
 /**
  * Jawaf > Conversations and Contacts (plan/repo/polish/jawaf-complete-round.md task B). Plain data: dates are ISO
@@ -32,6 +33,8 @@ export interface JawafConversationRow {
     handledAt: string | null
     startedAt: string
     lastAt: string
+    /** Set for a voice call (channel `call`): who called, how long, how it ended. */
+    call: JawafCallBrief | null
 }
 
 export interface JawafConversationsData {
@@ -40,6 +43,8 @@ export interface JawafConversationsData {
     capped: boolean
     rows: JawafConversationRow[]
     totals: JawafInboxTotals[]
+    /** Voice calls started in the same window (saved or not), for the band. */
+    calls: JawafCallTotals
 }
 
 export interface JawafTranscriptMessage {

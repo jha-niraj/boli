@@ -12,6 +12,8 @@ import type { KuraPart, KuraUsage } from '@/lib/ai/protocol'
 import type { ChatViewMessage } from '@/lib/ai/types'
 import { MessageActions } from './message-actions'
 import { KuraThinking } from './kura-thinking'
+import { CardPointer, KuraCardView, OutcomeLine, RecordsList, ToolLine } from './kura-parts'
+import { useKuraCardContext } from './kura-card-context'
 
 /**
  * One message. Markdown with nothing that scrolls sideways (tables and code scroll inside their own box). The model's
@@ -73,6 +75,21 @@ function MetaLine({ usage }: { usage: KuraUsage }) {
     )
 }
 
+/**
+ * A card in the transcript is ONE line (AGENTS.md section 12): the card itself waits in the right column on wide
+ * screens. On a phone (no column) the open card is drawn under its line, in the chat, so nothing covers the composer.
+ */
+function CardPart({ part }: { part: Extract<KuraPart, { type: 'card' }> }) {
+    const ctx = useKuraCardContext()
+    const live = part.state === 'open' && ctx.liveCardId === part.card.id
+    return (
+        <div className="flex w-full min-w-0 flex-col gap-2">
+            <CardPointer card={part.card} state={part.state} answer={part.answer} stale={part.state === 'open' && !live} onOpen={live && ctx.inColumn ? ctx.onOpenCard : undefined} />
+            {live && !ctx.inColumn ? <KuraCardView card={part.card} busy={ctx.busy} onPress={ctx.onPress} /> : null}
+        </div>
+    )
+}
+
 export const ChatMessage = memo(function ChatMessage({ message }: { message: ChatViewMessage }) {
     if (message.role === 'user') {
         return (
@@ -86,7 +103,7 @@ export const ChatMessage = memo(function ChatMessage({ message }: { message: Cha
 
     const thoughtPart = message.parts.find((p): p is Extract<KuraPart, { type: 'thought' }> => p.type === 'thought')
     const usagePart = message.parts.find((p): p is Extract<KuraPart, { type: 'usage' }> => p.type === 'usage')
-    const empty = !message.parts.some((p) => p.type === 'text' || p.type === 'thought')
+    const empty = !message.parts.some((p) => p.type !== 'usage' && p.type !== 'notice')
     const replyText = message.parts.filter((p): p is Extract<KuraPart, { type: 'text' }> => p.type === 'text').map((p) => p.text).join('').trim()
     const thought = thoughtPart ? { text: thoughtPart.text, ms: thoughtPart.ms, active: !!message.thinking } : null
 
@@ -105,6 +122,14 @@ export const ChatMessage = memo(function ChatMessage({ message }: { message: Cha
                 switch (p.type) {
                     case 'text':
                         return <div key={`text-${i}`} className="min-w-0 break-words"><ReactMarkdown remarkPlugins={[remarkGfm]} components={md}>{p.text}</ReactMarkdown></div>
+                    case 'tool':
+                        return <ToolLine key={`tool-${p.id}`} part={p} />
+                    case 'records':
+                        return <RecordsList key={`records-${i}`} records={p.records} />
+                    case 'outcome':
+                        return <OutcomeLine key={`outcome-${i}`} outcome={p.outcome} />
+                    case 'card':
+                        return <CardPart key={`card-${p.card.id}`} part={p} />
                     case 'notice':
                         return (
                             <div key={`notice-${i}`} className="flex min-w-0 items-start gap-1.5 text-xs text-neutral-700 dark:text-neutral-300">

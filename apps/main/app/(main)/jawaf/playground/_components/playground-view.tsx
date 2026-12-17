@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowUp, Inbox, MessageSquarePlus, Square, ThumbsDown } from "lucide-react"
+import { ArrowUp, Inbox, MessageSquarePlus, Phone, Square, ThumbsDown } from "lucide-react"
 import { Button } from "@repo/ui/components/ui/button"
 import { Page } from "@repo/ui/components/ui/page"
 import { ScrollArea } from "@repo/ui/components/ui/scroll-area"
@@ -21,6 +21,7 @@ import { formatDateTime } from "@/lib/platform-display"
 import type { JawafBot, JawafUnanswered, JawafVisitorScript } from "@/types/jawaf"
 import { JAWAF_PAGES } from "../../_components/jawaf-pages"
 import { AnswerBubble } from "./answer-bubble"
+import { PracticeCallSheet, VOICE_SETTINGS_HREF } from "./practice-call"
 import { usePlayground, type PlaygroundMsg } from "./use-playground"
 
 /** The two columns' height: the page body (fill) less nothing - both columns end at the same bottom. */
@@ -31,7 +32,7 @@ const COLUMN = "flex min-h-0 min-w-0 flex-col"
  * Unanswered and thumbs-down list on the right (a sheet on a phone). "Fix this answer" and "Answer this" open the same
  * right sheet; saving makes a Q&A the bot uses at once.
  */
-export function PlaygroundView({ bot, initialUnanswered, can }: { bot: JawafBot; initialUnanswered: JawafUnanswered[]; can: JawafCan }) {
+export function PlaygroundView({ bot, initialUnanswered, can, voiceEnabled }: { bot: JawafBot; initialUnanswered: JawafUnanswered[]; can: JawafCan; voiceEnabled: boolean }) {
     const router = useRouter()
     const queryClient = useQueryClient()
     const markedTry = React.useRef(false)
@@ -56,6 +57,7 @@ export function PlaygroundView({ bot, initialUnanswered, can }: { bot: JawafBot;
     const [sheetOpen, setSheetOpen] = React.useState(false)
     const [listOpen, setListOpen] = React.useState(false)
     const [converting, setConverting] = React.useState<string | null>(null)
+    const [callOpen, setCallOpen] = React.useState(false)
     const inputRef = React.useRef<HTMLTextAreaElement>(null)
     const endRef = React.useRef<HTMLDivElement>(null)
 
@@ -99,6 +101,10 @@ export function PlaygroundView({ bot, initialUnanswered, can }: { bot: JawafBot;
             width="full"
             body="fill"
             actions={[
+                // Practice call (plan/main/jawaf/jawaf-voice.md task 5): voice off -> the way to turn it on.
+                voiceEnabled
+                    ? { key: "call", label: "Practice call", icon: <Phone className="h-3.5 w-3.5" />, onClick: () => setCallOpen(true), variant: "outline" as const, keepSheetOpen: true }
+                    : { key: "call", label: "Turn on voice in Settings", icon: <Phone className="h-3.5 w-3.5" />, href: VOICE_SETTINGS_HREF, variant: "outline" as const },
                 { key: "new", label: "New chat", icon: <MessageSquarePlus className="h-3.5 w-3.5" />, onClick: () => { reset(); setDraft(""); inputRef.current?.focus() }, variant: "outline", disabled: !messages.length },
                 // Below lg the list has no column: it opens in a sheet from here.
                 ...(wide ? [] : [{ key: "needs", label: `Needs fixing${list.length ? ` (${list.length})` : ""}`, icon: <Inbox className="h-3.5 w-3.5" />, onClick: () => setListOpen(true), variant: "outline" as const, keepSheetOpen: true }]),
@@ -178,6 +184,7 @@ export function PlaygroundView({ bot, initialUnanswered, can }: { bot: JawafBot;
                     </ScrollArea>
                 </SheetContent>
             </Sheet>
+            <PracticeCallSheet bot={{ id: bot.id, name: bot.name }} open={callOpen} onOpenChange={setCallOpen} />
             <QaSheet botId={bot.id} target={target} open={sheetOpen} onOpenChange={setSheetOpen} onExitComplete={() => setTarget(null)} canEdit={can.answer} />
         </Page>
     )

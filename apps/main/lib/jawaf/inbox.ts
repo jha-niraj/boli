@@ -1,10 +1,11 @@
 import "server-only"
 import { and, asc, db, desc, eq, gte, sql } from "@repo/db"
-import { jawafContact, jawafConversation, jawafMessage, user, workspaceMember } from "@repo/db/schema"
+import { jawafCall, jawafContact, jawafConversation, jawafMessage, user, workspaceMember } from "@repo/db/schema"
 import { AppError } from "@repo/errors"
 import {
-    JAWAF_BUILTIN_FIELDS, JAWAF_CHANNEL_LABELS, JAWAF_CHANNELS, JAWAF_CONTACT_STATUS_LABELS, JAWAF_CONTACT_STATUSES, JAWAF_INTENTS, JAWAF_ORIGIN_KINDS,
-    JAWAF_SCRIPTS, type JawafChannel, type JawafContactStatus, type JawafIntent, type JawafScript,
+    JAWAF_BUILTIN_FIELDS, JAWAF_CALL_REVIEW_STATUSES, JAWAF_CALL_SOURCES, JAWAF_CALL_STATUSES, JAWAF_CHANNEL_LABELS, JAWAF_CHANNELS, JAWAF_CONTACT_STATUS_LABELS, JAWAF_CONTACT_STATUSES, JAWAF_INTENTS, JAWAF_ORIGIN_KINDS,
+    JAWAF_SCRIPTS, type JawafCallReviewStatus, type JawafCallSource, type JawafCallStatus, type JawafChannel, type JawafContactStatus, type JawafIntent,
+    type JawafScript,
 } from "@repo/boli/jawaf"
 import { canUseProduct } from "@repo/boli/workspace-access"
 import { toCsv, csvFilename, type CsvColumn } from "@repo/core/csv"
@@ -111,13 +112,20 @@ export async function listBotConversations(bot: BotRow): Promise<JawafConversati
         .where(and(eq(jawafMessage.botId, bot.id), inWindow))
         .groupBy(jawafMessage.conversationId).as("m")
 
-    const [rows, totRows] = await Promise.all([
+    const [rows, totRows, [callTot]] = await Promise.all([
         db.select({
             c: jawafConversation,
             questions: msg.questions, notFound: msg.notFound, thumbsDown: msg.thumbsDown, thumbsUp: msg.thumbsUp, firstQuestion: msg.firstQuestion,
             visitorName: sql<string | null>`(select left(k.fields->>'name', 120) from jawaf_contact k where k.conversation_id = ${jawafConversation.id} and k.bot_id = ${bot.id} order by k.created_at desc limit 1)`,
+            // A voice call's own row (plan/main/jawaf/jawaf-voice.md task 8); its caller's name from the linked contact.
+            call: {
+                id: jawafCall.id, source: jawafCall.source, status: jawafCall.status, seconds: jawafCall.seconds,
+                callerPhone: jawafCall.callerPhone, reviewStatus: jawafCall.reviewStatus,
+            },
+            callerName: sql<string | null>`(select left(k.fields->>'name', 120) from jawaf_contact k where k.id = ${jawafCall.contactId} and k.bot_id = ${bot.id})`,
         }).from(jawafConversation)
             .leftJoin(msg, eq(msg.conversationId, jawafConversation.id))
+            .leftJoin(jawafCall, and(eq(jawafCall.conversationId, jawafConversation.id), eq(jawafCall.botId, bot.id), eq(jawafCall.workspaceId, bot.workspaceId)))
             .where(inWindow)
             .orderBy(desc(jawafConversation.lastAt)).limit(CONVERSATIONS_CAP + 1),
         db.select({
@@ -132,6 +140,9 @@ export async function listBotConversations(bot: BotRow): Promise<JawafConversati
             .leftJoin(jawafMessage, and(eq(jawafMessage.conversationId, jawafConversation.id), eq(jawafMessage.botId, bot.id)))
             .where(inWindow)
             .groupBy(jawafConversation.channel),
+        // Calls STARTED in the window, saved or not (a call still being fetched from Sarvam counts).
+        db.select({ calls: sql<number>`count(*)`, seconds: sql<number>`coalesce(sum(${jawafCall.seconds}), 0)` }).from(jawafCall)
+            .where(and(eq(jawafCall.botId, bot.id), eq(jawafCall.workspaceId, bot.workspaceId), gte(jawafCall.startedAt, since))),
     ])
 
     const totals: JawafInboxTotals[] = totRows.flatMap((t) => {
@@ -158,8 +169,18 @@ export async function listBotConversations(bot: BotRow): Promise<JawafConversati
             handledAt: r.c.handledAt ? r.c.handledAt.toISOString() : null,
             startedAt: r.c.startedAt.toISOString(),
             lastAt: r.c.lastAt.toISOString(),
+            call: r.call ? {
+                id: r.call.id,
+                source: oneOf<JawafCallSource>(JAWAF_CALL_SOURCES, r.call.source, "practice"),
+                status: oneOf<JawafCallStatus>(JAWAF_CALL_STATUSES, r.call.status, "completed"),
+                seconds: r.call.seconds,
+                callerName: r.callerName?.trim() || null,
+                callerPhone: r.call.callerPhone,
+                reviewStatus: oneOf<JawafCallReviewStatus>(JAWAF_CALL_REVIEW_STATUSES, r.call.reviewStatus, "pending"),
+            } : null,
         })),
         totals,
+        calls: { calls: num(callTot?.calls), seconds: num(callTot?.seconds) },
     }
 }
 

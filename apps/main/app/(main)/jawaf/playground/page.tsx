@@ -28,5 +28,5 @@ export default async function JawafPlaygroundPage() {
         )
     }
     const unanswered = await unansweredQuestions(ctx.bot.id)
-    return <PlaygroundView key={ctx.bot.id} bot={toBotView(ctx.bot)} initialUnanswered={unanswered} can={ctx.can} />
+    return <PlaygroundView key={ctx.bot.id} bot={toBotView(ctx.bot)} initialUnanswered={unanswered} can={ctx.can} voiceEnabled={ctx.bot.voiceEnabled} />
 }

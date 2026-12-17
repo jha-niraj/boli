@@ -1,5 +1,5 @@
-import { z } from 'zod'
-import { boliConfigured, boliProviderOptions, getBoliChatModel, streamText } from '@repo/ai'
+import { boliConfigured, turnContextMessage, type ModelMessage } from '@repo/ai'
+import { KURA_TOOLS_TOKENS } from '@/lib/ai/tool-specs'
 import { db, and, eq } from '@repo/db'
 import { aiConversations, aiMessages } from '@repo/db/schema'
 import { BOLI_CHAT, costMicro } from '@repo/boli'
@@ -9,34 +9,43 @@ import { canUseProduct } from '@repo/boli/workspace-access'
 import { getCurrentWorkspaceFor } from '@/lib/workspace'
 import { chargeInference, hasBalance } from '@/lib/platform/credits'
 import { checkRateLimit } from '@/lib/platform/ratelimit'
-import { buildHistory, conversationRows, titleFrom } from '@/lib/ai/conversations'
+import { buildHistory, conversationRows, estimateTokens, titleFrom } from '@/lib/ai/conversations'
 import { asKuraSettings } from '@/lib/ai/settings'
-import { KURA_ERROR_MESSAGES, classifyModelError } from '@/lib/ai/errors'
-import { encodeFrame, type KuraErrorCode, type KuraFrame, type KuraPart, type KuraUsage } from '@/lib/ai/protocol'
+import { KURA_ERROR_MESSAGES } from '@/lib/ai/errors'
+import { asParts } from '@/lib/ai/parts'
+import { isTypedYes, openCardOf, pressReply, type PressReply } from '@/lib/ai/cards'
+import { runApproved, type ActionResultView } from '@/lib/ai/actions'
+import { kuraBotsFor } from '@/lib/ai/bots'
+import { turnContext } from '@/lib/ai/context'
+import { KURA_TOOL_RULES } from '@/lib/ai/system-prompt'
+import { buildTools } from '@/lib/ai/tools'
+import { runKuraTurn } from '@/lib/ai/turn'
+import { encodeFrame, type KuraBotRef, type KuraCard, type KuraErrorCode, type KuraFrame, type KuraPart, type KuraUsage } from '@/lib/ai/protocol'
+import type { KuraBotOption } from '@/lib/ai/types'
+import { kuraChatBodySchema } from '@/schemas/kura-chat'
 
 /**
  * POST /api/ai/chat - one turn of Kura, streamed as NDJSON frames (lib/ai/protocol.ts). Runs ONLY on our own open model
  * (`boli-chat` on llama-server via `getBoliChatModel()`), never a closed model.
  *
- * Inline, the person waits: session -> rate limit -> balance -> the user message is stored -> the model streams text
- * and thinking -> the reply is stored -> the turn is charged (`chargeInference`, source 'kura', idempotent on the
- * assistant message id) -> `usage` -> `done`. Money is never left to `after()`.
+ * Inline, the person waits: session -> rate limit -> balance -> (a card press: the card is closed ONCE and its stored
+ * change runs) -> the user message is stored -> the model runs with tools (lib/ai/turn.ts) -> the reply is stored ->
+ * the turn is charged (`chargeInference`, source 'kura', idempotent on the assistant message id) -> `usage` -> `done`.
+ * Money is never left to `after()`.
+ *
+ * A PRESS ON A CARD (`action: { cardId, choice }`, or a plain typed "yes" / "haan" / "ho" under one open confirm card):
+ * the card must be open on the latest assistant message, and the update only lands on the parts that were read, so of
+ * two presses one wins and the other gets 409. The change that runs is the one STORED with the card by the server
+ * (lib/ai/actions.ts), never anything from the browser or the model; the model is told how it ended in the per-turn
+ * context.
  *
  * Status codes the page turns into designed states: 401 signed out, 402 out of credits (`href` + `actionLabel` to
- * Billing), 404 the chat is gone (the page starts fresh and resends once), 429 too many requests, 503 the model is not
- * configured. A model that is down mid-turn sends an `error` frame with code `offline`.
+ * Billing), 404 the chat is gone (the page starts fresh and resends once), 409 the card was already decided, 429 too
+ * many requests, 503 the model is not configured. A model that is down mid-turn sends an `error` frame (`offline`).
  */
 
-const bodySchema = z.object({
-    conversationId: z.string().min(1).max(100).nullish(),
-    message: z.string().trim().min(1).max(8000),
-    settings: z.unknown().optional(),
-})
-
-const json = (status: number, code: KuraErrorCode | 'auth' | 'not_found' | 'forbidden', message: string, extra?: Record<string, unknown>) =>
+const json = (status: number, code: KuraErrorCode | 'auth' | 'not_found' | 'forbidden' | 'conflict', message: string, extra?: Record<string, unknown>) =>
     Response.json({ code, message, ...extra }, { status })
-
-const estimateTokens = (text: string) => Math.ceil(text.length / 3)
 
 /** inference_request.error_code uses the API's OpenAI-style codes, so Usage reads one vocabulary. */
 const API_ERROR_CODE: Record<KuraErrorCode, string> = {
@@ -47,10 +56,20 @@ const API_ERROR_CODE: Record<KuraErrorCode, string> = {
     unknown: 'server_error',
 }
 
+/** Steps a turn may take (tool rounds + the answer). Small: a 4B model, an 8192-token context. */
+const MAX_STEPS = 5
+/** The tool definitions' share of the prompt, roughly (two tiny schemas). Grows with wave 3's tools. */
+/** The tool list's size as the model sees it (lib/ai/tool-specs.ts measures it). */
+const TOOLS_TOKENS = KURA_TOOLS_TOKENS
+/** Where Kura runs - the page line of the per-turn context. */
+const PAGE = 'Kura chat'
+
+const ref = (b: KuraBotOption | null): KuraBotRef | null => (b ? { id: b.id, name: b.name } : null)
+
 export async function POST(req: Request): Promise<Response> {
     const s = await getSession()
     if (!s) return json(401, 'auth', 'Your session ended. Sign in again.')
-    const parsed = bodySchema.safeParse(await req.json().catch(() => null))
+    const parsed = kuraChatBodySchema.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return json(400, 'invalid', 'That message could not be read.')
     const body = parsed.data
     const me = s.user
@@ -64,40 +83,112 @@ export async function POST(req: Request): Promise<Response> {
     // The turn runs in, and charges, the CURRENT workspace (lib/workspace.ts); Kura access is needed there.
     const ws = await getCurrentWorkspaceFor(me.id)
     if (!canUseProduct(ws, 'kura')) return json(403, 'forbidden', `You do not have access to Kura in ${ws.name}. Ask its owner, or switch workspace.`)
-    if (!(await hasBalance(ws.id))) {
+
+    // The conversation: an id from the client is only used if it is this person's. The bots are this workspace's,
+    // gated with Jawaf access (none without it).
+    let conversationId = body.conversationId ?? null
+    const [funded, bots, historyRows] = await Promise.all([
+        hasBalance(ws.id),
+        kuraBotsFor(ws),
+        conversationId ? conversationRows(me.id, ws.id, conversationId) : Promise.resolve(null),
+    ])
+    if (!funded) {
         return json(402, 'credits', KURA_ERROR_MESSAGES.credits, { href: `${ROUTES.billing}?tab=plans`, actionLabel: 'Add credits' })
     }
-
-    // The conversation: an id from the client is only used if it is this person's.
-    let conversationId = body.conversationId ?? null
     let title = 'New chat'
-    let historyRows: Awaited<ReturnType<typeof conversationRows>> = null
     if (conversationId) {
-        historyRows = await conversationRows(me.id, ws.id, conversationId)
         if (!historyRows) return json(404, 'not_found', 'That chat could not be found.')
         title = historyRows.title
     }
 
+    // The chip: a bot id from the browser is used only when it is one of this workspace's bots the person can use.
+    let bot: KuraBotOption | null = body.botId ? bots.find((b) => b.id === body.botId) ?? null : null
+    let botChanged = false
+
+    // ── A press on a card (or a typed yes under one open confirm card) closes it exactly once. ──
+    let press: PressReply | null = null
+    let pressedCardId: string | null = null
+    let outcome: ActionResultView | null = null
+    const lastAssistant = [...(historyRows?.rows ?? [])].reverse().find((r) => r.role === 'assistant') ?? null
+    const lastParts = lastAssistant ? asParts(lastAssistant.parts) : []
+    let pressed: { card: KuraCard } | null = null
+    if (body.action) {
+        const found = lastParts.find((p): p is Extract<KuraPart, { type: 'card' }> => p.type === 'card' && p.card.id === body.action?.cardId)
+        if (!lastAssistant || !found || found.state !== 'open') return json(409, 'conflict', 'That was already decided.')
+        press = pressReply(found.card, body.action.choice)
+        if (!press) return json(409, 'conflict', 'That choice is not on the card any more.')
+        pressed = { card: found.card }
+    } else if (body.message && isTypedYes(body.message)) {
+        const open = openCardOf(lastParts)
+        if (open && open.card.kind === 'confirm') {
+            press = pressReply(open.card, 'confirm', body.message)
+            pressed = { card: open.card }
+        }
+    }
+    if (press && pressed && lastAssistant && conversationId) {
+        const card = pressed.card
+        const { state: closedAs, display: said } = press
+        pressedCardId = card.id
+        const closed = lastParts.map((p) => (p.type === 'card' && p.card.id === card.id ? { ...p, state: closedAs, answer: said.slice(0, 500) } : p))
+        const mine = and(eq(aiMessages.id, lastAssistant.id), eq(aiMessages.userId, me.id))
+        const won = await db.update(aiMessages).set({ parts: closed })
+            .where(and(mine, eq(aiMessages.parts, lastAssistant.parts)))
+            .returning({ id: aiMessages.id })
+        if (!won.length) return json(409, 'conflict', 'That was already decided.')
+        if (press.run && card.action) {
+            const done = await runApproved({ userId: me.id, workspace: ws, conversationId }, card.action, press.choice)
+            outcome = done
+            const switched = done.ok ? done.bot : undefined
+            if (switched) {
+                bot = bots.find((b) => b.id === switched.id) ?? { id: switched.id, name: switched.name, status: 'draft' }
+                botChanged = true
+            }
+        }
+    }
+
+    const userText = press ? press.content : body.message ?? ''
+    const display = press && press.display !== press.content ? press.display : null
+    const context = turnContext({
+        name: me.name,
+        workspace: ws.name,
+        bot,
+        botCount: bots.length,
+        page: PAGE,
+        outcome: !outcome ? undefined : outcome.ok
+            ? `The person pressed the card and Boli has just done it: ${outcome.text}. It is already on the screen. Do not show a card for it again.`
+            : `The person pressed the card, but Boli refused and NOTHING was changed: ${outcome.text}`,
+    })
+
     const userMessageId = crypto.randomUUID()
     const assistantMessageId = crypto.randomUUID()
-    const userRow = { id: userMessageId, userId: me.id, role: 'user' as const, content: body.message }
+    const userRow = { id: userMessageId, userId: me.id, role: 'user' as const, content: userText, display, context }
     const created = !conversationId
     if (!conversationId) {
         conversationId = crypto.randomUUID()
-        title = titleFrom(body.message)
+        title = titleFrom(userText)
         await db.batch([
-            db.insert(aiConversations).values({ id: conversationId, userId: me.id, workspaceId: ws.id, title, settings }),
+            db.insert(aiConversations).values({ id: conversationId, userId: me.id, workspaceId: ws.id, title, settings, botId: bot?.id ?? null }),
             db.insert(aiMessages).values({ ...userRow, conversationId }),
         ])
     } else {
         await db.insert(aiMessages).values({ ...userRow, conversationId })
     }
 
-    const history = buildHistory(historyRows?.rows ?? [], { systemPrompt: settings.systemPrompt, message: body.message, maxTokens: settings.maxTokens })
-    const messages = [...history, { role: 'user' as const, content: body.message }]
-    const promptChars = settings.systemPrompt.length + messages.reduce((n, m) => n + m.content.length, 0)
+    // Prompt order for llama-server's cache: tools -> frozen rules + the person's own prompt -> history -> this message
+    // -> this turn's context (a late system message).
+    const instructions = `${KURA_TOOL_RULES}\n\n# The person's own instructions\n${settings.systemPrompt}`
+    const ctxMessage = turnContextMessage(context)
+    const history = buildHistory(historyRows?.rows ?? [], {
+        fixedTokens: estimateTokens(instructions) + TOOLS_TOKENS,
+        turnTokens: estimateTokens(userText) + estimateTokens(context),
+        maxTokens: settings.maxTokens,
+    })
+    const messages: ModelMessage[] = [...history, { role: 'user', content: userText }, ...(ctxMessage ? [ctxMessage] : [])]
+    const promptTokens = estimateTokens(instructions + JSON.stringify(messages)) + TOOLS_TOKENS
+    const { tools, state } = buildTools({ userId: me.id, workspace: ws, bots, bot })
     const convId = conversationId
     const convTitle = title
+    const turnOutcome = outcome
 
     const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
@@ -108,101 +199,35 @@ export async function POST(req: Request): Promise<Response> {
                 try { controller.enqueue(enc.encode(encodeFrame(frame))) } catch { open = false }
             }
             emit({ t: 'meta', conversationId: convId, userMessageId, assistantMessageId, title: convTitle })
+            if (press && pressedCardId) emit({ t: 'card-closed', cardId: pressedCardId, state: press.state, answer: press.display.slice(0, 500) })
+            const outcomePart: KuraPart[] = turnOutcome ? [{ type: 'outcome', outcome: { ok: turnOutcome.ok, text: turnOutcome.text, link: turnOutcome.link } }] : []
+            if (turnOutcome) emit({ t: 'outcome', outcome: { ok: turnOutcome.ok, text: turnOutcome.text, link: turnOutcome.link } })
+            if (botChanged) emit({ t: 'bot', bot: ref(bot) })
 
             const started = Date.now()
-            let firstTokenAt: number | null = null
-            const parts: KuraPart[] = []
-            let thinkingSince: number | null = null
-            const thought = (): Extract<KuraPart, { type: 'thought' }> => {
-                const first = parts[0]
-                if (first?.type === 'thought') return first
-                const t: Extract<KuraPart, { type: 'thought' }> = { type: 'thought', text: '', ms: 0 }
-                parts.unshift(t)
-                return t
-            }
-            const pushText = (d: string) => {
-                const last = parts[parts.length - 1]
-                if (last?.type === 'text') last.text += d
-                else parts.push({ type: 'text', text: d })
-            }
-            let usage: { input: number; output: number; reasoning: number } | null = null
-            let error: { code: KuraErrorCode; message: string } | null = null
-            let aborted = false
+            const result = await runKuraTurn({
+                settings,
+                instructions,
+                messages,
+                tools,
+                maxSteps: MAX_STEPS,
+                botChosen: bot !== null,
+                cardShown: () => state.cardShown,
+                abortSignal: req.signal,
+            }, emit)
 
-            try {
-                const result = streamText({
-                    model: getBoliChatModel(),
-                    instructions: settings.systemPrompt,
-                    messages,
-                    temperature: settings.temperature,
-                    topP: settings.topP,
-                    maxOutputTokens: settings.maxTokens,
-                    // top_k and think travel as llama-server options.
-                    providerOptions: boliProviderOptions(settings),
-                    maxRetries: 1,
-                    abortSignal: req.signal,
-                })
-                for await (const part of result.fullStream) {
-                    switch (part.type) {
-                        case 'text-delta':
-                            if (part.text) {
-                                firstTokenAt ??= Date.now()
-                                pushText(part.text)
-                                emit({ t: 'text', d: part.text })
-                            }
-                            break
-                        case 'reasoning-start':
-                            thinkingSince = Date.now()
-                            thought()
-                            break
-                        case 'reasoning-delta':
-                            if (part.text) {
-                                firstTokenAt ??= Date.now()
-                                thought().text += part.text
-                                emit({ t: 'reasoning', d: part.text })
-                            }
-                            break
-                        case 'reasoning-end': {
-                            const ms = thinkingSince !== null ? Date.now() - thinkingSince : 0
-                            thinkingSince = null
-                            const t = thought()
-                            t.ms = (t.ms ?? 0) + ms
-                            emit({ t: 'reasoning-end', ms })
-                            break
-                        }
-                        case 'finish':
-                            usage = {
-                                input: part.totalUsage.inputTokens ?? 0,
-                                output: part.totalUsage.outputTokens ?? 0,
-                                reasoning: part.totalUsage.outputTokenDetails.reasoningTokens ?? 0,
-                            }
-                            break
-                        case 'error':
-                            error = classifyModelError(part.error)
-                            console.error('[kura] stream error', part.error instanceof Error ? part.error.message : part.error)
-                            break
-                        case 'abort':
-                            aborted = true
-                            break
-                        default:
-                            break
-                    }
-                }
-            } catch (err) {
-                if (req.signal.aborted) aborted = true
-                else {
-                    error = classifyModelError(err)
-                    console.error('[kura] turn failed', err instanceof Error ? err.message : err)
-                }
+            // `choose_bot` with one bot used it silently: the chip follows, and the chat keeps it.
+            if (state.autoBot && state.autoBot.id !== bot?.id) {
+                bot = state.autoBot
+                emit({ t: 'bot', bot: ref(bot) })
             }
 
-            if (parts[0]?.type === 'thought') {
-                parts[0].text = parts[0].text.trim()
-                if (!parts[0].text) parts.shift()
-            }
-            const text = parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('')
-            const answered = !!text || parts.some((p) => p.type === 'thought')
-            if (error && !answered) emit({ t: 'error', code: error.code, message: error.message })
+            const parts: KuraPart[] = [...outcomePart, ...result.parts]
+            const { error, aborted, text } = result
+            const answered = !!text || result.parts.some((p) => p.type === 'thought' || p.type === 'tool' || p.type === 'card' || p.type === 'records')
+            // After a press the change already happened: the turn is kept whatever the model did (never taken back).
+            const keep = answered || !!press
+            if (error && !keep) emit({ t: 'error', code: error.code, message: error.message })
             else if (error) {
                 const notice = 'The answer was cut off - the model stopped responding.'
                 parts.push({ type: 'notice', text: notice })
@@ -210,9 +235,9 @@ export async function POST(req: Request): Promise<Response> {
             }
 
             // A stopped or broken stream may end without a usage report: count what was sent and streamed instead.
-            const thoughtText = parts[0]?.type === 'thought' ? parts[0].text : ''
-            const tokens = usage ?? {
-                input: answered ? Math.ceil(promptChars / 3) : 0,
+            const thoughtText = result.parts[0]?.type === 'thought' ? result.parts[0].text : ''
+            const tokens = result.usage ?? {
+                input: answered ? promptTokens : 0,
                 output: estimateTokens(text + thoughtText),
                 reasoning: estimateTokens(thoughtText),
             }
@@ -225,23 +250,29 @@ export async function POST(req: Request): Promise<Response> {
                 ms: latencyMs,
             }
             if (answered) parts.push({ type: 'usage', usage: turnUsage })
-            // The model never answered: the question is taken back (the page puts it back for Try again), and a chat
-            // this turn created is removed, so History holds no empty chats.
-            const failed = !!error && !answered
+            // The model never answered (and nothing was pressed): the question is taken back (the page puts it back for
+            // Try again), and a chat this turn created is removed, so History holds no empty chats.
+            const failed = !!error && !keep
 
-            // Store what the person saw (a Stop keeps its partial text). A turn with nothing is not stored, so the
-            // next turn does not replay an empty reply. The settings it ran with are kept on the conversation.
+            // Store what the person saw (a Stop keeps its partial text), with the card's stored action and the
+            // provider-shaped messages for the next turn. The settings and the bot it ran with are kept on the chat.
             try {
                 if (failed && created) {
                     await db.delete(aiConversations).where(and(eq(aiConversations.id, convId), eq(aiConversations.userId, me.id)))
                 } else if (failed) {
                     await db.delete(aiMessages).where(and(eq(aiMessages.id, userMessageId), eq(aiMessages.userId, me.id)))
                 } else {
-                    const touch = db.update(aiConversations).set({ updatedAt: new Date(), settings })
+                    const touch = db.update(aiConversations).set({ updatedAt: new Date(), settings, botId: bot?.id ?? null })
                         .where(and(eq(aiConversations.id, convId), eq(aiConversations.userId, me.id)))
-                    if (answered) {
+                    if (parts.length) {
                         await db.batch([
-                            db.insert(aiMessages).values({ id: assistantMessageId, conversationId: convId, userId: me.id, role: 'assistant', content: text, parts }),
+                            db.insert(aiMessages).values({
+                                id: assistantMessageId, conversationId: convId, userId: me.id, role: 'assistant',
+                                // A stopped or failed reply after a change still says what was done, for the turns that follow.
+                                content: text || turnOutcome?.text || '',
+                                parts,
+                                modelMessages: result.responseMessages.length ? result.responseMessages : null,
+                            }),
                             touch,
                         ])
                     } else {
@@ -250,7 +281,7 @@ export async function POST(req: Request): Promise<Response> {
                 }
             } catch (err) {
                 console.error('[kura] could not store the reply', err instanceof Error ? err.message : err)
-                if (answered) emit({ t: 'notice', text: 'This reply could not be saved - it will not be in the chat after a refresh.' })
+                if (keep) emit({ t: 'notice', text: 'This reply could not be saved - it will not be in the chat after a refresh.' })
             }
 
             // Charge inline (money is never in after()). Idempotent on the assistant message id. A failed call is
@@ -268,7 +299,7 @@ export async function POST(req: Request): Promise<Response> {
                     outputTokens: tokens.output,
                     reasoningTokens: tokens.reasoning,
                     latencyMs,
-                    firstTokenMs: firstTokenAt !== null ? firstTokenAt - started : undefined,
+                    firstTokenMs: result.firstTokenAt !== null ? result.firstTokenAt - started : undefined,
                     stream: true,
                     status: failed ? 'error' : 'ok',
                     errorCode: error ? API_ERROR_CODE[error.code] : undefined,

@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { useQuery } from "@tanstack/react-query"
-import { CircleCheck, CircleHelp, Contact, MessagesSquare, Search, ThumbsDown } from "lucide-react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { CircleCheck, CircleHelp, Contact, MessagesSquare, PhoneCall, Search, ThumbsDown } from "lucide-react"
 import { JAWAF_CHANNEL_LABELS, JAWAF_CHANNELS, type JawafChannel } from "@repo/boli/jawaf"
 import { Button } from "@repo/ui/components/ui/button"
 import { Input } from "@repo/ui/components/ui/input"
@@ -12,6 +12,7 @@ import { StatBand } from "@repo/ui/components/ui/stat-band"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/ui/table"
 import { useDebounce } from "@repo/ui/hooks/use-debounce"
 import { cn } from "@repo/ui/lib/utils"
+import { refreshPendingJawafCalls } from "@/actions/jawaf-call.action"
 import { getJawafConversations } from "@/actions/jawaf/inbox.action"
 import { BoliEmpty } from "@/components/empty/boli-empty"
 import { InboxTable, INBOX_KEYS, stripCitations } from "@/components/jawaf/inbox-bits"
@@ -22,6 +23,8 @@ import type { JawafCan } from "@/lib/jawaf/current-bot"
 import { formatDateTime } from "@/lib/platform-display"
 import type { JawafConversationRow, JawafConversationsData, JawafTranscriptMessage } from "@/types/jawaf-inbox"
 import { JAWAF_PAGES } from "../../_components/jawaf-pages"
+import type { JawafCallSuggestion } from "@/types/jawaf-call"
+import { CALL_KEYS, callerLabel, formatCallLength } from "./call-section"
 import { ConversationSheet } from "./conversation-sheet"
 
 /** What to show. "attention" = a reply not found or thumbed down, not yet marked handled. */
@@ -55,7 +58,14 @@ const fmtInt = (n: number) => n.toLocaleString("en-US")
  * filters, the bounded table; a row opens the transcript in the right sheet (swaps on another row), with Mark handled
  * and "Fix this answer" (the Q&A sheet the playground uses).
  */
-export function ConversationsView({ botId, initialData, openId, can }: { botId: string; initialData: JawafConversationsData; openId: string | null; can: JawafCan }) {
+export function ConversationsView({ botId, initialData, openId, openCallId, can }: {
+    botId: string
+    initialData: JawafConversationsData
+    openId: string | null
+    /** `?call=<id>` for a call not saved yet when the page rendered: opened once the refresh saves it. */
+    openCallId: string | null
+    can: JawafCan
+}) {
     const copy = JAWAF_PAGES.conversations
     const [show, setShow] = React.useState<Show>("all")
     const [channel, setChannel] = React.useState<ChannelFilter>("visitors")
@@ -65,12 +75,38 @@ export function ConversationsView({ botId, initialData, openId, can }: { botId: 
     const [sheetOpen, setSheetOpen] = React.useState(!!openId)
     const [qaTarget, setQaTarget] = React.useState<QaTarget | null>(null)
     const [qaOpen, setQaOpen] = React.useState(false)
+    /** The call an "Add to knowledge" came from, so its "Added" marks are read again when the Q&A sheet closes. */
+    const [qaCallId, setQaCallId] = React.useState<string | null>(null)
+    const [pendingCallId, setPendingCallId] = React.useState<string | null>(openId ? null : openCallId)
+    const queryClient = useQueryClient()
 
     const list = useQuery({
         queryKey: INBOX_KEYS.conversations(botId),
         queryFn: async () => unwrap(await getJawafConversations(botId), "The conversations could not be read."),
         initialData,
     })
+
+    // Calls Sarvam had not written down in time are fetched now (a write, once per open; the list is read again after).
+    const refreshed = React.useRef(false)
+    React.useEffect(() => {
+        if (refreshed.current) return
+        refreshed.current = true
+        refreshPendingJawafCalls(botId).then((r) => {
+            if (r.success && (r.data.saved > 0 || r.data.reviewing > 0)) {
+                queryClient.invalidateQueries({ queryKey: INBOX_KEYS.conversations(botId) }).catch(() => undefined)
+            }
+        }).catch(() => undefined)
+    }, [botId, queryClient])
+
+    // `?call=` named a call that is in the list now: open it.
+    React.useEffect(() => {
+        if (!pendingCallId) return
+        const row = list.data.rows.find((r) => r.call?.id === pendingCallId)
+        if (!row) return
+        setPendingCallId(null)
+        setSelected(row.id)
+        setSheetOpen(true)
+    }, [pendingCallId, list.data.rows])
     const { windowDays, capped } = list.data
     const all = list.data.rows.filter((r) => inChannel(channel, r.channel))
     const totals = list.data.totals.filter((t) => inChannel(channel, t.channel)).reduce(
@@ -80,7 +116,7 @@ export function ConversationsView({ botId, initialData, openId, can }: { botId: 
         }),
         { conversations: 0, replies: 0, answered: 0, notFound: 0, thumbsDown: 0, contacts: 0 },
     )
-    const rows = all.filter((r) => SHOW[show](r) && (!q || [r.firstQuestion ?? "", r.visitorName ?? ""].some((v) => v.toLowerCase().includes(q))))
+    const rows = all.filter((r) => SHOW[show](r) && (!q || [r.firstQuestion ?? "", r.visitorName ?? "", r.call ? callerLabel(r.call) : ""].some((v) => v.toLowerCase().includes(q))))
     const answeredPct = totals.replies ? Math.round((totals.answered / totals.replies) * 100) : null
     const toggle = (s: Show) => setShow((cur) => (cur === s ? "all" : s))
     const open = (id: string) => { setQaOpen(false); setSelected(id); setSheetOpen(true) }
@@ -92,6 +128,13 @@ export function ConversationsView({ botId, initialData, openId, can }: { botId: 
         setQaTarget({ mode: "fix", question, answer: reply.status === "answered" ? stripCitations(reply.text) : "", messageId: reply.id })
         setQaOpen(true)
     }
+    const addKnowledge = (s: JawafCallSuggestion) => {
+        setQaCallId(selectedRow?.call?.id ?? null)
+        setSheetOpen(false)
+        setQaTarget({ mode: "fix", question: s.question, answer: "", messageId: s.messageId })
+        setQaOpen(true)
+    }
+    const callMinutes = Math.round(list.data.calls.seconds / 60)
 
     return (
         <Page title={copy.title} description={copy.description}>
@@ -102,6 +145,11 @@ export function ConversationsView({ botId, initialData, openId, can }: { botId: 
                     { key: "notfound", icon: CircleHelp, label: "Not found", value: fmtInt(totals.notFound), hint: "replies", tone: totals.notFound ? ("amber" as const) : undefined, onClick: () => toggle("notfound"), active: show === "notfound" },
                     { key: "thumbsdown", icon: ThumbsDown, label: "Thumbs down", value: fmtInt(totals.thumbsDown), hint: "replies", tone: totals.thumbsDown ? ("rose" as const) : undefined, onClick: () => toggle("thumbsdown"), active: show === "thumbsdown" },
                     { key: "contacts", icon: Contact, label: "Contacts left", value: fmtInt(totals.contacts), hint: "conversations", onClick: () => toggle("contacts"), active: show === "contacts" },
+                    {
+                        key: "calls", icon: PhoneCall, label: "Calls", value: fmtInt(list.data.calls.calls),
+                        hint: `${fmtInt(callMinutes)} min, last ${windowDays} days`,
+                        onClick: () => setChannel((c) => (c === "call" ? "visitors" : "call")), active: channel === "call",
+                    },
                 ]}
             />
             <div className="flex min-w-0 items-center gap-2">
@@ -167,10 +215,12 @@ export function ConversationsView({ botId, initialData, openId, can }: { botId: 
                                     </TableCell>
                                     <TableCell className="max-w-[180px]">
                                         <p className="truncate text-sm text-neutral-800 dark:text-neutral-200">
-                                            {r.visitorName ?? <span className="text-neutral-500 dark:text-neutral-400">{r.contactCaptured ? "Left details" : "Anonymous"}</span>}
+                                            {r.call ? callerLabel(r.call) : r.visitorName ?? <span className="text-neutral-500 dark:text-neutral-400">{r.contactCaptured ? "Left details" : "Anonymous"}</span>}
                                         </p>
                                     </TableCell>
-                                    <TableCell className="whitespace-nowrap text-sm text-neutral-700 dark:text-neutral-300">{JAWAF_CHANNEL_LABELS[r.channel]}</TableCell>
+                                    <TableCell className="whitespace-nowrap text-sm text-neutral-700 tabular-nums dark:text-neutral-300">
+                                        {r.call ? `${JAWAF_CHANNEL_LABELS.call}, ${formatCallLength(r.call.seconds)}` : JAWAF_CHANNEL_LABELS[r.channel]}
+                                    </TableCell>
                                     <TableCell className="text-right text-sm tabular-nums">{fmtInt(r.questions)}</TableCell>
                                     <TableCell className={cn("text-right text-sm tabular-nums", r.notFound ? "text-amber-700 dark:text-amber-400" : "text-neutral-500 dark:text-neutral-400")}>{fmtInt(r.notFound)}</TableCell>
                                     <TableCell className="whitespace-nowrap text-right text-sm tabular-nums">
@@ -183,7 +233,7 @@ export function ConversationsView({ botId, initialData, openId, can }: { botId: 
                                         ) : <span className="text-neutral-500 dark:text-neutral-400">None</span>}
                                     </TableCell>
                                     <TableCell>
-                                        {r.handledAt ? <StateBadge dot="neutral">Handled</StateBadge> : needsAttention(r) ? <StateBadge dot="amber">Needs attention</StateBadge> : <span className="text-sm text-neutral-500 dark:text-neutral-400">-</span>}
+                                        {r.call?.status === "failed" ? <StateBadge dot="red">Call failed</StateBadge> : r.handledAt ? <StateBadge dot="neutral">Handled</StateBadge> : needsAttention(r) ? <StateBadge dot="amber">Needs attention</StateBadge> : <span className="text-sm text-neutral-500 dark:text-neutral-400">-</span>}
                                     </TableCell>
                                     <TableCell className="whitespace-nowrap text-sm text-neutral-600 dark:text-neutral-400">{formatDateTime(r.lastAt)}</TableCell>
                                     <TableCell pin="end" className="text-right">
@@ -198,14 +248,28 @@ export function ConversationsView({ botId, initialData, openId, can }: { botId: 
             <ConversationSheet
                 botId={botId}
                 id={selected}
-                title={selectedRow ? (selectedRow.visitorName ?? selectedRow.firstQuestion) : null}
+                callId={selectedRow?.call?.id ?? null}
+                title={selectedRow ? (selectedRow.call ? callerLabel(selectedRow.call) : (selectedRow.visitorName ?? selectedRow.firstQuestion)) : null}
                 open={sheetOpen && !!selected}
                 onOpenChange={setSheetOpen}
                 onExitComplete={() => setSelected(null)}
                 canAnswer={can.answer}
                 onFix={fix}
+                onAddKnowledge={addKnowledge}
             />
-            <QaSheet botId={botId} target={qaTarget} open={qaOpen} onOpenChange={setQaOpen} onExitComplete={() => setQaTarget(null)} canEdit={can.answer} />
+            <QaSheet
+                botId={botId}
+                target={qaTarget}
+                open={qaOpen}
+                onOpenChange={setQaOpen}
+                onExitComplete={() => {
+                    setQaTarget(null)
+                    // A call's "Added" marks read the Q&A just saved.
+                    if (qaCallId) queryClient.invalidateQueries({ queryKey: CALL_KEYS.call(botId, qaCallId) }).catch(() => undefined)
+                    setQaCallId(null)
+                }}
+                canEdit={can.answer}
+            />
         </Page>
     )
 }

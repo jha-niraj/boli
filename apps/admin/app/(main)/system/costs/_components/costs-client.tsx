@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeftRight, BookOpen, Flame, Mic, Plus, Receipt, ScanText, Tags, Wallet } from "lucide-react"
+import { ArrowLeftRight, BookOpen, Flame, Globe, Mic, PhoneCall, Plus, Receipt, ScanText, Tags, Wallet } from "lucide-react"
 import { VENDOR_SERVICE_IDS, VENDOR_SERVICES, type VendorServiceId } from "@repo/billing/vendor-services"
 import { CategoryBarChart, ChartPanel, TrendLineChart } from "@repo/ui/components/charts/panel-charts"
 import { Page, type PageAction } from "@repo/ui/components/ui/page"
@@ -22,8 +22,10 @@ import { COSTS_DESCRIPTION, COSTS_TITLE, CostsSkeleton } from "./costs-skeleton"
 
 const SERVICE_ICON: Record<VendorServiceId, React.ComponentType<{ className?: string }>> = {
     firecrawl: Flame,
+    exa: Globe,
     sarvam_ocr: ScanText,
     sarvam_stt: Mic,
+    sarvam_voice: PhoneCall,
 }
 
 function originalLine(m: { originalMicro: number; currency: string }): string {

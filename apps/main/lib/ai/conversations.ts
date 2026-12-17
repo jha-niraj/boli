@@ -1,10 +1,13 @@
 import 'server-only'
+import { z } from 'zod'
+import { modelMessageSchema, type ModelMessage } from '@repo/ai'
 import { db, and, eq, asc, desc, isNull, count } from '@repo/db'
 import { aiConversations, aiMessages, apiKey } from '@repo/db/schema'
 import { BOLI_CHAT, MICRO_PER_CREDIT, formatCredits } from '@repo/boli'
 import { ROUTES } from '@/lib/navigation'
 import { getBalanceMicro } from '@/lib/platform/credits'
 import { asParts } from './parts'
+import { publicCard, type KuraPart } from './protocol'
 import { asKuraSettings } from './settings'
 import { KURA_DISLIKE_REASONS, type ChatViewMessage, type ConversationRow, type ConversationView, type KuraDislikeReason, type NeedsYouItem, type NeedsYouList } from './types'
 
@@ -26,26 +29,31 @@ export async function listConversationsFor(userId: string, workspaceId: string):
 
 export type MessageRow = typeof aiMessages.$inferSelect
 
-export async function conversationRows(userId: string, workspaceId: string, conversationId: string): Promise<{ title: string; settings: unknown; rows: MessageRow[] } | null> {
+export async function conversationRows(userId: string, workspaceId: string, conversationId: string): Promise<{ title: string; settings: unknown; botId: string | null; rows: MessageRow[] } | null> {
     const [conv, rows] = await db.batch([
-        db.select({ title: aiConversations.title, settings: aiConversations.settings }).from(aiConversations)
+        db.select({ title: aiConversations.title, settings: aiConversations.settings, botId: aiConversations.botId }).from(aiConversations)
             .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId), eq(aiConversations.workspaceId, workspaceId))).limit(1),
         db.select().from(aiMessages)
             .where(and(eq(aiMessages.conversationId, conversationId), eq(aiMessages.userId, userId)))
             .orderBy(asc(aiMessages.createdAt)),
     ])
     const c = conv[0]
-    return c ? { title: c.title, settings: c.settings, rows } : null
+    return c ? { title: c.title, settings: c.settings, botId: c.botId, rows } : null
 }
 
 export function toView(rows: MessageRow[]): ChatViewMessage[] {
     return rows.map((r) => r.role === 'user'
         ? { id: r.id, role: 'user', text: r.display ?? r.content, parts: [] }
         : {
-            id: r.id, role: 'assistant', text: '', parts: asParts(r.parts),
+            id: r.id, role: 'assistant', text: '', parts: viewParts(asParts(r.parts)),
             rating: r.rating === 1 || r.rating === -1 ? r.rating : null,
             ratingReason: isDislikeReason(r.ratingReason) ? r.ratingReason : null,
         })
+}
+
+/** A card's stored action stays on the server: the browser gets the card without it. */
+export function viewParts(parts: KuraPart[]): KuraPart[] {
+    return parts.map((p) => (p.type === 'card' ? { ...p, card: publicCard(p.card) } : p))
 }
 
 function isDislikeReason(v: string | null): v is KuraDislikeReason {
@@ -55,7 +63,7 @@ function isDislikeReason(v: string | null): v is KuraDislikeReason {
 export async function loadConversationView(userId: string, workspaceId: string, conversationId: string): Promise<ConversationView | null> {
     const found = await conversationRows(userId, workspaceId, conversationId)
     return found
-        ? { id: conversationId, title: found.title, messages: toView(found.rows), settings: asKuraSettings(found.settings) }
+        ? { id: conversationId, title: found.title, messages: toView(found.rows), settings: asKuraSettings(found.settings), botId: found.botId }
         : null
 }
 
@@ -65,33 +73,48 @@ export function titleFrom(text: string): string {
     return one.length > 60 ? `${one.slice(0, 57).trimEnd()}...` : one || 'New chat'
 }
 
-export type HistoryMessage = { role: 'user' | 'assistant'; content: string }
-
 /** A rough token count (about 3 characters per token for English and Romanized Nepali on Gemma's tokenizer). */
-const estimateTokens = (text: string) => Math.ceil(text.length / 3)
+export const estimateTokens = (text: string) => Math.ceil(text.length / 3)
+
+const storedMessages = z.array(modelMessageSchema)
 
 /**
- * The model history: user text and assistant reply text (thinking is never replayed). Kept inside the model's context
- * window: the oldest turns drop first, so system prompt + history + the new message + the reply budget fit.
+ * The model history, rebuilt from stored rows: each user message with its own context block after it (a late system
+ * message, replayed unchanged so the cached prefix never moves), each assistant turn replayed from the provider-shaped
+ * messages stored with it (tool calls and results included, byte for byte), or its text for an older row. Thinking is
+ * never replayed.
+ *
+ * Kept inside the model's context window: whole rows drop from the oldest end, so the frozen start (`fixedTokens`: the
+ * instructions and the tools), the history, this turn's message and context and the reply budget fit.
  */
-export function buildHistory(rows: MessageRow[], budget: { systemPrompt: string; message: string; maxTokens: number }): HistoryMessage[] {
-    const all: HistoryMessage[] = []
+export function buildHistory(rows: MessageRow[], budget: { fixedTokens: number; turnTokens: number; maxTokens: number }): ModelMessage[] {
+    const units: { messages: ModelMessage[]; tokens: number }[] = []
     for (const r of rows) {
-        if (r.role === 'user') all.push({ role: 'user', content: r.content })
-        else if (r.content.trim()) all.push({ role: 'assistant', content: r.content })
+        let messages: ModelMessage[]
+        if (r.role === 'user') {
+            messages = [{ role: 'user', content: r.content }]
+            if (r.context) messages.push({ role: 'system', content: r.context })
+        } else {
+            const parsed = storedMessages.safeParse(r.modelMessages)
+            if (parsed.success && parsed.data.length) messages = parsed.data
+            else if (r.content.trim()) messages = [{ role: 'assistant', content: r.content }]
+            else continue
+        }
+        units.push({ messages, tokens: estimateTokens(JSON.stringify(messages)) + 4 * messages.length })
     }
-    let room = BOLI_CHAT.contextTokens - budget.maxTokens - estimateTokens(budget.systemPrompt) - estimateTokens(budget.message) - 64
-    const kept: HistoryMessage[] = []
-    for (let i = all.length - 1; i >= 0 && room > 0; i--) {
-        const m = all[i]!
-        const cost = estimateTokens(m.content) + 4
-        if (cost > room) break
-        room -= cost
-        kept.unshift(m)
+    let room = BOLI_CHAT.contextTokens - budget.maxTokens - budget.fixedTokens - budget.turnTokens - 64
+    const kept: ModelMessage[] = []
+    for (let i = units.length - 1; i >= 0 && room > 0; i--) {
+        const u = units[i]!
+        if (u.tokens > room) break
+        room -= u.tokens
+        kept.unshift(...u.messages)
     }
-    // Start on a user turn, and never put two user turns side by side (a failed turn stored no reply).
+    // Start on a user turn. A context block must be followed by the reply (a failed turn stored none): drop it otherwise,
+    // then never put two user turns side by side.
     while (kept[0] && kept[0].role !== 'user') kept.shift()
-    return kept.filter((m, i) => !(m.role === 'user' && kept[i + 1]?.role === 'user'))
+    const noOrphans = kept.filter((m, i) => m.role !== 'system' || (kept[i + 1] !== undefined && kept[i + 1]!.role !== 'user'))
+    return noOrphans.filter((m, i) => !(m.role === 'user' && noOrphans[i + 1]?.role === 'user'))
 }
 
 // ─── Needs you (cheap reads, no model call) ───────────────────────────────────

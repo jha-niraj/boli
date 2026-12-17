@@ -195,6 +195,21 @@ export const JAWAF_CALL_STATUSES = ["in_progress", "completed", "failed"] as con
 export type JawafCallStatus = (typeof JAWAF_CALL_STATUSES)[number]
 export const JAWAF_CALL_STATUS_LABELS: Record<JawafCallStatus, string> = { in_progress: "In progress", completed: "Completed", failed: "Failed" }
 
+/**
+ * What a voice call costs on Sarvam's side. Sarvam voice agent, pay as you go: Rs 3.50 (INR) a minute, as seen on
+ * Sarvam's pricing page 2026-12-14 (telephony is extra and a browser call has none; re-check before pricing calls).
+ * Billed per started minute until Sarvam reports its own billed length. Credits are NPR (1 credit = Rs 1), and the
+ * Nepali rupee is pegged at 1.6 to the Indian rupee, so a minute is 5.60 credits. Integer micro units.
+ */
+export const SARVAM_VOICE_RATE = {
+    /** Rs 3.50 INR a minute, in micro-INR (seen 2026-12-14). */
+    inrMicroPerMinute: 3_500_000,
+    /** The NPR peg, as a fraction (1 INR = 16 / 10 NPR). */
+    nprPerInr: { num: 16, den: 10 },
+    /** 3.50 x 1.6 = 5.60 credits a minute, in micro-credits. */
+    creditsMicroPerMinute: (3_500_000 * 16) / 10,
+} as const
+
 /** boli-chat's review of a call. */
 export const JAWAF_CALL_REVIEW_STATUSES = ["pending", "running", "done", "failed"] as const
 export type JawafCallReviewStatus = (typeof JAWAF_CALL_REVIEW_STATUSES)[number]
@@ -258,8 +273,11 @@ export type JawafNoteKind = (typeof JAWAF_NOTE_KINDS)[number]
 export const JAWAF_ORIGIN_KINDS = ["page", "file", "qa", "note", "fact"] as const
 export type JawafOriginKind = (typeof JAWAF_ORIGIN_KINDS)[number]
 
-/** Row jobs (jawaf_job.kind). `map` and `eval` run as jobs only under JOBS_RUNNER=workflow (packages/jawaf/src/jobs). */
-export const JAWAF_JOB_KINDS = ["read", "file", "draft", "reindex", "map", "eval"] as const
+/**
+ * Row jobs (jawaf_job.kind). `map` and `eval` run as jobs only under JOBS_RUNNER=workflow (packages/jawaf/src/jobs).
+ * `call_review` = boli-chat's review of one saved voice call (source_id = the call id).
+ */
+export const JAWAF_JOB_KINDS = ["read", "file", "draft", "reindex", "map", "eval", "call_review"] as const
 export type JawafJobKind = (typeof JAWAF_JOB_KINDS)[number]
 export const JAWAF_JOB_STATUSES = ["queued", "running", "done", "failed", "cancelled"] as const
 export type JawafJobStatus = (typeof JAWAF_JOB_STATUSES)[number]

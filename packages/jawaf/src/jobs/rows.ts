@@ -1,4 +1,4 @@
-import { and, asc, db, eq, inArray, isNull, lt, or, sql } from "@repo/db"
+import { and, asc, db, eq, inArray, isNull, lt, ne, or, sql } from "@repo/db"
 import { jawafBot, jawafJob, jawafPage, jawafSource } from "@repo/db/schema"
 import { AppError } from "@repo/errors"
 import type { JawafJobKind, JawafJobStatus } from "@repo/boli/jawaf"
@@ -79,10 +79,10 @@ export async function loadJobById(jobId: string): Promise<JobRow | null> {
     return j ?? null
 }
 
-/** The newest job of a bot that is still running (for the Knowledge page's progress bar). */
+/** The newest job of a bot that is still running (for the Knowledge page's progress bar). A call review is not one. */
 export async function activeJobFor(botId: string): Promise<JobRow | null> {
     const [j] = await db.select().from(jawafJob)
-        .where(and(eq(jawafJob.botId, botId), inArray(jawafJob.status, ["queued", "running"])))
+        .where(and(eq(jawafJob.botId, botId), inArray(jawafJob.status, ["queued", "running"]), ne(jawafJob.kind, "call_review")))
         .orderBy(asc(jawafJob.createdAt)).limit(1)
     return j ?? null
 }

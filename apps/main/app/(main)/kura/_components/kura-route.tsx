@@ -4,12 +4,13 @@ import { ROUTES } from '@/lib/navigation'
 import { canUseProduct } from '@repo/boli/workspace-access'
 import { getCurrentWorkspaceFor } from '@/lib/workspace'
 import { loadConversationView, needsYouFor } from '@/lib/ai/conversations'
+import { kuraBotsFor } from '@/lib/ai/bots'
 import { KuraPage } from '@/components/kura/kura-page'
-import type { NeedsYouList } from '@/lib/ai/types'
+import type { KuraBotOption, NeedsYouList } from '@/lib/ai/types'
 
 /**
  * Kura's server half, shared by /kura and /kura/[conversationId]. It awaits only the session and (for a chat URL) that
- * conversation; Needs you starts here as a promise and streams into the column (read with `use()`). The chat history
+ * conversation (and the workspace's Jawaf bots for the composer's bot chip); Needs you starts here as a promise and streams into the column (read with `use()`). The chat history
  * is the product sidebar's (the (main) layout starts that promise; components/kura/kura-sidebar.tsx). A
  * conversation id that is not this person's (deleted, or another account on this browser) falls back to a new chat.
  */
@@ -24,7 +25,15 @@ export async function KuraRoute({ conversationId }: { conversationId: string | n
     // A failed read shows inline in the column (the client query retries), never an error page.
     const needsYouPromise = needsYouFor({ id: me.id, emailVerified: me.emailVerified }, ws.id)
         .catch((): NeedsYouList => ({ items: [], failed: ['this list'] }))
-    const initialConversation = conversationId ? await loadConversationView(me.id, ws.id, conversationId) : null
+    // The bot chip's list (empty without Jawaf access): one small query, read beside the conversation. A failed read
+    // leaves the chip hidden rather than the page broken.
+    const [initialConversation, bots] = await Promise.all([
+        conversationId ? loadConversationView(me.id, ws.id, conversationId) : Promise.resolve(null),
+        kuraBotsFor(ws).catch((err: unknown): KuraBotOption[] => {
+            console.error('[kura] bots read failed', err instanceof Error ? err.message : err)
+            return []
+        }),
+    ])
 
-    return <KuraPage initialConversation={initialConversation} needsYouPromise={needsYouPromise} />
+    return <KuraPage initialConversation={initialConversation} needsYouPromise={needsYouPromise} bots={bots} />
 }

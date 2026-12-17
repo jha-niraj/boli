@@ -52,6 +52,16 @@ export const VENDOR_SERVICES = {
         listPrice: { planName: 'Free', monthlyFeeMicro: 0, includedUnits: 1000, extraPriceMicro: 0, extraPerUnits: 1000 },
         balanceApi: 'firecrawl',
     },
+    exa: {
+        id: 'exa',
+        label: 'Exa search',
+        vendor: 'Exa',
+        usedFor: 'Kura: searching the web for current facts',
+        currency: 'USD',
+        unit: { one: 'search', many: 'searches' },
+        // List price as last known (about $5 per 1,000 searches); a vendor_price row overrides it - re-check on exa.ai.
+        listPrice: { planName: 'Pay as you go', monthlyFeeMicro: 0, includedUnits: 0, extraPriceMicro: 5_000_000, extraPerUnits: 1000 },
+    },
     sarvam_ocr: {
         id: 'sarvam_ocr',
         label: 'Sarvam document reading',
@@ -69,6 +79,16 @@ export const VENDOR_SERVICES = {
         currency: 'INR',
         unit: { one: 'second', many: 'seconds' },
         listPrice: { planName: 'Pay as you go', monthlyFeeMicro: 0, includedUnits: 0, extraPriceMicro: 29_400_000, extraPerUnits: 3600 },
+    },
+    sarvam_voice: {
+        id: 'sarvam_voice',
+        label: 'Sarvam voice calls',
+        vendor: 'Sarvam AI',
+        usedFor: 'Jawaf voice: calls answered by the shared Sarvam agent (billed per started minute)',
+        currency: 'INR',
+        unit: { one: 'minute', many: 'minutes' },
+        // Rs 3.50 a minute, pay as you go, seen 2026-12-14 (@repo/boli/jawaf SARVAM_VOICE_RATE).
+        listPrice: { planName: 'Pay as you go', monthlyFeeMicro: 0, includedUnits: 0, extraPriceMicro: 3_500_000, extraPerUnits: 1 },
     },
 } as const satisfies Record<string, VendorServiceDef>
 

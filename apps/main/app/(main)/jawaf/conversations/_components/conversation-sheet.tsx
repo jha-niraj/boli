@@ -13,14 +13,17 @@ import { getJawafConversation, markJawafConversationHandled } from "@/actions/ja
 import { INBOX_KEYS } from "@/components/jawaf/inbox-bits"
 import { unwrap } from "@/components/jawaf/keys"
 import { formatDateTime } from "@/lib/platform-display"
+import type { JawafCallSuggestion } from "@/types/jawaf-call"
 import type { JawafTranscriptMessage } from "@/types/jawaf-inbox"
+import { CallSection } from "./call-section"
 import { Transcript } from "./transcript"
 
 /**
  * One conversation in the non-modal right sheet. The rows carry data-sheet-keep-open, so pressing another row swaps
- * the sheet to it. The footer marks it handled (or back to not handled).
+ * the sheet to it. The footer marks it handled (or back to not handled). A voice call (`callId`) shows its call
+ * section (recording, review, follow-ups, questions it could not answer, credits) above the transcript.
  */
-export function ConversationSheet({ botId, id, title, open, onOpenChange, onExitComplete, canAnswer, onFix }: {
+export function ConversationSheet({ botId, id, callId, title, open, onOpenChange, onExitComplete, canAnswer, onFix, onAddKnowledge }: {
     botId: string
     id: string | null
     /** The row's visitor name or first question, shown while the transcript loads. */
@@ -30,6 +33,9 @@ export function ConversationSheet({ botId, id, title, open, onOpenChange, onExit
     onExitComplete: () => void
     canAnswer: boolean
     onFix: (question: string, reply: JawafTranscriptMessage) => void
+    /** The call this conversation is, when it is one. */
+    callId?: string | null
+    onAddKnowledge?: (s: JawafCallSuggestion) => void
 }) {
     const queryClient = useQueryClient()
     const q = useQuery({
@@ -73,7 +79,11 @@ export function ConversationSheet({ botId, id, title, open, onOpenChange, onExit
                                 <Skeleton className="h-40 w-full rounded-2xl" />
                             </div>
                         ) : (
-                            <Transcript t={t} onFix={canAnswer ? onFix : undefined} />
+                            <>
+                                {callId ? <CallSection key={callId} botId={botId} callId={callId} canAnswer={canAnswer} onAddKnowledge={(s) => onAddKnowledge?.(s)} /> : null}
+                                {callId ? <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">Transcript</h3> : null}
+                                <Transcript t={t} onFix={canAnswer ? onFix : undefined} />
+                            </>
                         )}
                     </div>
                 </ScrollArea>

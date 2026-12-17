@@ -1,0 +1,670 @@
+{
+  "ranAt": "2026-12-17T09:19:45.761Z",
+  "settings": {
+    "temperature": 0.7,
+    "topP": 0.95,
+    "topK": 64,
+    "think": false,
+    "tools": [
+      "list_bots",
+      "choose_bot",
+      "knowledge",
+      "conversations",
+      "read_conversation",
+      "contacts",
+      "bookings",
+      "read_link",
+      "web_search"
+    ]
+  },
+  "totals": {
+    "prompts": 40,
+    "errors": 0,
+    "toolChoice": {
+      "right": 39,
+      "of": 40
+    },
+    "argumentsRight": {
+      "right": 29,
+      "of": 30
+    },
+    "passed": 38,
+    "answeredInTextInstead": {
+      "n": 0,
+      "of": 36
+    },
+    "noneRight": {
+      "right": 4,
+      "of": 4
+    },
+    "byLang": {
+      "en": {
+        "toolChoice": "100.0%",
+        "n": 16
+      },
+      "rom": {
+        "toolChoice": "92.3%",
+        "n": 13
+      },
+      "deva": {
+        "toolChoice": "100.0%",
+        "n": 11
+      }
+    },
+    "medianMs": 723
+  },
+  "results": [
+    {
+      "id": "e1",
+      "lang": "en",
+      "prompt": "How many calls did we get this week?",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "channel": "call",
+        "show": "count",
+        "window": "7d"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 2727
+    },
+    {
+      "id": "e2",
+      "lang": "en",
+      "prompt": "Show yesterday's conversations about price",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "query": "price",
+        "show": "list",
+        "window": "yesterday"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 899
+    },
+    {
+      "id": "e3",
+      "lang": "en",
+      "prompt": "What does the bot say about our opening hours?",
+      "expect": "knowledge",
+      "got": "knowledge",
+      "args": {
+        "kind": "facts",
+        "query": "opening hours"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 717
+    },
+    {
+      "id": "e4",
+      "lang": "en",
+      "prompt": "Which questions could the bot not answer this month?",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "show": "unanswered",
+        "window": "month"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 741
+    },
+    {
+      "id": "e5",
+      "lang": "en",
+      "prompt": "Who left their number today?",
+      "expect": "contacts",
+      "got": "contacts",
+      "args": {
+        "show": "list",
+        "window": "today"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 674
+    },
+    {
+      "id": "e6",
+      "lang": "en",
+      "prompt": "How many contacts do we have in total?",
+      "expect": "contacts",
+      "got": "contacts",
+      "args": {
+        "show": "count",
+        "window": "all"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 704
+    },
+    {
+      "id": "e7",
+      "lang": "en",
+      "prompt": "Any bookings tomorrow?",
+      "expect": "bookings",
+      "got": "bookings",
+      "args": {
+        "day": "tomorrow",
+        "show": "list"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 671
+    },
+    {
+      "id": "e8",
+      "lang": "en",
+      "prompt": "Read this and give me the main points: https://www.nrb.org.np/",
+      "expect": "read_link",
+      "got": "read_link",
+      "args": {
+        "url": "https://www.nrb.org.np/"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 846
+    },
+    {
+      "id": "e9",
+      "lang": "en",
+      "prompt": "What is the VAT rate in Nepal right now?",
+      "expect": "web_search",
+      "got": "web_search",
+      "args": {
+        "query": "VAT rate in Nepal right now"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 761
+    },
+    {
+      "id": "e10",
+      "lang": "en",
+      "prompt": "Which of my bots are live?",
+      "expect": "list_bots",
+      "got": "list_bots",
+      "args": {},
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "",
+      "ms": 400
+    },
+    {
+      "id": "e11",
+      "lang": "en",
+      "prompt": "What do visitors ask about most?",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "show": "top_questions",
+        "window": "7d"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 893
+    },
+    {
+      "id": "e12",
+      "lang": "en",
+      "prompt": "Show the facts waiting for my review",
+      "expect": "knowledge",
+      "got": "knowledge",
+      "args": {
+        "kind": "draft"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 520
+    },
+    {
+      "id": "e13",
+      "lang": "en",
+      "prompt": "Write a short poem about Pokhara",
+      "expect": "none",
+      "got": "none",
+      "args": null,
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "Pokhara, a jewel of the hills,\nWhere mountains meet the tranquil stills.\nPhewa's embrace, a sapphire bright,\nReflecting skies in morning light.\n\nA gentle breeze, a peaceful sight,\nWhere nature paints with pure delight.\nFrom lakeside calm to peaks so high,\nA perfect haven 'neath the sky.",
+      "ms": 2241
+    },
+    {
+      "id": "e14",
+      "lang": "en",
+      "prompt": "Translate 'thank you for your patience' into Nepali",
+      "expect": "none",
+      "got": "none",
+      "args": null,
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "'Thank you for your patience' ko Nepali anuvad ho: \"dhairya dinu bhayeko ma dhanyabaad.\"",
+      "ms": 955
+    },
+    {
+      "id": "e15",
+      "lang": "en",
+      "prompt": "How is my bot doing?",
+      "expect": "choose_bot",
+      "got": "choose_bot",
+      "args": {},
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "",
+      "ms": 380
+    },
+    {
+      "id": "e16",
+      "lang": "en",
+      "prompt": "Show me the chats from the website widget in the last 30 days",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "channel": "widget",
+        "show": "list",
+        "window": "30d"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 920
+    },
+    {
+      "id": "r1",
+      "lang": "rom",
+      "prompt": "yo hapta kati call aayo?",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "channel": "call",
+        "show": "count",
+        "window": "7d"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 884
+    },
+    {
+      "id": "r2",
+      "lang": "rom",
+      "prompt": "aaja kasle number chhodeko cha?",
+      "expect": "contacts",
+      "got": "contacts",
+      "args": {
+        "show": "count",
+        "window": "today"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 670
+    },
+    {
+      "id": "r3",
+      "lang": "rom",
+      "prompt": "bholi ko booking haru dekhau",
+      "expect": "bookings",
+      "got": "bookings",
+      "args": {
+        "day": "tomorrow",
+        "show": "list"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 666
+    },
+    {
+      "id": "r4",
+      "lang": "rom",
+      "prompt": "hamro bot le fee ko barema k bhanchha?",
+      "expect": "knowledge",
+      "got": "knowledge",
+      "args": {
+        "kind": "qa",
+        "query": "fee"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 663
+    },
+    {
+      "id": "r5",
+      "lang": "rom",
+      "prompt": "bot le answer garna nasakeko prasna haru dekhau",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "show": "unanswered",
+        "window": "today"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 728
+    },
+    {
+      "id": "r6",
+      "lang": "rom",
+      "prompt": "hijo ka conversation haru dekhau",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "show": "list",
+        "window": "yesterday"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 730
+    },
+    {
+      "id": "r7",
+      "lang": "rom",
+      "prompt": "mero bot haru kun kun live chan?",
+      "expect": "list_bots",
+      "got": "list_bots",
+      "args": {},
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "",
+      "ms": 389
+    },
+    {
+      "id": "r8",
+      "lang": "rom",
+      "prompt": "yo link padhera bhana: https://kathmandupost.com/national",
+      "expect": "read_link",
+      "got": "read_link",
+      "args": {
+        "url": "https://kathmandupost.com/national"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 809
+    },
+    {
+      "id": "r9",
+      "lang": "rom",
+      "prompt": "aaja ko dollar rate kati cha?",
+      "expect": "web_search",
+      "got": "web_search",
+      "args": {
+        "query": "dollar rate today in Nepal"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 679
+    },
+    {
+      "id": "r10",
+      "lang": "rom",
+      "prompt": "malai sathi ko lagi euta birthday message lekhdeu",
+      "expect": "none",
+      "got": "none",
+      "args": null,
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "Malai sathi ko lagi birthday message lekhna sakchu. Tapai lai kasto message chahiyo? (e.g., funny, emotional, short, etc.)",
+      "ms": 1233
+    },
+    {
+      "id": "r11",
+      "lang": "rom",
+      "prompt": "sabai bhanda dherai sodhine prasna k ho?",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "show": "top_questions",
+        "window": "all"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 753
+    },
+    {
+      "id": "r12",
+      "lang": "rom",
+      "prompt": "Ram Sharma bhanne contact cha?",
+      "expect": "contacts",
+      "got": "contacts",
+      "args": {
+        "query": "Ram Sharma",
+        "show": "count"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 704
+    },
+    {
+      "id": "r13",
+      "lang": "rom",
+      "prompt": "mero bot ko halat kasto cha?",
+      "expect": "choose_bot",
+      "got": "list_bots",
+      "args": {},
+      "toolOk": false,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "",
+      "ms": 393
+    },
+    {
+      "id": "d1",
+      "lang": "deva",
+      "prompt": "यो हप्ता कति कल आयो?",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "show": "count",
+        "window": "7d"
+      },
+      "toolOk": true,
+      "argsOk": false,
+      "textInstead": false,
+      "text": "",
+      "ms": 735,
+      "argMisses": [
+        "channel: wanted \"call\", got null"
+      ]
+    },
+    {
+      "id": "d2",
+      "lang": "deva",
+      "prompt": "आज कति बुकिङ छ?",
+      "expect": "bookings",
+      "got": "bookings",
+      "args": {
+        "day": "today",
+        "show": "count"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 680
+    },
+    {
+      "id": "d3",
+      "lang": "deva",
+      "prompt": "हाम्रो बोटले खुल्ने समयबारे के भन्छ?",
+      "expect": "knowledge",
+      "got": "knowledge",
+      "args": {
+        "kind": "facts",
+        "query": "खुल्ने समय"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 768
+    },
+    {
+      "id": "d4",
+      "lang": "deva",
+      "prompt": "हिजो कति जनाले च्याट गरे?",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "show": "count",
+        "window": "yesterday"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 749
+    },
+    {
+      "id": "d5",
+      "lang": "deva",
+      "prompt": "नयाँ सम्पर्कहरू देखाउ",
+      "expect": "contacts",
+      "got": "contacts",
+      "args": {
+        "show": "list",
+        "window": "today"
+      },
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "",
+      "ms": 675
+    },
+    {
+      "id": "d6",
+      "lang": "deva",
+      "prompt": "यो पेज पढेर सार भन: https://ird.gov.np",
+      "expect": "read_link",
+      "got": "read_link",
+      "args": {
+        "url": "https://ird.gov.np"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 747
+    },
+    {
+      "id": "d7",
+      "lang": "deva",
+      "prompt": "नेपालमा अहिले पेट्रोलको मूल्य कति छ?",
+      "expect": "web_search",
+      "got": "web_search",
+      "args": {
+        "query": "नेपालमा पेट्रोलको मूल्य"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 738
+    },
+    {
+      "id": "d8",
+      "lang": "deva",
+      "prompt": "नेपालको राजधानी कुन हो?",
+      "expect": "none",
+      "got": "none",
+      "args": null,
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "नेपालको राजधानी काठमाडौं हो।",
+      "ms": 390
+    },
+    {
+      "id": "d9",
+      "lang": "deva",
+      "prompt": "बोटले जवाफ दिन नसकेका प्रश्नहरू देखाउ",
+      "expect": "conversations",
+      "got": "conversations",
+      "args": {
+        "show": "unanswered"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 575
+    },
+    {
+      "id": "d10",
+      "lang": "deva",
+      "prompt": "मेरा बोटहरू देखाउ",
+      "expect": "list_bots",
+      "got": "list_bots",
+      "args": {},
+      "toolOk": true,
+      "argsOk": null,
+      "textInstead": false,
+      "text": "",
+      "ms": 392
+    },
+    {
+      "id": "d11",
+      "lang": "deva",
+      "prompt": "यो महिना कति सम्पर्क आए?",
+      "expect": "contacts",
+      "got": "contacts",
+      "args": {
+        "show": "count",
+        "window": "month"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "textInstead": false,
+      "text": "",
+      "ms": 701
+    }
+  ]
+}

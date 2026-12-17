@@ -23,7 +23,10 @@
 		"./retrieve": "./src/retrieve.ts",
 		"./script": "./src/script.ts",
 		"./text": "./src/text.ts",
-		"./types": "./src/types.ts"
+		"./types": "./src/types.ts",
+		"./voice": "./src/voice/index.ts",
+		"./voice/review": "./src/voice/review.ts",
+		"./voice/review-turns": "./src/voice/review-turns.ts"
 	},
 	"scripts": {
 		"check-types": "tsc --noEmit"

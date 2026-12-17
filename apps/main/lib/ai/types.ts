@@ -33,6 +33,16 @@ export interface ConversationView {
     title: string
     messages: ChatViewMessage[]
     settings: KuraSettings
+    /** The Jawaf bot this chat is about (the composer chip); null = Normal. */
+    botId: string | null
+}
+
+/** One Jawaf bot the person can pick in the composer's bot chip. */
+export interface KuraBotOption {
+    id: string
+    name: string
+    /** 'live' | 'draft' */
+    status: string
 }
 
 export interface ConversationRow {
@@ -61,9 +71,23 @@ export interface NeedsYouList {
     failed: string[]
 }
 
+/**
+ * A press on a card: the card's id and `confirm` / `cancel` (a confirm card) or one of the choice ids (a question
+ * card). The server builds the words the model reads and the bubble text from the STORED card; the browser never
+ * describes the change.
+ */
+export interface ChatCardPress {
+    cardId: string
+    choice: string
+}
+
 export interface ChatRequestBody {
     conversationId?: string | null
-    message: string
+    /** The typed text. Empty when `action` is a card press. */
+    message?: string
     /** The settings this turn runs with (the page's current ones); stored on the conversation. */
     settings: KuraSettings
+    /** The composer's bot chip: a bot id, or null for Normal. Stored on the conversation. */
+    botId: string | null
+    action?: ChatCardPress
 }

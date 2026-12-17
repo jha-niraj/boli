@@ -14,6 +14,13 @@
 //                                       workspace (the person must be a member) and that bot, then go to `to` (a same-
 //                                       origin path) or /jawaf. Only cookies change - no data is written.
 //
+//   GET  /api/jawaf/voice/runtime/<callId>/orgs/<org>/workspaces/<ws>/apps/<app>/url?interaction_type=call
+//                                       the Sarvam browser SDK asks for a call address; our proxy adds the agent key
+//                                       (lib/jawaf/voice/proxy.ts). Session for a practice call, the call id for a
+//                                       visitor's. Returns only { url, reference_id }.
+//   POST /api/jawaf/voice/webhook       Sarvam reports a finished phone call (HMAC; lib/jawaf/voice/webhook.ts). No session.
+//   POST /api/jawaf/voice/tool/<name>   the agent's in-call tools (wave 3: bearer VOICE_TOOL_SECRET + the call token).
+//
 // Wave 3 adds the public channels (/j page, widget, API) here, calling the same lib/jawaf/ask.ts.
 import { NextResponse } from 'next/server'
 import { safeReturnTo } from '@repo/auth/return-to'
@@ -28,6 +35,8 @@ import { requireWorkspaceAccess, WORKSPACE_COOKIE_OPTIONS } from '@/lib/workspac
 import { askBot } from '@/lib/jawaf/ask'
 import { loadBot } from '@/lib/jawaf/bots'
 import { advanceForPoll, loadJob, toJobView } from '@/lib/jawaf/jobs'
+import { handleJawafRuntimeProxy } from '@/lib/jawaf/voice/proxy'
+import { handleJawafVoiceWebhook } from '@/lib/jawaf/voice/webhook'
 import { jawafAskSchema, jawafIdSchema } from '@/schemas/jawaf'
 import type { JawafFrame } from '@/types/jawaf'
 
@@ -136,6 +145,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ path: st
     const { path } = await params
     try {
         if (path.length === 1 && path[0] === 'open') return await open(req)
+        if (path.length > 2 && path[0] === 'voice' && path[1] === 'runtime') return await handleJawafRuntimeProxy(path.slice(2), req)
         return Response.json({ success: false, error: 'Not found', kind: 'notfound' }, { status: 404 })
     } catch (err) {
         return errorResponse(err, 'jawaf.route')
@@ -148,6 +158,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ path: s
         if (path.length === 1 && path[0] === 'ask') return await ask(req)
         if (path.length === 3 && path[0] === 'jobs' && path[2] === 'tick') return await tick(path[1]!)
         if (path.length === 2 && path[0] === 'admin') return await adminBridge(req, path[1]!)
+        if (path.length === 2 && path[0] === 'voice' && path[1] === 'webhook') return await handleJawafVoiceWebhook(req)
+        // voice/tool/<name>: free_times, hold_booking, leave_message come in wave 3 (task 10). Reserved, not found until then.
+        if (path.length === 3 && path[0] === 'voice' && path[1] === 'tool') return Response.json({ success: false, error: 'Not found', kind: 'notfound' }, { status: 404 })
         return Response.json({ success: false, error: 'Not found', kind: 'notfound' }, { status: 404 })
     } catch (err) {
         return errorResponse(err, 'jawaf.route')

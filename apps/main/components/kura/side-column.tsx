@@ -85,7 +85,7 @@ function useSideColumnWidth() {
 }
 
 export function SideColumn({
-    open, tab, onTab, onClose, bodies, headerHeight,
+    open, tab, onTab, onClose, bodies, headerHeight, top,
 }: {
     open: boolean
     tab: SideTab
@@ -94,6 +94,8 @@ export function SideColumn({
     bodies: SideBodies
     /** The chat header's height, measured, so the column header ends on the same line. */
     headerHeight?: number
+    /** Above the tabs' bodies: the card waiting on the person (AGENTS.md section 12), gone once answered. */
+    top?: ReactNode
 }) {
     const reduced = useReducedMotion()
     const { width, viewport, setWidth } = useSideColumnWidth()
@@ -170,6 +172,7 @@ export function SideColumn({
                             </Button>
                         </div>
 
+                        {top}
                         <SideBodiesView tab={tab} bodies={bodies} />
                     </aside>
                 </motion.div>

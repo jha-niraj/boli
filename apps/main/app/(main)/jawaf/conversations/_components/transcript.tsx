@@ -45,7 +45,9 @@ export function Transcript({ t, onFix }: { t: JawafTranscript; onFix?: (question
                             <span>{formatDateTime(m.createdAt)}</span>
                             {scriptLabel(m.script) ? <span>{scriptLabel(m.script)}</span> : null}
                             {m.role === "assistant" && m.status ? (
-                                <span className={m.status === "not_found" ? "text-amber-700 dark:text-amber-400" : undefined}>{STATUS_WORD[m.status] ?? m.status}</span>
+                                <span className={m.status === "not_found" ? "text-amber-700 dark:text-amber-400" : undefined}>
+                                    {t.channel === "call" && m.status === "not_found" ? "Could not answer" : (STATUS_WORD[m.status] ?? m.status)}
+                                </span>
                             ) : null}
                             {m.latencyMs ? <span className={m.latencyMs > SLOW_MS ? "text-amber-700 dark:text-amber-400" : undefined}>{(m.latencyMs / 1000).toFixed(1)} s</span> : null}
                             {m.rating === 1 ? <span className="inline-flex items-center gap-1"><ThumbsUp className="size-3" /> Helpful</span> : null}

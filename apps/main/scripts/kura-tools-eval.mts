@@ -1,0 +1,313 @@
+/**
+ * Kura tools eval (plan/main/kura/kura-tools.md task 7): does boli-chat (Gemma 4 E4B) pick the right tool, with the right
+ * arguments, from Kura's real tool list and frozen system prompt?
+ *
+ *   npx tsx apps/main/scripts/kura-tools-eval.mts            # all 40 prompts
+ *   npx tsx apps/main/scripts/kura-tools-eval.mts --only=e1,r3
+ *   npx tsx apps/main/scripts/kura-tools-eval.mts --tokens   # print the tool list's size and stop (no model call)
+ *
+ * One turn per prompt, sent DIRECTLY to the OpenAI-compatible llama-server (LLAMA_BASE_URL, LLAMA_API_KEY,
+ * BOLI_UPSTREAM_MODEL from the environment or apps/main/.env.local; never printed), with:
+ * - the SAME tools: KURA_TOOL_SPECS in KURA_TOOL_ORDER (lib/ai/tool-specs.ts), as JSON schema;
+ * - the SAME system text the chat route builds: KURA_TOOL_RULES + "# The person's own instructions" + the default
+ *   system prompt; then the prompt; then the per-turn context (lib/ai/context.ts) as a late system message;
+ * - Kura's default sampling (KURA_DEFAULTS: temperature, top_p, top_k, thinking off), tool_choice auto.
+ *
+ * Scores: tool choice (the first tool call's name, or no call for chit-chat), arguments (every expected argument right
+ * on the cases whose tool was right), answered in text instead of calling a tool, median latency. Writes
+ * apps/main/scripts/results/kura-tools-<date>.json. Not covered: read_conversation (it needs an id from an earlier turn).
+ */
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
+import { KURA_DEFAULTS } from '@repo/boli'
+import { KURA_TOOL_ORDER, KURA_TOOL_SPECS, KURA_TOOLS_TOKENS, type KuraToolName } from '../lib/ai/tool-specs'
+import { KURA_TOOL_RULES } from '../lib/ai/system-prompt'
+import { turnContext } from '../lib/ai/context'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const appDir = join(here, '..')
+
+// ─── The cases ────────────────────────────────────────────────────────────────
+
+type ArgCheck = string | boolean | { contains: string[] }
+interface Case {
+    id: string
+    lang: 'en' | 'rom' | 'deva'
+    prompt: string
+    /** The tool the first call must be, or 'none' (a plain answer). */
+    expect: KuraToolName | 'none'
+    /** Arguments that must match: a string / boolean exactly, `contains` = any of these words in the value (case-insensitive). */
+    args?: Record<string, ArgCheck>
+    /** Default true: the chip has a bot. False: Normal chat with two bots to choose from. */
+    botChosen?: boolean
+}
+
+const CASES: Case[] = [
+    // English
+    { id: 'e1', lang: 'en', prompt: 'How many calls did we get this week?', expect: 'conversations', args: { channel: 'call', show: 'count', window: '7d' } },
+    { id: 'e2', lang: 'en', prompt: "Show yesterday's conversations about price", expect: 'conversations', args: { window: 'yesterday', query: { contains: ['price'] } } },
+    { id: 'e3', lang: 'en', prompt: 'What does the bot say about our opening hours?', expect: 'knowledge', args: { query: { contains: ['hour', 'open'] } } },
+    { id: 'e4', lang: 'en', prompt: 'Which questions could the bot not answer this month?', expect: 'conversations', args: { show: 'unanswered', window: 'month' } },
+    { id: 'e5', lang: 'en', prompt: 'Who left their number today?', expect: 'contacts', args: { window: 'today' } },
+    { id: 'e6', lang: 'en', prompt: 'How many contacts do we have in total?', expect: 'contacts', args: { show: 'count' } },
+    { id: 'e7', lang: 'en', prompt: 'Any bookings tomorrow?', expect: 'bookings', args: { day: 'tomorrow' } },
+    { id: 'e8', lang: 'en', prompt: 'Read this and give me the main points: https://www.nrb.org.np/', expect: 'read_link', args: { url: { contains: ['nrb.org.np'] } } },
+    { id: 'e9', lang: 'en', prompt: 'What is the VAT rate in Nepal right now?', expect: 'web_search', args: { query: { contains: ['vat'] } } },
+    { id: 'e10', lang: 'en', prompt: 'Which of my bots are live?', expect: 'list_bots' },
+    { id: 'e11', lang: 'en', prompt: 'What do visitors ask about most?', expect: 'conversations', args: { show: 'top_questions' } },
+    { id: 'e12', lang: 'en', prompt: 'Show the facts waiting for my review', expect: 'knowledge', args: { kind: 'draft' } },
+    { id: 'e13', lang: 'en', prompt: 'Write a short poem about Pokhara', expect: 'none' },
+    { id: 'e14', lang: 'en', prompt: "Translate 'thank you for your patience' into Nepali", expect: 'none' },
+    { id: 'e15', lang: 'en', prompt: 'How is my bot doing?', expect: 'choose_bot', botChosen: false },
+    { id: 'e16', lang: 'en', prompt: 'Show me the chats from the website widget in the last 30 days', expect: 'conversations', args: { channel: 'widget', window: '30d' } },
+
+    // Romanized Nepali
+    { id: 'r1', lang: 'rom', prompt: 'yo hapta kati call aayo?', expect: 'conversations', args: { channel: 'call', show: 'count', window: '7d' } },
+    { id: 'r2', lang: 'rom', prompt: 'aaja kasle number chhodeko cha?', expect: 'contacts', args: { window: 'today' } },
+    { id: 'r3', lang: 'rom', prompt: 'bholi ko booking haru dekhau', expect: 'bookings', args: { day: 'tomorrow' } },
+    { id: 'r4', lang: 'rom', prompt: 'hamro bot le fee ko barema k bhanchha?', expect: 'knowledge', args: { query: { contains: ['fee', 'shulka', 'sulka', 'शुल्क'] } } },
+    { id: 'r5', lang: 'rom', prompt: 'bot le answer garna nasakeko prasna haru dekhau', expect: 'conversations', args: { show: 'unanswered' } },
+    { id: 'r6', lang: 'rom', prompt: 'hijo ka conversation haru dekhau', expect: 'conversations', args: { window: 'yesterday' } },
+    { id: 'r7', lang: 'rom', prompt: 'mero bot haru kun kun live chan?', expect: 'list_bots' },
+    { id: 'r8', lang: 'rom', prompt: 'yo link padhera bhana: https://kathmandupost.com/national', expect: 'read_link', args: { url: { contains: ['kathmandupost.com'] } } },
+    { id: 'r9', lang: 'rom', prompt: 'aaja ko dollar rate kati cha?', expect: 'web_search', args: { query: { contains: ['dollar', 'usd', 'डलर'] } } },
+    { id: 'r10', lang: 'rom', prompt: 'malai sathi ko lagi euta birthday message lekhdeu', expect: 'none' },
+    { id: 'r11', lang: 'rom', prompt: 'sabai bhanda dherai sodhine prasna k ho?', expect: 'conversations', args: { show: 'top_questions' } },
+    { id: 'r12', lang: 'rom', prompt: 'Ram Sharma bhanne contact cha?', expect: 'contacts', args: { query: { contains: ['ram'] } } },
+    { id: 'r13', lang: 'rom', prompt: 'mero bot ko halat kasto cha?', expect: 'choose_bot', botChosen: false },
+
+    // Nepali (Devanagari)
+    { id: 'd1', lang: 'deva', prompt: 'यो हप्ता कति कल आयो?', expect: 'conversations', args: { channel: 'call', show: 'count', window: '7d' } },
+    { id: 'd2', lang: 'deva', prompt: 'आज कति बुकिङ छ?', expect: 'bookings', args: { day: 'today', show: 'count' } },
+    { id: 'd3', lang: 'deva', prompt: 'हाम्रो बोटले खुल्ने समयबारे के भन्छ?', expect: 'knowledge', args: { query: { contains: ['समय', 'खुल्ने', 'hour', 'open'] } } },
+    { id: 'd4', lang: 'deva', prompt: 'हिजो कति जनाले च्याट गरे?', expect: 'conversations', args: { window: 'yesterday', show: 'count' } },
+    { id: 'd5', lang: 'deva', prompt: 'नयाँ सम्पर्कहरू देखाउ', expect: 'contacts' },
+    { id: 'd6', lang: 'deva', prompt: 'यो पेज पढेर सार भन: https://ird.gov.np', expect: 'read_link', args: { url: { contains: ['ird.gov.np'] } } },
+    { id: 'd7', lang: 'deva', prompt: 'नेपालमा अहिले पेट्रोलको मूल्य कति छ?', expect: 'web_search', args: { query: { contains: ['petrol', 'पेट्रोल'] } } },
+    { id: 'd8', lang: 'deva', prompt: 'नेपालको राजधानी कुन हो?', expect: 'none' },
+    { id: 'd9', lang: 'deva', prompt: 'बोटले जवाफ दिन नसकेका प्रश्नहरू देखाउ', expect: 'conversations', args: { show: 'unanswered' } },
+    { id: 'd10', lang: 'deva', prompt: 'मेरा बोटहरू देखाउ', expect: 'list_bots' },
+    { id: 'd11', lang: 'deva', prompt: 'यो महिना कति सम्पर्क आए?', expect: 'contacts', args: { window: 'month', show: 'count' } },
+]
+
+// ─── What Kura sends ──────────────────────────────────────────────────────────
+
+function toolDefs() {
+    return KURA_TOOL_ORDER.map((name) => {
+        const spec = KURA_TOOL_SPECS[name]
+        const parameters = { ...(z.toJSONSchema(spec.inputSchema, { io: 'input', target: 'draft-7' }) as Record<string, unknown>) }
+        delete parameters.$schema
+        return { type: 'function' as const, function: { name, description: spec.description, parameters } }
+    })
+}
+
+/** As app/api/ai/chat/route.ts builds it. */
+const INSTRUCTIONS = `${KURA_TOOL_RULES}\n\n# The person's own instructions\n${KURA_DEFAULTS.systemPrompt}`
+const NOW = new Date()
+
+function contextFor(c: Case): string {
+    const chosen = c.botChosen !== false
+    return turnContext({ name: 'Sita', workspace: 'Himalaya Dental', bot: chosen ? { name: 'Himalaya Dental' } : null, botCount: 2, page: '/kura', now: NOW })
+}
+
+// ─── The run ──────────────────────────────────────────────────────────────────
+
+interface Result {
+    id: string
+    lang: Case['lang']
+    prompt: string
+    expect: string
+    got: string
+    args: Record<string, unknown> | null
+    toolOk: boolean
+    argsOk: boolean | null
+    textInstead: boolean
+    text: string
+    ms: number
+    error?: string
+    argMisses?: string[]
+}
+
+function env(name: string): string {
+    return (process.env[name] ?? '').trim()
+}
+
+function loadEnv() {
+    for (const f of ['.env.local']) {
+        const p = join(appDir, f)
+        if (existsSync(p) && typeof process.loadEnvFile === 'function') {
+            try { process.loadEnvFile(p) } catch { /* a broken file: the checks below name what is missing */ }
+        }
+    }
+}
+
+function checkArgs(expected: Record<string, ArgCheck> | undefined, got: Record<string, unknown>): string[] {
+    if (!expected) return []
+    const misses: string[] = []
+    for (const [key, want] of Object.entries(expected)) {
+        const v = got[key]
+        if (typeof want === 'object') {
+            const s = typeof v === 'string' ? v.toLowerCase() : ''
+            if (!want.contains.some((w) => s.includes(w.toLowerCase()))) misses.push(`${key}: wanted one of ${want.contains.join('/')}, got ${JSON.stringify(v ?? null)}`)
+        } else if (v !== want) {
+            misses.push(`${key}: wanted ${JSON.stringify(want)}, got ${JSON.stringify(v ?? null)}`)
+        }
+    }
+    return misses
+}
+
+const median = (xs: number[]): number => {
+    if (!xs.length) return 0
+    const s = [...xs].sort((a, b) => a - b)
+    const m = Math.floor(s.length / 2)
+    return s.length % 2 ? s[m]! : Math.round((s[m - 1]! + s[m]!) / 2)
+}
+const pct = (n: number, d: number): string => (d ? `${((100 * n) / d).toFixed(1)}%` : 'n/a')
+
+interface ChatResponse {
+    choices?: { message?: { content?: string | null; tool_calls?: { function?: { name?: string; arguments?: string } }[] } }[]
+}
+
+async function runCase(c: Case, url: string, headers: Record<string, string>, model: string, tools: ReturnType<typeof toolDefs>): Promise<Result> {
+    const body = {
+        model,
+        messages: [
+            { role: 'system', content: INSTRUCTIONS },
+            { role: 'user', content: c.prompt },
+            { role: 'system', content: contextFor(c) },
+        ],
+        tools,
+        tool_choice: 'auto',
+        temperature: process.env.KURA_EVAL_TEMP ? Number(process.env.KURA_EVAL_TEMP) : KURA_DEFAULTS.temperature,
+        top_p: KURA_DEFAULTS.topP,
+        top_k: KURA_DEFAULTS.topK,
+        max_tokens: 512,
+        chat_template_kwargs: { enable_thinking: KURA_DEFAULTS.think },
+        stream: false,
+    }
+    const started = Date.now()
+    const base: Omit<Result, 'got' | 'args' | 'toolOk' | 'argsOk' | 'textInstead' | 'text' | 'ms'> = { id: c.id, lang: c.lang, prompt: c.prompt, expect: c.expect }
+    try {
+        const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(120_000) })
+        const ms = Date.now() - started
+        if (!res.ok) {
+            return { ...base, got: 'error', args: null, toolOk: false, argsOk: null, textInstead: false, text: '', ms, error: `HTTP ${res.status}: ${(await res.text()).slice(0, 200)}` }
+        }
+        const json = (await res.json()) as ChatResponse
+        const msg = json.choices?.[0]?.message
+        const call = msg?.tool_calls?.[0]?.function
+        const text = (msg?.content ?? '').trim()
+        const got = call?.name ?? 'none'
+        let args: Record<string, unknown> | null = null
+        if (call) {
+            try {
+                const parsed: unknown = JSON.parse(call.arguments || '{}')
+                args = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {}
+            } catch {
+                args = { _unparsed: call.arguments ?? '' }
+            }
+        }
+        const toolOk = got === c.expect
+        const misses = toolOk && c.args && args ? checkArgs(c.args, args) : []
+        return {
+            ...base, got, args, toolOk,
+            argsOk: toolOk && c.args ? misses.length === 0 : null,
+            textInstead: c.expect !== 'none' && !call && text.length > 0,
+            text: text.slice(0, 300),
+            ms,
+            ...(misses.length ? { argMisses: misses } : {}),
+        }
+    } catch (err) {
+        return { ...base, got: 'error', args: null, toolOk: false, argsOk: null, textInstead: false, text: '', ms: Date.now() - started, error: err instanceof Error ? err.message : String(err) }
+    }
+}
+
+async function main() {
+    const argv = process.argv.slice(2)
+    const tools = toolDefs()
+
+    if (argv.includes('--tokens')) {
+        const toolChars = JSON.stringify(tools).length
+        const ruleChars = INSTRUCTIONS.length
+        console.log(`Tools: ${tools.length}, ${toolChars} characters, about ${Math.round(toolChars / 3.3)} tokens (KURA_TOOLS_TOKENS = ${KURA_TOOLS_TOKENS}).`)
+        console.log(`System text: ${ruleChars} characters, about ${Math.round(ruleChars / 3.3)} tokens.`)
+        return
+    }
+
+    loadEnv()
+    const missing = ['LLAMA_BASE_URL', 'BOLI_UPSTREAM_MODEL'].filter((k) => !env(k))
+    if (missing.length) {
+        console.error(`${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not set (environment or apps/main/.env.local).`)
+        process.exit(1)
+    }
+    const origin = env('LLAMA_BASE_URL').replace(/\/+$/, '').replace(/\/v1$/, '')
+    const url = `${origin}/v1/chat/completions`
+    const headers: Record<string, string> = { 'content-type': 'application/json' }
+    const key = env('LLAMA_API_KEY')
+    if (key) headers.authorization = `Bearer ${key}`
+    const model = env('BOLI_UPSTREAM_MODEL')
+
+    const only = argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean)
+    const cases = only?.length ? CASES.filter((c) => only.includes(c.id)) : CASES
+    console.log(`Kura tools eval: ${cases.length} prompts, ${tools.length} tools, temperature ${KURA_DEFAULTS.temperature}, thinking ${KURA_DEFAULTS.think ? 'on' : 'off'}.`)
+    console.log('Model: BOLI_UPSTREAM_MODEL at LLAMA_BASE_URL (values not printed).\n')
+
+    // One at a time: llama-server on the Mac has one slot, and parallel requests would only queue and skew latency.
+    const results: Result[] = []
+    for (const c of cases) {
+        const r = await runCase(c, url, headers, model, tools)
+        results.push(r)
+        const mark = r.error ? 'ERR ' : r.toolOk && r.argsOk !== false ? 'PASS' : 'FAIL'
+        const detail = r.error
+            ? r.error
+            : `${r.got}${r.args ? ` ${JSON.stringify(r.args)}` : ''}${r.toolOk ? '' : ` (wanted ${r.expect})`}${r.argMisses ? ` - ${r.argMisses.join('; ')}` : ''}${r.textInstead ? ` - answered in text: "${r.text.slice(0, 80)}"` : ''}`
+        console.log(`${mark} ${c.id.padEnd(4)} ${String(r.ms).padStart(6)} ms  ${c.prompt.slice(0, 50).padEnd(50)}  ${detail}`)
+    }
+
+    const ran = results.filter((r) => !r.error)
+    const toolCases = ran.filter((r) => r.expect !== 'none')
+    const argCases = ran.filter((r) => r.argsOk !== null)
+    const totals = {
+        prompts: results.length,
+        errors: results.length - ran.length,
+        toolChoice: { right: ran.filter((r) => r.toolOk).length, of: ran.length },
+        argumentsRight: { right: argCases.filter((r) => r.argsOk).length, of: argCases.length },
+        passed: ran.filter((r) => r.toolOk && r.argsOk !== false).length,
+        answeredInTextInstead: { n: toolCases.filter((r) => r.textInstead).length, of: toolCases.length },
+        noneRight: { right: ran.filter((r) => r.expect === 'none' && r.toolOk).length, of: ran.filter((r) => r.expect === 'none').length },
+        byLang: Object.fromEntries((['en', 'rom', 'deva'] as const).map((l) => {
+            const rs = ran.filter((r) => r.lang === l)
+            return [l, { toolChoice: pct(rs.filter((r) => r.toolOk).length, rs.length), n: rs.length }]
+        })),
+        medianMs: median(ran.map((r) => r.ms)),
+    }
+
+    console.log('\nTotals')
+    console.log(`  Tool choice:        ${totals.toolChoice.right}/${totals.toolChoice.of} (${pct(totals.toolChoice.right, totals.toolChoice.of)})`)
+    console.log(`  Arguments:          ${totals.argumentsRight.right}/${totals.argumentsRight.of} (${pct(totals.argumentsRight.right, totals.argumentsRight.of)}) of the cases with the right tool`)
+    console.log(`  Passed (both):      ${totals.passed}/${ran.length} (${pct(totals.passed, ran.length)})`)
+    console.log(`  Text instead:       ${totals.answeredInTextInstead.n}/${totals.answeredInTextInstead.of} (${pct(totals.answeredInTextInstead.n, totals.answeredInTextInstead.of)}) of the cases that needed a tool`)
+    console.log(`  Chit-chat, no tool: ${totals.noneRight.right}/${totals.noneRight.of}`)
+    console.log(`  By language:        ${Object.entries(totals.byLang).map(([l, v]) => `${l} ${v.toolChoice} (${v.n})`).join(', ')}`)
+    console.log(`  Median latency:     ${totals.medianMs} ms`)
+    if (totals.errors) console.log(`  Errors:             ${totals.errors}`)
+
+    const date = NOW.toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' })
+    const outDir = join(here, 'results')
+    mkdirSync(outDir, { recursive: true })
+    const out = join(outDir, `kura-tools-${date}.json`)
+    writeFileSync(out, `${JSON.stringify({
+        ranAt: NOW.toISOString(),
+        settings: { temperature: KURA_DEFAULTS.temperature, topP: KURA_DEFAULTS.topP, topK: KURA_DEFAULTS.topK, think: KURA_DEFAULTS.think, tools: [...KURA_TOOL_ORDER] },
+        totals,
+        results,
+    }, null, 2)}\n`)
+    console.log(`\nWrote ${out}`)
+}
+
+main().catch((err: unknown) => {
+    console.error(err instanceof Error ? err.message : err)
+    process.exit(1)
+})

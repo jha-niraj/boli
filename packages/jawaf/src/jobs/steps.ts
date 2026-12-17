@@ -15,6 +15,7 @@ import { indexOrigin, pagePieces, unindex } from "../indexer"
 import { mapAndStoreSitePages } from "../map"
 import { billFilePages, billPageRead, botHasFreePages, canSpendOnIngest } from "../meter"
 import { cleanMarkdown, extractNumbers, sha256Hex } from "../text"
+import { callReviewStep, type CallReviewCursor } from "../voice/review"
 import type { JobRow } from "./rows"
 
 /**
@@ -33,6 +34,7 @@ import type { JobRow } from "./rows"
  *   reindex  5 read pages re-chunked and re-embedded per step
  *   map      the site map (Firecrawl map + robots.txt) stored as pages, one step
  *   eval     3 quality-check questions per step, rows kept in the cursor
+ *   call_review  boli-chat's review of one saved voice call (source_id = the call id), one step (../voice/review.ts)
  */
 
 export interface StepOutcome {
@@ -113,6 +115,8 @@ export function runStep(job: JobRow, bot: BotRow, cursor: object): Promise<StepO
             return mapStep(bot, cursor as MapCursor)
         case "eval":
             return evalStep(bot, cursor as EvalCursor)
+        case "call_review":
+            return callReviewStep(bot, job.sourceId, cursor as CallReviewCursor)
         default:
             return Promise.resolve({ cursor, progress: { done: 0, total: 0, label: "Unknown job" }, failed: { error: `Unknown job kind ${job.kind}` } })
     }
@@ -134,6 +138,7 @@ export function describeNextStep(kind: string, cursor: object): string {
     if (kind === "reindex") return "re-index pages"
     if (kind === "map") return "map site"
     if (kind === "eval") return `eval from ${Number(c.offset ?? 0) + 1}`
+    if (kind === "call_review") return `review call (try ${Number(c.tries ?? 0) + 1})`
     return kind
 }
 

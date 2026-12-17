@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@repo/ui/comp
 import { cn } from '@repo/ui/lib/utils'
 import { KURA } from '@repo/boli'
 import { ROUTES } from '@/lib/navigation'
-import type { ConversationView, NeedsYouList } from '@/lib/ai/types'
+import type { ConversationView, KuraBotOption, NeedsYouList } from '@/lib/ai/types'
 import { useKuraChat } from '@/stores/kura-chat.store'
 import { ChatFrame } from './chat-frame'
 import { KuraWelcome } from './kura-welcome'
@@ -25,6 +25,10 @@ import { TranscriptSkeleton } from './kura-skeleton'
 import { CHAT_AREA, CHAT_COLUMN, CHAT_COLUMN_STYLE, CHAT_GUTTER, CHAT_PAGE_CLASS } from './query-keys'
 import { useKuraSend } from './use-kura-send'
 import { useKuraSettings } from './use-kura-settings'
+import { useKuraBot } from './kura-bot.store'
+import { latestOpenCard } from './kura-chat-parts'
+import { CardPanel } from './kura-parts'
+import { KuraCardContext, type KuraCardContextValue } from './kura-card-context'
 
 /**
  * KURA - Boli's chat on our own open model, the landing after sign-in. One screen:
@@ -54,18 +58,26 @@ function useIsWide(): boolean {
 export function KuraPage({
     initialConversation,
     needsYouPromise,
+    bots,
 }: {
     initialConversation: ConversationView | null
     needsYouPromise: Promise<NeedsYouList>
+    /** The workspace's Jawaf bots the person can use (the composer's bot chip). */
+    bots: KuraBotOption[]
 }) {
     const isWide = useIsWide()
-    const { send, stop, newChat, openConversation } = useKuraSend()
+    // A card arriving opens the right column (wide). Stable: the handler is set further down, once the column exists.
+    const onCardRef = useRef<(() => void) | null>(null)
+    const onCard = useCallback(() => onCardRef.current?.(), [])
+    const { send, press, stop, newChat, openConversation } = useKuraSend(onCard)
     const { settings, update } = useKuraSettings()
 
     // ── Store, seeded once per arrival (the page component is the only writer of the initial state). ──
     const [ready, setReady] = useState(false)
     useEffect(() => {
         const st = useKuraChat.getState()
+        useKuraBot.getState().setBots(bots)
+        useKuraBot.getState().setBot(initialConversation?.botId ?? null)
         if (initialConversation) st.load(initialConversation)
         else {
             st.reset()
@@ -157,6 +169,23 @@ export function KuraPage({
         setColumnOpen(open)
         try { window.localStorage.setItem(COLUMN_OPEN_KEY, open ? '1' : '0') } catch { /* not remembered */ }
     }, [])
+    useEffect(() => {
+        onCardRef.current = () => { if (isWide) setColumn(true) }
+    }, [isWide, setColumn])
+
+    // ── The one answerable card: open, on the latest reply. Wide: in the column with a pointer in the chat; phone: in
+    // the chat under its pointer. Never over the composer, never disabling it. ──
+    const liveCard = latestOpenCard(messages)
+    const onPress = useCallback((cardId: string, choice: string, display: string) => {
+        press(cardId, choice, display).catch(() => undefined)
+    }, [press])
+    const cardContext = useMemo<KuraCardContextValue>(() => ({
+        liveCardId: liveCard?.card.id ?? null,
+        inColumn: isWide,
+        busy: streaming,
+        onPress,
+        onOpenCard: () => setColumn(true),
+    }), [liveCard?.card.id, isWide, streaming, onPress, setColumn])
 
     // ── Header height, measured, so the column's header rule meets the chat's frame rule. ──
     const rowRef = useRef<HTMLDivElement | null>(null)
@@ -241,9 +270,11 @@ export function KuraPage({
                                     ) : loadingConversation ? (
                                         <TranscriptSkeleton />
                                     ) : (
-                                        <div className={cn('flex w-full min-w-0 flex-col gap-5 py-6', CHAT_GUTTER)}>
-                                            {messages.map((m) => <ChatMessage key={m.id} message={m} />)}
-                                        </div>
+                                        <KuraCardContext.Provider value={cardContext}>
+                                            <div className={cn('flex w-full min-w-0 flex-col gap-5 py-6', CHAT_GUTTER)}>
+                                                {messages.map((m) => <ChatMessage key={m.id} message={m} />)}
+                                            </div>
+                                        </KuraCardContext.Provider>
                                     )}
                                 </ScrollArea>
                                 {note && <KuraNote note={note} onRetry={note.retry ? retry : undefined} onDismiss={() => useKuraChat.getState().setNote(null)} />}
@@ -270,6 +301,7 @@ export function KuraPage({
                         onClose={() => setColumn(false)}
                         bodies={bodies}
                         headerHeight={headerHeight}
+                        top={liveCard ? <CardPanel card={liveCard.card} busy={streaming} onPress={onPress} /> : null}
                     />
                 )}
             </div>

@@ -137,13 +137,40 @@ All new endpoints go through the existing `/api/jawaf/[...path]` dispatcher (no 
   `/api/jawaf/voice/runtime/...` (session for practice, visitor cookie for public; Relay's
   start limiter; returns only `url` + `reference_id`).
   - Acceptance: sheet for the demo bot under budget; the proxy refuses another workspace's bot and a voice-off bot.
-  - Verified:
+  - Verified: lead 2026-12-17: Practice call on Gurukul HQ (voice switched on in staging for the test) -> getJawafCallSetup 642 ms, a practice jawaf_call row with fact_sheet_bytes 329. Runtime proxy NOT reached (stops at the microphone, which only the owner grants). Found and fixed: a call cancelled before it reached Sarvam stayed in_progress; reportJawafCall now closes it as failed at once (checked: the next cancel wrote failed, 0 s). Test rows deleted.
+  - Done in code (2026-12-17), not yet checked: `packages/jawaf/src/voice/fact-sheet.ts` (+ `voice/index.ts`, package
+    export `@repo/jawaf/voice`): approved fact sections in order (each at most 40% of the budget) then approved Q&A
+    (owner's first, newest), plain text, `VOICE_FACT_SHEET_BYTES` = 6000 UTF-8 bytes, returns { text, bytes, truncated }.
+    `apps/main/lib/jawaf/voice/call-token.ts` (HMAC-SHA256 over `botId.workspaceId.callId.expiry`, VOICE_TOOL_SECRET,
+    30-minute expiry, safeEqual), `types.ts` (the setup contract, browser-safe), `setup.ts` + `actions/jawaf-voice.action.ts`
+    `getJawafCallSetup({ botId, source })` (practice: session + Jawaf view access + the current workspace's bot; public /
+    widget: public, unpaused bot, the /j/<slug> visitor cookie, minted when missing; voice off or keys missing ->
+    `{ ready: false, notReady }`; else a jawaf_call row in_progress with fact_sheet_bytes and `{ ready: true, callId,
+    businessName, source, agent, variables, greeting, languageName }`), `proxy.ts` wired into the dispatcher as `GET
+    /api/jawaf/voice/runtime/<callId>/orgs/<org>/workspaces/<ws>/apps/<app>/url?interaction_type=call` (the SDK appends
+    its path to baseUrl, so the call id rides in the path, not a query). Same-origin, exact agent path, `call` only, the
+    call row in_progress with no reference yet and under 3 minutes old, practice = the same signed-in user, visitor =
+    the unguessable one-use call id (the visitor cookie is scoped to /j/<slug> and never reaches /api), Relay's
+    in-memory limiter (6 a minute, 40 an hour per person), `startAgentCall`, reference id written once, `{ url,
+    reference_id }` only. `voice/webhook` (POST, lib/jawaf/voice/webhook.ts) and `voice/tool/<name>` (404 until task 10)
+    reserved. `sarvam-conv-ai-sdk` 0.0.42 in apps/main (pnpm install; it pulls the `node` peer package); six env key
+    names appended empty to main's three env files.
 - [ ] **5. Practice call in the Playground** - copy Relay's call machine, controller, browser, stage, talk-over and
   line into `components/jawaf/call/`, restyled to Boli (sky accent, pill controls); mic errors as designed states;
   one call per tab (Web Lock).
   - Acceptance: a real call from the Playground: rings, hears Nepali, answers from the bot's facts, talk-over works,
     hang up returns to the Playground with a link to the saved call.
-  - Verified:
+  - Verified: lead: "Practice call" in the Playground header opens the sheet ("Call Gurukul HQ as a customer would"), waits for the microphone with its explanation, Cancel closes it. A real call: owner (microphone + Sarvam version committed).
+  - Done in code (2026-12-17), not yet checked: `apps/main/components/jawaf/call/` - `call-machine.ts` (Relay's pure
+    machine without the front-desk answer; a 4 s ring, then the agent picks up), `call-controller.ts` (no heartbeat;
+    one `reportJawafCall({ callId, interactionId, referenceId })` when any set-up call is over, also when hung up at the
+    microphone prompt), `call-line.ts` (Relay's SDK line: baseUrl = our proxy with the call id, `agent_variables`,
+    `initial_bot_message`, `initial_language_name`; talk-over kept), `talk-over.ts`, `call-browser.ts` (mic, ring, Web
+    Lock `boli-jawaf-call`), `call-stage.tsx` (Boli look: neutral card, sky dial and voice halo, pills; designed states
+    for mic problems and not-ready; `mode` practice | visitor, no dashboard imports in the core). Playground:
+    `practice-call.tsx` (right sheet, cannot close while the phone is in use) and a "Practice call" header action, or
+    "Turn on voice in Settings" -> `/jawaf/settings?tab=voice` when voice is off; after the call "See this call" ->
+    `/jawaf/conversations?call=<callId>`.
 - [ ] **6. Saving the call (fetch after a browser call, webhook for later)** - the browser reports the interaction id;
   the server fetches the call from Sarvam's analytics API (Relay's `call-record.ts`, retries); `POST
   /api/jawaf/voice/webhook` (verify) does the same for phone calls later. Either way: upsert `jawaf_call` by
@@ -152,16 +179,55 @@ All new endpoints go through the existing `/api/jawaf/[...path]` dispatcher (no 
   - Acceptance: a call from task 5 appears in Conversations by itself; a replayed webhook body saves once; a bad
     signature is 401.
   - Verified:
+  - Done in code (2026-12-17), not yet checked: `apps/main/lib/jawaf/voice/save-call.ts` (saveCall: call token in
+    Sarvam's agent_variables must name this call, interaction id set once (unique), status never back from completed,
+    length / ended / caller phone (Sarvam's call context only) / raw, conversation (channel `call`) + one message per
+    turn created with a conditional `conversation_id is null` claim in one batch (a lost race deletes its copy), a
+    transcript arriving later is written once and the review set back to pending, contact found again by phone or
+    created, Sarvam minutes per started minute x `SARVAM_VOICE_RATE` -> sarvam_billed_seconds / sarvam_cost_micro /
+    credits_micro, vendor_usage row `sarvam_voice` keyed by the interaction id), `call-record.ts` (fetchAfterHangUp: 3
+    tries 1.5 / 2.5 / 3 s; refreshBotCalls: up to 10 unsaved calls in one Sarvam request, calls never reported for 2 h
+    marked failed, late recordings, stuck reviews restarted; copyRecording -> R2 `jawaf/<ws>/calls/<call>.wav` in
+    after()), `call-cost.ts`, `webhook.ts` (handleJawafVoiceWebhook: 503 + variable name in the log when
+    SARVAM_WEBHOOK_SECRET is missing, 401 on a bad signature, call found by interaction id / reference id / call token,
+    same save, replay = no new rows), `apps/main/actions/jawaf-call.action.ts` (reportJawafCall - session or visitor
+    cookie must be the caller; refreshPendingJawafCalls; getJawafCall; setJawafFollowUpDone; rerunJawafCallReview),
+    `apps/main/schemas/jawaf-call.ts`, `packages/jawaf/src/voice/review-turns.ts` (both transcript shapes).
+    The dispatcher wiring of the webhook is another agent's.
 - [ ] **7. Call review on boli-chat + credits** - a `call_review` step in `packages/jawaf/src/jobs/steps.ts` (Relay's
   review prompt, rewritten general): summary, follow-ups, suggested Q&A into the existing suggestions; the credits row
   (Sarvam minutes x rate, review tokens x boli-chat price, marked not charged).
   - Acceptance: the review appears on the call within a minute on the Mac; numbers on the call add up from
     `@repo/boli`; admin Costs shows Sarvam voice minutes.
   - Verified:
+  - Done in code (2026-12-17), not yet checked: job kind `call_review` (JAWAF_JOB_KINDS; source_id = call id, one
+    active per call), step in `packages/jawaf/src/jobs/steps.ts` -> `packages/jawaf/src/voice/review.ts` (boli-chat via
+    llm.ts completeJson, JSON schema, one stricter retry; frozen general prompt from Relay's: summary naming the caller's
+    language, up to 5 follow-ups -> jawaf_follow_up (same words never twice), up to 5 unanswered general questions -> the
+    agent's reply after that caller turn marked `answered=false, status='not_found'`, i.e. the EXISTING unanswered flow:
+    Playground list, Insights > Unanswered, "Answer this" / fixJawafAnswer; the plain English question kept in the job
+    cursor for the call sheet); outage retried 4 times with a growing wait then review_status failed + review_error;
+    tokens in / out, review_cost_micro = costMicro(BOLI_CHAT), credits_micro = sarvam + review, charged stays false.
+    `activeJobFor` skips call reviews (the Knowledge progress bar). App side `apps/main/lib/jawaf/voice/review.ts`
+    queues it and, under JOBS_RUNNER=local, runs one slice in after(). Admin Costs: `sarvam_voice` in
+    `packages/billing/src/vendor-services.ts` (INR 3.50 a minute) + its icon in admin costs-client.tsx.
+    OPEN: under JOBS_RUNNER=workflow the kind needs `call_review` in packages/jobs/src/kinds.ts + a Workflow class and
+    bindings in apps/jobs (not done; dispatch logs and the job stays queued). The INR->NPR 1.6 peg is in
+    `SARVAM_VOICE_RATE`. No vendor_price seed row for sarvam_voice (the list price is used).
 - [ ] **8. Calls in Conversations** - Calls filter, a call row (caller, length, status), the call sheet: transcript,
   audio player, review, follow-ups, credits, "Add to knowledge" on a suggestion; StatBand counts calls by window.
   - Acceptance: list + sheet in Chrome, skeletons match, 390px fits.
-  - Verified:
+  - Verified: lead: Conversations band shows the Calls cell (0, 0 min, last 30 days) beside the others; no call saved yet to open.
+  - Done in code (2026-12-17), not yet checked: `lib/jawaf/inbox.ts` joins jawaf_call onto each conversation
+    (`call` brief: source, status, length, caller name / phone, review status) and counts calls started in the window;
+    `types/jawaf-inbox.ts` + new `types/jawaf-call.ts`; the band gains a sixth cell "Calls" (count + minutes, last 30
+    days; pressing it filters Channel = Call) and `conversations-skeleton.tsx` draws 6 cells; a call row shows the caller
+    (name, phone, or "Test call"), "Call, m:ss" and "Call failed"; the sheet shows `_components/call-section.tsx`
+    above the transcript (audio player on a 1-hour signed R2 link, review with Run again, follow-ups with Done / Reopen,
+    "Questions it could not answer" with Add to knowledge = the Q&A sheet in fix mode, credits: Sarvam minutes + cost,
+    review tokens + cost, total, "Not charged during the test"; polls every 4 s while the review is coming);
+    `?call=<id>` opens the call (or waits for the refresh to save it); refreshPendingJawafCalls runs once on open.
+    Transcript says "Could not answer" for a call's not-found reply.
 - [ ] **9. Voice settings** - Settings > Voice: on/off, voice language (Nepali in a Hindi voice default | English),
   speaker with a "Hear it" sample (Bulbul), greeting, what the fact sheet holds (bytes used of the budget).
   - Acceptance: changes reach the next call's variables; the sample plays.
@@ -170,6 +236,9 @@ All new endpoints go through the existing `/api/jawaf/[...path]` dispatcher (no 
   closures; the slot engine generalised from Relay (`slots`, `hours`, `spoken-time`, business time zone Nepal);
   in-call tools `free_times`, `hold_booking`, `leave_message`; a Bookings page (list by day, confirm / move / cancel /
   done / did not come in a sheet; a busy time is refused).
+  - Owner, 2026-12-17: a service with no staff or room may take several bookings at one time, up to its **"at the
+    same time" limit** (`jawaf_service.at_once`, default 1), editable per service in Settings > Bookings; the free-times
+    and booking code enforce it with a guarded insert. Staff and rooms never overlap (database rule).
   - Acceptance: on a call, asking for "bholi bihana" offers free times and holds one; it shows as held; confirming it
     works; two presses at once give one booking.
   - Verified:

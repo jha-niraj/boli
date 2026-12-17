@@ -9,6 +9,7 @@ import { cn } from '@repo/ui/lib/utils'
 import { BOLI_CHAT } from '@repo/boli'
 import { SKY_FILL, SKY_RING, SKY_SOFT, SKY_TEXT } from '@/components/platform/sky'
 import { CHAT_GUTTER } from './query-keys'
+import { BotChip } from './bot-chip'
 
 /** "Gemma 4 E4B": the label without its quantization note (the full line is the chip's title). */
 const MODEL_LABEL = BOLI_CHAT.label.split(',')[0] ?? BOLI_CHAT.label
@@ -19,7 +20,8 @@ const MODEL_LABEL = BOLI_CHAT.label.split(',')[0] ?? BOLI_CHAT.label
  * disabled while a reply streams (focus would leave it); `onSend` guards instead.
  *
  * Options sit INSIDE the box as small pills next to Send (as llama.cpp's web UI does): the model chip and the Think
- * switch (off by default; on = the model thinks before it answers, and the thinking shows above the reply).
+ * switch (off by default; on = the model thinks before it answers, and the thinking shows above the reply), then the
+ * bot chip (Normal or one of the workspace's Jawaf bots; bot-chip.tsx).
  */
 export const ChatComposer = forwardRef<HTMLTextAreaElement, {
     value: string
@@ -93,6 +95,7 @@ export const ChatComposer = forwardRef<HTMLTextAreaElement, {
                             <span className={cn('absolute top-0.5 size-3 rounded-full bg-white shadow-sm transition-[left] motion-reduce:transition-none', think ? 'left-[14px]' : 'left-0.5')} />
                         </span>
                     </Button>
+                    <BotChip />
                     <span className="flex-1" />
                     {streaming ? (
                         <Button type="button" size="icon-sm" variant="outline" onClick={onStop} aria-label="Stop" className="cursor-pointer rounded-full">
