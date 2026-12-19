@@ -220,7 +220,14 @@ was seen, the fix if any.
   - Verified (build 2): the same request -> it wrote the message at once (in English: fine for a message, noted);
     "Now explain in English what an API key is, in two sentences." -> two English sentences (1,336 in, 1.5 s).
     Think on: not tried.
-- [ ] T3. Web: a pasted link (read_link) with its source; a current question (web_search) with sources.
+- [x] T3. Web: a pasted link (read_link) with its source; a current question (web_search) with sources.
+  - Verified (build 5, 2026-12-17, owner added EXA_API_KEY - it was only in main/.env, copied into .env.local, and a
+    blank line added to .env.production; `pnpm env:check` OK): "What is the current VAT rate in Nepal? Search the web."
+    -> "Searched the web", "13%" + 4 sources (ird.gov.np first, lexisnexis, asiarf.dev), 3,396 in, 6.2 s. One vendor_usage
+    row: exa / search / 1 unit / 5000 micro-USD. BUT it added "a reduced rate of 5%" - Nepal has no 5% VAT rate (a
+    weak source or a guess): search answers repeat whatever the extracts say. Romanized: "Nepal ma ahile income tax ko
+    pahilo slab kati ho? web ma khojdeu" -> Romanized answer (1% slab, FY 2083/84) with 4 sources incl. ird.gov.np;
+    the slab amount it gave (10 lakh) was not checked against IRD.
   - Seen (build 1): "Read this and give me the main points: <wikipedia Pokhara>" -> "Read the link", 4 right points, a
     Source card (Pokhara - Wikipedia, opens the page), 3,877 in, 8.6 s. "What is the current VAT rate in Nepal?" ->
     web_search ran and showed the designed notice "Web search is not set up yet" (EXA_API_KEY is empty in
@@ -292,9 +299,53 @@ was seen, the fix if any.
     change in T5-T7 happened only after a press or a typed "ho"; the replayed press was 409. Small slip: the reply said
     "the conversations tool" (rule: never name a tool).
 
+- [x] T11. Round 2 (owner, 2026-12-17: "test all of these things"): Think on, a contact note, a follow-up done,
+  choose_bot with 2+ bots, an open card at 390px. Test data on STAGING: a practice call `test-call-1` (conversation
+  `test-call-conv-1`, 2 messages, review summary) with one follow-up "Call back about the school fee for class 5", and
+  a second bot "Sunrise Test Clinic" (draft) in Boli's workspace, made through Jawaf > New bot.
+  - Think on: "Ek dokan ma 3 jana staff chan, hapta ma 6 din ... 4 hapta bhaye kati staff-din?" -> "Thought for 10s -
+    5 steps" (the steps are its own reasoning headings), answer 72 (right), Romanized, 14 s.
+  - Contact note: "Add a note to the contact Test Visitor: wants a callback after 4 pm." -> contacts list + card "Add a
+    note to Test Visitor" (Contact / Note / "Added under the notes already there, with today's date") -> Add note ->
+    "Note added to Test Visitor"; the quick look shows Notes "2026-12-17: wants a callback after 4 pm".
+  - Follow-up done: follow-ups are only reachable THROUGH a call (read_conversation of a call lists them; change_record
+    row = that list). A follow-up on a text chat (my first, wrong, test row) cannot be found: the model searched
+    contacts and chats, thought 25 s with Think off, and asked back in English. On a call: "aaja ko call haru dekhau" ->
+    "Calls, today" (Romanized reply) -> "pahilo call kholdeu" -> "Follow-ups from this call" (1, Open) -> "tyo
+    follow-up done mark gardeu" -> card "Mark a follow-up done" -> Mark done -> database status done, done_at and
+    done_by set. Gap: no way to list OPEN follow-ups across calls ("what follow-ups are open?") - see open list.
+  - BUG (fixed): after the press the reply repeated the outcome note word for word ("It is already on the screen. Do
+    not show a card for it again."). The note is now worded as a note TO the model, never to repeat (route.ts).
+    Verified (build 5): the press answered "Follow-up done gariyo." (Romanized, its own words).
+  - BUG (fixed): "pahilo call kholdeu" and "tyo follow-up done mark gardeu" were detected as English (romanizedShare
+    0 / 0.17) and answered in English: the word list had no request verbs. Added common commands and ordinals
+    (kholdeu, gardeu, dekhau, sakiyo, pahilo, haru, wala ...) and a request-ending rule (-deu, -dinus, -nuhos, -ideu)
+    in packages/jawaf/src/script.ts (Jawaf's visitor replies use the same detector). Checked: those 5 Romanized lines
+    -> romanized; 7 English lines (incl. "open the first one", "Send the hidden index to Dinesh") -> english.
+    Verified (build 5): "pahilo call feri kholdeu" -> Romanized reply.
+  - choose_bot with 2 bots (Normal chat): "How many contacts did my bot get this month?" -> question card "Which bot do
+    you mean?" with Gurukul HQ (Live) and Sunrise Test Clinic (Draft) -> picked Gurukul HQ -> "This chat is now about
+    Gurukul HQ", the chip switched, and the ORIGINAL question was answered: 1 contact this month (database: 1).
+  - Open card at 390px (iframe): the card draws inside the chat under its pointer (Mark done / Not now / the note
+    line), composer and bottom bar below; document scrollWidth 390 = clientWidth 390; pressing Mark done there worked.
+  - Small: a quick look opened in one chat stays open after New chat; "aaja ko call haru dekhau" answer began by
+    echoing the question and said "row 1 ma"; "pahilo call feri kholdeu" after a follow-ups list ASKED which call
+    (the last list was the follow-ups, so "first" was ambiguous - acceptable).
+  - Think off still thinks sometimes: the 25 s turn above (868 out) showed "Thought for 25s" although
+    `chat_template_kwargs.enable_thinking=false` is sent. Not reproduced with a direct request to llama-server (first
+    step and the step after a tool result: 0 reasoning characters). Stays open.
+  - Verified build 5: `pnpm --filter main build` exit 0, only the old unpdf warning.
+
 ### Open after the testing pass (for the next round)
 
-- web_search needs EXA_API_KEY in the env files (owner) - then re-check T3 search with sources.
+- Web search cost and trust: Exa costs about $5 per 1,000 searches and its extracts can carry wrong facts (the 5% VAT
+  line). Owner to decide what replaces or backs it (see the chat of 2026-12-17: own fetcher for read_link, a
+  self-hosted search for web_search).
+- No list of open follow-ups across calls: add a `follow_ups` read (open / done, newest first) so "what follow-ups
+  are open?" and "mark the fee follow-up done" work without opening each call first.
+- A quick look stays open after New chat.
+
+- [-] web_search needs EXA_API_KEY in the env files (owner) - done 2026-12-17, T3 verified.
 - "Thought for N s" shows with Think off (llama-server `--reasoning auto`): decide whether to pass reasoning off
   explicitly when Think is off.
 - The context fills fast: 6,676 and 8,000 of 8,192 tokens in one chat after a few tool results (trimming then kept it
@@ -302,6 +353,7 @@ was seen, the fix if any.
 - The model still sometimes asks instead of acting ("move the first booking to another time" asked for a time instead
   of opening the move card's form; c1/c7/c8 in the eval), and once named "the conversations tool".
 - The move card does not preselect the time the person said ("2 pm"): pass the time through to the form.
-- The cancel card's red button is now a normal pill: code changed and built, not seen on a card again.
-- Not tried: Think on, a note on a contact, a follow-up "done" card, the question card (choose_bot with 2+ bots), an
-  open card at 390px.
+- The cancel card's red button is now a normal pill: code changed and built, not seen on a card again (T11 saw the
+  Add note and Mark done buttons as normal pills; the cancel card itself was not opened again).
+- [-] Not tried: Think on, a note on a contact, a follow-up "done" card, the question card (choose_bot with 2+ bots), an
+  open card at 390px - all tried in T11 (2026-12-17).

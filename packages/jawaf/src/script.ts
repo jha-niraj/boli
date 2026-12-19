@@ -35,7 +35,16 @@ const ROMANIZED_NEPALI = new Set([
     "mahango", "nikai", "chito", "dhilo", "aaja", "aja", "bholi", "hijo", "namaste", "dhanyabad", "dhanyabaad", "huss", "hunchha", "hajur",
     "kitab", "kakshya", "kaksha", "bidyarthi", "vidyarthi", "shikshak", "sikshak", "parikshya", "pariksha", "bibaran", "jankari", "sodhnu",
     "sodhna", "milne", "ekai", "kunai", "kehi", "kei", "sabai", "arko", "ek", "dui", "tin", "char", "paanch", "panch",
+    // requests and commands (Kura testing pass 2026-12-17: "pahilo call kholdeu" read as English)
+    "pahilo", "pahelo", "dosro", "tesro", "antim", "haru", "harulai", "wala", "sakiyo", "sakyo", "sakkiyo", "deu", "dey", "dinu",
+    "gara", "garau", "garideu", "gardeu", "gardinu", "gardinus", "kholdeu", "khol", "khola", "kholnu", "dekhau", "dekhaideu", "dekhaunu",
+    "hera", "herdeu", "herna", "pathau", "pathaideu", "pathaunu", "banau", "banaideu", "banaunu", "lekha", "lekhdeu", "lekhnu", "bhana",
+    "bhandeu", "sunau", "rakha", "rakhdeu", "hatau", "hataideu", "thapa", "thapdeu", "haldeu", "chaiyo", "chahiyo", "chahincha", "chainchha",
+    "vanda", "vanne", "vana", "katiwata", "kativata", "wata", "vata", "jana", "sabbai", "feri", "pheri", "aru", "ajhai", "ajha",
 ])
+
+/** Romanized Nepali request endings ("kholdeu", "garidinus", "pathaunuhos"): a word ending so counts as Nepali. */
+const NEPALI_ENDING = /[a-z]{2,}(deu|dinus|dinuhos|nuhos|nuhola|aideu|ideu)$/
 
 /** English function words: their presence alongside Romanized Nepali makes a message "mixed". */
 const ENGLISH_COMMON = new Set([
@@ -62,7 +71,7 @@ export function detectScript(text: string): ScriptInfo {
     if (letters === 0) return { script: "english", devanagariShare: 0, romanizedShare: 0 }
     const devaShare = deva / letters
     const words = (text.toLowerCase().match(/[a-z]+/g) ?? [])
-    const nep = words.filter((w) => ROMANIZED_NEPALI.has(w)).length
+    const nep = words.filter((w) => ROMANIZED_NEPALI.has(w) || NEPALI_ENDING.test(w)).length
     const eng = words.filter((w) => ENGLISH_COMMON.has(w)).length
     const romShare = words.length ? nep / words.length : 0
     if (devaShare >= 0.85) return { script: "devanagari", devanagariShare: devaShare, romanizedShare: romShare }

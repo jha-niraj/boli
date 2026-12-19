@@ -177,7 +177,9 @@ export async function POST(req: Request): Promise<Response> {
         page: PAGE,
         reply: replyLine,
         outcome: !outcome ? undefined : outcome.ok
-            ? `The person pressed the card and Boli has just done it: ${outcome.text}. It is already on the screen. Do not show a card for it again.`
+            // Worded as a note TO the model: a ready-made sentence here was copied into the reply word for word
+            // (testing pass 2026-12-17: "It is already on the screen. Do not show a card for it again.").
+            ? `Note for you, never to be repeated: the person pressed the card and it is done (${outcome.text}); the screen already shows the result. Confirm it in one short sentence of your own, and do not propose the same change again.`
             : `The person pressed the card, but Boli refused and NOTHING was changed: ${outcome.text}`,
     })
 
