@@ -18,7 +18,8 @@ import type { LanguageModel } from 'ai'
  *
  *   llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 8192 --port 8080 --jinja --reasoning auto
  *
- * Every call sends `enable_thinking` explicitly (false unless `think` is on), so nothing depends on the server default.
+ * Every call sends `enable_thinking` explicitly (false unless `think` is on), so nothing depends on the server default;
+ * with thinking off it also sends `reasoning_effort: "none"`, which llama-server enforces on its side.
  */
 
 /** The public id. Stable when the weights behind it change. */
@@ -96,9 +97,13 @@ export interface BoliSamplingSettings {
  * request body as llama-server reads them (`top_k` is not an AI SDK setting; `chat_template_kwargs` toggles thinking).
  * Temperature, top_p and max_tokens are sent here too, so one call carries everything.
  */
-export function boliProviderOptions(settings: BoliSamplingSettings): { boli: Record<string, number | boolean | Record<string, boolean>> } {
-    const body: Record<string, number | boolean | Record<string, boolean>> = {
+export function boliProviderOptions(settings: BoliSamplingSettings): { boli: Record<string, string | number | boolean | Record<string, boolean>> } {
+    const body: Record<string, string | number | boolean | Record<string, boolean>> = {
         chat_template_kwargs: { enable_thinking: settings.think === true },
+        // Think off is OFF in the server too: `enable_thinking: false` only leaves the think token out of the prompt,
+        // and Gemma still wrote a thought channel now and then (Kura testing 2026-12-17: "Thought for 25s" with Think
+        // off). llama-server's `reasoning_effort: "none"` disables reasoning for the request.
+        ...(settings.think === true ? {} : { reasoning_effort: 'none' }),
     }
     if (typeof settings.temperature === 'number') body.temperature = settings.temperature
     if (typeof settings.topP === 'number') body.top_p = settings.topP
@@ -108,9 +113,9 @@ export function boliProviderOptions(settings: BoliSamplingSettings): { boli: Rec
 }
 
 /** The same settings as a raw request-body fragment, for code that calls llama-server with fetch (the /v1 proxy). */
-export function boliBodyParams(settings: BoliSamplingSettings): Record<string, number | Record<string, boolean>> {
+export function boliBodyParams(settings: BoliSamplingSettings): Record<string, string | number | Record<string, boolean>> {
     const { boli } = boliProviderOptions(settings)
-    const out: Record<string, number | Record<string, boolean>> = {}
+    const out: Record<string, string | number | Record<string, boolean>> = {}
     for (const [k, v] of Object.entries(boli)) if (typeof v !== 'boolean') out[k] = v
     return out
 }

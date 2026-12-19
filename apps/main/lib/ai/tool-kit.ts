@@ -35,6 +35,8 @@ export interface ToolContext {
     bot: KuraBotOption | null
     /** The record lists shown earlier in this chat, oldest first (from the saved records parts; see `listsFromParts`). */
     lists: ListRefs[]
+    /** What the person typed this turn (for a card that pre-fills from their words, e.g. the time on a move card). */
+    said?: string
 }
 
 /** What the tools decided this turn that the route must act on after the stream. */

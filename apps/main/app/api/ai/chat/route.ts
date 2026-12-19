@@ -211,7 +211,7 @@ export async function POST(req: Request): Promise<Response> {
     const promptTokens = estimateTokens(instructions + JSON.stringify(messages)) + TOOLS_TOKENS
     // The lists shown earlier in this chat, so a tool can resolve "row 2" without the model ever seeing an id (task 3b).
     const lists = listsFromParts((historyRows?.rows ?? []).filter((r) => r.role === 'assistant').flatMap((r) => asParts(r.parts)))
-    const { tools, state } = buildTools({ userId: me.id, workspace: ws, bots, bot, lists })
+    const { tools, state } = buildTools({ userId: me.id, workspace: ws, bots, bot, lists, said: typedText ?? '' })
     const convId = conversationId
     const convTitle = title
     const turnOutcome = outcome

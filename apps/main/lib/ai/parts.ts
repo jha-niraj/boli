@@ -70,7 +70,17 @@ export function asRecords(v: unknown): KuraRecords | null {
 
 function asForm(v: unknown): KuraCardForm | undefined {
     if (!isObj(v) || v.kind !== 'time' || typeof v.bookingId !== 'string' || typeof v.current !== 'string') return undefined
-    return { kind: 'time', bookingId: v.bookingId.slice(0, 100), current: v.current.slice(0, 40) }
+    return { kind: 'time', bookingId: v.bookingId.slice(0, 100), current: v.current.slice(0, 40), ...asWant(v.want) }
+}
+
+/** The day and times the person asked for (task 12b), checked: a YYYY-MM-DD day, up to 4 minute values in a day. */
+function asWant(v: unknown): { want?: { day?: string; minutes?: number[] } } {
+    if (!isObj(v)) return {}
+    const day = typeof v.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.day) ? v.day : undefined
+    const minutes = Array.isArray(v.minutes)
+        ? v.minutes.filter((m): m is number => typeof m === 'number' && Number.isInteger(m) && m >= 0 && m < 1440).slice(0, 4)
+        : []
+    return day || minutes.length ? { want: { ...(day ? { day } : {}), ...(minutes.length ? { minutes } : {}) } } : {}
 }
 
 /** A card from a tool's `_card` (its id becomes the tool call id) or from a stored part. */

@@ -7,6 +7,8 @@ import {
     type KuraKnowledgeItem, type KuraScope,
 } from '@/lib/jawaf/kura-reads'
 import { botFor, isProblem, pickRow, plainly, showCard, toModelOutput, type ToolContext, type ToolTurnState } from './tool-kit'
+import { nepalDate } from '@/lib/jawaf/bookings/nepal-time'
+import { readDate, readTime } from '@/lib/jawaf/bookings/spoken-time'
 import { KURA_TOOL_SPECS, type KuraRecordChange } from './tool-specs'
 import type { KuraConfirmCard } from './protocol'
 
@@ -40,6 +42,19 @@ function kindsFor(to: KuraRecordChange): string[] {
     if (to === 'done') return ['booking', 'follow_up']
     if (to in CONTACT_TO || to === 'note') return ['contact']
     return ['booking']
+}
+
+/**
+ * The day and time the person asked for in their own words ("move it to 2 pm tomorrow", "bholi diuso 2 baje"), read by
+ * the booking engine's readers, for the move card to open on (task 12b). Nothing when they named neither.
+ */
+function wantedTime(said: string | undefined): { want?: { day?: string; minutes?: number[] } } {
+    const text = said?.trim()
+    if (!text) return {}
+    const day = readDate(text, nepalDate(new Date())) ?? undefined
+    const time = readTime(text)
+    const minutes = time?.kind === 'at' ? time.minutes : undefined
+    return day || minutes ? { want: { ...(day ? { day } : {}), ...(minutes ? { minutes } : {}) } } : {}
 }
 
 const itemLabel = (i: KuraKnowledgeItem) => (i.kind === 'fact' ? 'Fact' : 'Q&A')
@@ -158,7 +173,7 @@ export function jawafChangeTools(ctx: ToolContext, state: ToolTurnState) {
                 if (isProblem(s)) return s
                 const ref = pickRow(ctx, state, kindsFor(to), row, {
                     noun: to === 'done' ? 'bookings or follow-ups' : kindsFor(to)[0] === 'contact' ? 'contacts' : 'bookings',
-                    tool: to === 'done' ? 'bookings (or read_conversation for a call)' : kindsFor(to)[0] === 'contact' ? 'contacts' : 'bookings',
+                    tool: to === 'done' ? 'bookings (or conversations with show follow_ups)' : kindsFor(to)[0] === 'contact' ? 'contacts' : 'bookings',
                 })
                 if (isProblem(ref)) return ref
 
@@ -214,7 +229,7 @@ export function jawafChangeTools(ctx: ToolContext, state: ToolTurnState) {
                         facts,
                         summary: 'Pick a day and one of its free times.',
                         confirmLabel: 'Move booking',
-                        form: { kind: 'time', bookingId: b.id, current: b.startsAt.toISOString() },
+                        form: { kind: 'time', bookingId: b.id, current: b.startsAt.toISOString(), ...wantedTime(ctx.said) },
                         action: { name: 'booking.move', input: { botId: s.botId, bookingId: b.id } },
                     }, 'A card to pick the new time is on the screen.')
                 }

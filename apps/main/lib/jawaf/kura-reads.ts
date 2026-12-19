@@ -575,6 +575,49 @@ export async function kuraFollowUp(s: KuraScope, id: string): Promise<KuraFollow
     return r ? { id: r.id, text: cut(r.text, 300), done: r.status === "done" } : null
 }
 
+export interface KuraFollowUpRow {
+    id: string
+    text: string
+    /** When the call (or chat) it came from happened, Nepal time. */
+    when: string
+    caller: string
+    /** The call or chat it came from, for the quick look. */
+    conversationId: string | null
+}
+
+/**
+ * OPEN follow-ups of the bot across every call, newest first (plan task 11): "which follow-ups are open?" and "mark the
+ * fee follow-up done" without opening each call. `query` matches the follow-up's words. Done ones are left out.
+ */
+export async function kuraFollowUps(s: KuraScope, opts: { query?: string; withRows: boolean }): Promise<{ total: number; rows: KuraFollowUpRow[] }> {
+    const q = opts.query?.trim()
+    const where = and(
+        eq(jawafFollowUp.workspaceId, s.workspaceId),
+        eq(jawafFollowUp.botId, s.botId),
+        eq(jawafFollowUp.status, "open"),
+        ...(q ? [ilike(jawafFollowUp.text, like(q))] : []),
+    )
+    const [totals, rows] = await db.batch([
+        db.select({ n: count() }).from(jawafFollowUp).where(where),
+        db.select({
+            id: jawafFollowUp.id, text: jawafFollowUp.text, createdAt: jawafFollowUp.createdAt, conversationId: jawafFollowUp.conversationId,
+            callStarted: jawafCall.startedAt, callerPhone: jawafCall.callerPhone, callConversation: jawafCall.conversationId,
+        }).from(jawafFollowUp)
+            .leftJoin(jawafCall, and(eq(jawafCall.id, jawafFollowUp.callId), eq(jawafCall.workspaceId, s.workspaceId)))
+            .where(where).orderBy(desc(jawafFollowUp.createdAt)).limit(opts.withRows ? KURA_ROWS : 0),
+    ])
+    return {
+        total: num(totals[0]?.n),
+        rows: rows.map((r) => ({
+            id: r.id,
+            text: cut(r.text, 200),
+            when: nepalWhen(r.callStarted ?? r.createdAt),
+            caller: cut(r.callerPhone, 30),
+            conversationId: r.conversationId ?? r.callConversation ?? null,
+        })),
+    }
+}
+
 export interface KuraBookingItem extends KuraBookingRow {
     startsAt: Date
     note: string

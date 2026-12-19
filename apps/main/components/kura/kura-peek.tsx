@@ -148,13 +148,24 @@ async function fetchFreeTimes(bookingId: string, day: string): Promise<string[]>
     return res.data
 }
 
+/** Minutes after midnight in Nepal (UTC+5:45) of an ISO instant. */
+function nepalMinutesOf(iso: string): number {
+    const m = Math.floor(Date.parse(iso) / 60_000) + 345
+    return ((m % 1440) + 1440) % 1440
+}
+
 export function TimeForm({ card, busy, onPress }: { card: KuraConfirmCard; busy: boolean; onPress: PressFn }) {
     const form = card.form
     const today = nepalDay(new Date())
     const current = form ? new Date(form.current) : new Date()
-    const start = Number.isFinite(current.getTime()) && nepalDay(current) >= today ? nepalDay(current) : today
+    const fromBooking = Number.isFinite(current.getTime()) && nepalDay(current) >= today ? nepalDay(current) : today
+    // The day they asked for ("2 pm tomorrow"), else the booking's own day (task 12b).
+    const wantDay = form?.want?.day
+    const start = wantDay && /^\d{4}-\d{2}-\d{2}$/.test(wantDay) && wantDay >= today ? wantDay : fromBooking
     const [day, setDay] = useState(start)
-    const [picked, setPicked] = useState<string | null>(null)
+    const [chosen, setChosen] = useState<string | null>(null)
+    /** They changed the day or picked a time themselves: the suggestion stops. */
+    const [touched, setTouched] = useState(false)
     const { data, isPending, isError, error } = useQuery({
         queryKey: ['kura', 'free-times', form?.bookingId ?? '', day],
         queryFn: () => fetchFreeTimes(form?.bookingId ?? '', day),
@@ -163,9 +174,14 @@ export function TimeForm({ card, busy, onPress }: { card: KuraConfirmCard; busy:
     })
     if (!form) return null
     const times = (data ?? []).filter((t) => t !== form.current)
+    // Preselect the first free time matching what they said (most literal reading first), on the day they asked for.
+    const suggested = !touched && day === start && form.want?.minutes?.length
+        ? form.want.minutes.map((m) => times.find((t) => nepalMinutesOf(t) === m)).find((t): t is string => !!t) ?? null
+        : null
+    const picked = chosen ?? suggested
     return (
         <div className="mt-3 flex min-w-0 flex-col gap-3">
-            <DatePicker value={day} minDate={today} onChange={(v) => { setDay(v); setPicked(null) }} disabled={busy} className="w-full" />
+            <DatePicker value={day} minDate={today} onChange={(v) => { setDay(v); setChosen(null); setTouched(true) }} disabled={busy} className="w-full" />
             {isPending ? (
                 <div className="flex flex-wrap gap-1.5" aria-hidden>
                     {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-8 w-20 rounded-full" />)}
@@ -183,7 +199,7 @@ export function TimeForm({ card, busy, onPress }: { card: KuraConfirmCard; busy:
                             aria-checked={picked === t}
                             variant={picked === t ? 'default' : 'outline'}
                             disabled={busy}
-                            onClick={() => setPicked(t)}
+                            onClick={() => { setChosen(t); setTouched(true) }}
                             className="h-8 cursor-pointer px-3 text-xs tabular-nums"
                         >
                             {NEPAL_TIME.format(new Date(t))}

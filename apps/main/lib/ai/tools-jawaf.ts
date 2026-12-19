@@ -2,7 +2,7 @@ import 'server-only'
 import { tool } from '@repo/ai'
 import { ROUTES } from '@/lib/navigation'
 import {
-    kuraBookings, kuraContacts, kuraConversations, kuraKnowledgeList, kuraKnowledgeOverview, kuraQuestions, kuraSearchKnowledge, kuraTranscript,
+    kuraBookings, kuraContacts, kuraConversations, kuraFollowUps, kuraKnowledgeList, kuraKnowledgeOverview, kuraQuestions, kuraSearchKnowledge, kuraTranscript,
     type KuraScope,
 } from '@/lib/jawaf/kura-reads'
 import { botFor, isProblem, pickRow, plainly, remember, toModelOutput, type ToolContext, type ToolTurnState } from './tool-kit'
@@ -73,6 +73,24 @@ export function jawafReadTools(ctx: ToolContext, state: ToolTurnState) {
                 if (isProblem(s)) return s
                 const w = win ?? '7d'
                 const mode = show ?? 'list'
+                if (mode === 'follow_ups') {
+                    // Open follow-ups across every call (task 11), rows of kind follow_up so change_record done works on them.
+                    const res = await kuraFollowUps(s, { query, withRows: true })
+                    if (!res.rows.length) return { bot: botName(), openFollowUps: 0, ...(query ? { matching: query } : {}) }
+                    const records: KuraRecords = remember(state, {
+                        title: `Open follow-ups${query ? ` - "${query}"` : ''}`,
+                        rows: res.rows.map((f) => ({ title: f.text, sub: [f.caller, 'Call'].filter(Boolean).join(' - '), meta: f.when, ref: { kind: 'follow_up', id: f.id } })),
+                        total: res.total,
+                        all: { label: 'Open Conversations', href: ROUTES.jawafConversations },
+                    })
+                    return {
+                        bot: botName(),
+                        openFollowUps: res.total,
+                        shownOnScreen: res.rows.length,
+                        rows: res.rows.map((f, i) => ({ n: i + 1, followUp: f.text, when: f.when })),
+                        _records: records,
+                    }
+                }
                 if (mode === 'top_questions' || mode === 'unanswered') {
                     const res = await kuraQuestions(s, w, mode === 'top_questions' ? 'top' : 'unanswered')
                     if (!res.questions.length) return { bot: botName(), window: res.window, questions: 0 }

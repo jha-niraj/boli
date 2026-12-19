@@ -18,3 +18,8 @@ export {
     type FirecrawlScrapeSiteResult, type FirecrawlCreditUsage,
 } from './firecrawl'
 export { fetchRobots, parseRobots, robotsAllows, type RobotsRules } from './robots'
+export { publicUrl } from './public-url'
+export {
+    readPage, htmlToMarkdown, decodeEntities, ReadPageError,
+    type ReadPageOptions, type ReadPageResult, type ReadPageFailure,
+} from './reader'

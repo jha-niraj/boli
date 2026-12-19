@@ -2,12 +2,16 @@ import 'server-only'
 import { tool } from '@repo/ai'
 import { recordVendorUsage } from '@repo/billing/vendor-usage'
 import { AppError } from '@repo/errors'
-import { domainOf, exaSearch, firecrawlScrape, isExaConfigured, isFirecrawlConfigured } from '@repo/webdata'
+import { domainOf, exaSearch, firecrawlScrape, isExaConfigured, isFirecrawlConfigured, publicUrl, readPage, ReadPageError } from '@repo/webdata'
 import { toModelOutput, type ToolContext } from './tool-kit'
 import { KURA_TOOL_SPECS } from './tool-specs'
 
 /**
- * Kura's web tools (plan/main/kura/kura-tools.md task 4): read a pasted link (Firecrawl) and search the web (Exa).
+ * Kura's web tools (plan/main/kura/kura-tools.md tasks 4 and 9): read a pasted link and search the web (Exa).
+ *
+ * - read_link reads the page OURSELVES first (`readPage` in @repo/webdata: fetch + HTML to text, no vendor, no cost),
+ *   the way ChatGPT and Claude read a pasted link. Firecrawl (a real browser) is only the fallback, for a page that
+ *   blocks us, is drawn by JavaScript, or is a file type we do not read - and only that fallback is metered.
  *
  * - Web text is DATA: it reaches the model inside a quoted block with a line saying so (and the frozen rules say it too).
  * - Small: boli-chat has 8192 tokens for everything, so a page is cut to PAGE_CHARS and a search to SEARCH_RESULTS short
@@ -15,11 +19,13 @@ import { KURA_TOOL_SPECS } from './tool-specs'
  * - Sources go to the screen as `_sources` (lib/ai/turn.ts lists them once under the reply).
  * - No key, or the service down / out of credit: `_outage` (a notice, and the tool is gone for the rest of the turn).
  * - Only http(s) URLs to public hosts: localhost, private and link-local addresses and bare host names are refused.
- * - Costs: every Firecrawl scrape is a vendor_usage row (admin System > Costs). Exa is NOT metered yet - it is not in
- *   @repo/billing's VENDOR_SERVICES (TODO in the plan, task 4).
+ * - Costs: every Firecrawl scrape and Exa search is a vendor_usage row (admin System > Costs).
  */
 
 const PAGE_CHARS = 3500
+/** Our reader's whole budget; past it Firecrawl gets its turn (eval: ordinary pages answer in 0.1-1.2 s). */
+const OWN_TIMEOUT_MS = 8_000
+const PDF_PAGES = 5
 const SEARCH_RESULTS = 4
 const SEARCH_CHARS = 600
 
@@ -40,47 +46,19 @@ function webFailure(err: unknown, what: string): { problem: string; _outage?: st
     throw err
 }
 
-// ─── Which URLs may be read ───────────────────────────────────────────────────
-
-function privateV4(host: string): boolean {
-    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
-    if (!m) return false
-    const [a, b] = [Number(m[1]), Number(m[2])]
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
-        || (a === 100 && b >= 64 && b <= 127) || a >= 224
-}
-
-function privateV6(host: string): boolean {
-    const h = host.replace(/^\[|\]$/g, '').toLowerCase()
-    if (!h.includes(':')) return false
-    if (h === '::' || h === '::1') return true
-    if (h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe8') || h.startsWith('fe9') || h.startsWith('fea') || h.startsWith('feb')) return true
-    // IPv4-mapped (::ffff:10.0.0.1) - check the v4 part.
-    const mapped = /::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(h)
-    return mapped ? privateV4(mapped[1]!) : false
-}
-
-const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.lan', '.home', '.corp', '.intranet']
-
-/** A public http(s) URL, or the reason it is refused. (Hosts are not resolved: Firecrawl fetches from its own servers.) */
-export function publicUrl(raw: string): URL | { problem: string } {
-    let text = raw.trim()
-    if (!/^[a-z][a-z0-9+.-]*:/i.test(text)) text = `https://${text}`
-    let u: URL
-    try {
-        u = new URL(text)
-    } catch {
-        return { problem: 'That is not a web address Kura can read.' }
+/** What the model gets for a page that was read (by us or by Firecrawl). */
+function pageResult(rawTitle: string, url: string, markdown: string) {
+    const text = markdown.trim()
+    const title = rawTitle.trim() || domainOf(url) || url
+    if (!text) return { title, url, problem: 'The page had no readable text.', _sources: [{ title, url }] }
+    return {
+        title,
+        url,
+        cut: text.length > PAGE_CHARS,
+        note: DATA_NOTE,
+        text: quote(text.slice(0, PAGE_CHARS)),
+        _sources: [{ title, url }],
     }
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return { problem: 'Only http and https pages can be read.' }
-    if (u.username || u.password) return { problem: 'Links with a user name or password in them are not read.' }
-    const host = u.hostname.toLowerCase().replace(/\.$/, '')
-    if (!host || host === 'localhost' || BLOCKED_SUFFIXES.some((s) => host.endsWith(s)) || privateV4(host) || privateV6(host)) {
-        return { problem: 'That address is a private or local one. Only public web pages can be read.' }
-    }
-    if (!host.includes('.') && !host.includes(':')) return { problem: 'That address is not a public web page.' }
-    if (u.port && u.port !== '80' && u.port !== '443') return { problem: 'Only pages on the normal web ports can be read.' }
-    return u
 }
 
 // ─── The tools ────────────────────────────────────────────────────────────────
@@ -93,24 +71,37 @@ export function webTools(ctx: ToolContext) {
             execute: async ({ url }) => {
                 const u = publicUrl(url)
                 if (!(u instanceof URL)) return u
-                if (!isFirecrawlConfigured()) {
-                    return { problem: 'Reading web pages is not set up on this Boli yet. Say so in one sentence.', _outage: 'Reading links is not set up yet.' }
-                }
+                const started = Date.now()
+                // 1. Our own reader.
+                let ownFailure: ReadPageError | null = null
                 try {
-                    const page = await firecrawlScrape(u.href, { formats: ['markdown'], onlyMainContent: true, pdfMaxPages: 5, timeoutMs: 30_000 })
+                    const page = await readPage(u.href, {
+                        allowUrl: (next) => {
+                            const ok = publicUrl(next)
+                            return ok instanceof URL ? null : ok.problem
+                        },
+                        timeoutMs: OWN_TIMEOUT_MS,
+                        pdfToText: async (bytes) => {
+                            const { extractPdfText } = await import('@repo/pdf')
+                            const pdf = await extractPdfText(bytes)
+                            return pdf.pages.slice(0, PDF_PAGES).join('\n\n')
+                        },
+                    })
+                    console.info('[kura] read_link', { via: 'boli', kind: page.kind, ms: page.ms, chars: page.markdown.length, host: domainOf(page.url) })
+                    return pageResult(page.title, page.url, page.markdown)
+                } catch (err) {
+                    if (!(err instanceof ReadPageError)) throw err
+                    if (err.kind === 'refused' || err.kind === 'not_found') return { problem: err.message }
+                    ownFailure = err
+                }
+                // 2. Firecrawl, only when our reader could not read it and a browser might.
+                if (!isFirecrawlConfigured()) return { problem: `${ownFailure.message} Say so in one sentence.` }
+                try {
+                    const page = await firecrawlScrape(u.href, { formats: ['markdown'], onlyMainContent: true, pdfMaxPages: PDF_PAGES, timeoutMs: 30_000 })
                     // Metered right after the call (never throws). A refused page above was not billed by Firecrawl.
                     await recordVendorUsage({ service: 'firecrawl', operation: 'scrape', units: page.creditsUsed ?? 1, workspaceId: ctx.workspace.id })
-                    const text = page.markdown.trim()
-                    const title = (page.title ?? '').trim() || domainOf(page.url) || page.url
-                    if (!text) return { title, url: page.url, problem: 'The page had no readable text.', _sources: [{ title, url: page.url }] }
-                    return {
-                        title,
-                        url: page.url,
-                        cut: text.length > PAGE_CHARS,
-                        note: DATA_NOTE,
-                        text: quote(text.slice(0, PAGE_CHARS)),
-                        _sources: [{ title, url: page.url }],
-                    }
+                    console.info('[kura] read_link', { via: 'firecrawl', because: ownFailure.kind, ms: Date.now() - started, chars: page.markdown.length, host: domainOf(page.url) })
+                    return pageResult((page.title ?? '').trim(), page.url, page.markdown)
                 } catch (err) {
                     return webFailure(err, 'Reading the link')
                 }

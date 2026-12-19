@@ -88,6 +88,12 @@ export interface KuraCardForm {
     bookingId: string
     /** The current start, ISO - the form opens on its day. */
     current: string
+    /**
+     * What the person asked for, read from their words ("2 pm tomorrow"): the form opens on `day` and preselects the
+     * first free time among `minutes` (Nepal minutes after midnight, most literal first). Only a suggestion: they still
+     * press the button.
+     */
+    want?: { day?: string; minutes?: number[] }
 }
 
 /** The choice a time form sends: `confirm@` + the ISO instant. */

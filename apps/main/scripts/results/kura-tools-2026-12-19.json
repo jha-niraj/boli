@@ -1,0 +1,73 @@
+{
+  "ranAt": "2026-12-19T07:52:14.444Z",
+  "settings": {
+    "temperature": 0.7,
+    "topP": 0.95,
+    "topK": 64,
+    "think": false,
+    "tools": [
+      "list_bots",
+      "choose_bot",
+      "knowledge",
+      "conversations",
+      "read_conversation",
+      "contacts",
+      "bookings",
+      "change_knowledge",
+      "change_record",
+      "read_link",
+      "web_search"
+    ]
+  },
+  "totals": {
+    "prompts": 1,
+    "errors": 0,
+    "toolChoice": {
+      "right": 0,
+      "of": 1
+    },
+    "argumentsRight": {
+      "right": 0,
+      "of": 0
+    },
+    "passed": 0,
+    "answeredInTextInstead": {
+      "n": 1,
+      "of": 1
+    },
+    "noneRight": {
+      "right": 0,
+      "of": 0
+    },
+    "byLang": {
+      "en": {
+        "toolChoice": "n/a",
+        "n": 0
+      },
+      "rom": {
+        "toolChoice": "0.0%",
+        "n": 1
+      },
+      "deva": {
+        "toolChoice": "n/a",
+        "n": 0
+      }
+    },
+    "medianMs": 2517
+  },
+  "results": [
+    {
+      "id": "r2",
+      "lang": "rom",
+      "prompt": "aaja kasle number chhodeko cha?",
+      "expect": "contacts",
+      "got": "none",
+      "args": null,
+      "toolOk": false,
+      "argsOk": null,
+      "textInstead": true,
+      "text": "आज कसले नम्बर छोडेको छ?",
+      "ms": 2517
+    }
+  ]
+}

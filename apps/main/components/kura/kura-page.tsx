@@ -224,6 +224,9 @@ export function KuraPage({
 
     const startNew = useCallback(() => {
         newChat()
+        // A quick look belongs to the chat it came from (testing pass 2026-12-17: it stayed open in the new chat).
+        setPeek(null)
+        setSheetOpen(false)
         setDraft('')
         requestAnimationFrame(() => composerRef.current?.focus())
     }, [newChat])

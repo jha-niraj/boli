@@ -195,6 +195,77 @@ Confirmations, questions and forms open in the right column with a one-line poin
   - Acceptance: scoped tsc exit 0; one Chrome pass; no em / en dashes; commit offered.
   - Verified:
 
+## Round 3 (owner, 2026-12-19): own link reader, open follow-ups, small fixes
+
+Owner's picks: "Own link reader ... let's test this perfectly as well and we will see how good it is", "Open follow-ups
+list", "Small fixes", then the voice testing pass. Search stays on Exa for now; the staging test data stays.
+
+- [x] **9. Own link reader** - `readPage(url)` in `@repo/webdata` (so Jawaf's website import can use it later): fetch
+  the page ourselves (redirects followed by hand, every hop checked by Kura's `publicUrl`; 15 s timeout; at most 3 MB
+  read; charset from the header or `<meta>`), HTML -> readable markdown (title, `<main>` / `<article>` or the body
+  without nav, header, footer, aside, forms, scripts; headings, lists, tables, links as text), plain text / markdown /
+  JSON as is, PDFs through `@repo/pdf` `extractPdfText` (first 5 pages). Firecrawl stays as the FALLBACK only: a
+  blocked page (401/403/429/503, a bot challenge), a page with almost no text in its HTML (built by JavaScript), or a
+  type we cannot read. Only the fallback is metered. User-initiated reads follow the ChatGPT-User / Claude-User
+  convention: robots.txt is not checked for a page the person pasted (it is for crawlers).
+  - Acceptance: read_link answers from our reader on ordinary pages; the source card unchanged; the fallback happens
+    and is metered; private / local addresses refused at every redirect.
+  - Verified: lead 2026-12-19. `packages/webdata/src/reader.ts` (`readPage`, `htmlToMarkdown`) and
+    `public-url.ts` (the address guard, moved out of tools-web.ts so the reader checks every redirect hop with it);
+    read_link reads ours first, Firecrawl only on blocked / needs_browser / unsupported / network, 8 s budget for ours,
+    PDFs through `@repo/pdf` (5 pages). Built app (build 8): "Read this and give me the 3 main stories:
+    https://kathmandupost.com/" -> 3 right stories + Source card; server log `{ via: 'boli', kind: 'html', ms: 680,
+    chars: 15272 }`. "What is on this page? https://www.nepalstock.com/" -> log `{ via: 'firecrawl', because:
+    'needs_browser', ms: 1448, chars: 17 }` (one metered scrape) and an honest "the website is still loading" answer -
+    NEPSE is an app shell even for Firecrawl.
+- [x] **10. Reader eval** - `apps/main/scripts/link-reader-eval.mts`: about 20 real pages (Nepal government, banks,
+  English and Nepali news, Wikipedia, docs, a GitHub README, a blog, a PDF, a JavaScript-built shop page) through
+  `readPage` AND Firecrawl: success, time, characters, whether a must-have phrase is in the text, and which path a
+  Kura read would take. Results to `scripts/results/link-reader-<date>.json`; the verdict in this doc.
+  - Verified: lead 2026-12-19, `node --env-file=.env.local --import tsx scripts/link-reader-eval.mts
+    --firecrawl`, 21 pages: OURS read 16/21, must-have phrase in 16/16, median 319 ms; FIRECRAWL read 20/21 (one rate
+    limit), 20/20, median 781 ms. Kura paths: ours 16, Firecrawl fallback 4, answered without reading 1 (the 404).
+    The fallbacks and why: nrb.org.np does not answer a non-browser client (timeout; Firecrawl 1.4 s), mof.gov.np
+    sends an incomplete TLS chain (Node and Workers refuse it; curl and Firecrawl cope), NEPSE is drawn by JavaScript,
+    httpbin 403. Firecrawl's text is longer (it keeps every nav link: Wikipedia 133k vs our 65k characters) - ours is the
+    reading only (Kathmandu Post checked by eye: headlines, bylines, summaries, no menus). Daraz: our 1.4k characters
+    still carry the flash-sale products and prices. Redirect guard (a fake page redirecting to 127.0.0.1): PASS, refused
+    before the second fetch. Fixes from the eval: "drawn by JavaScript" also for a small HTML page with scripts (NEPSE,
+    17 characters), the title counts for the phrase, stray "-" lines dropped, "menu" and Tailwind `hidden` NOT treated
+    as page chrome (a restaurant's food menu is content). Verdict: ours handles ordinary pages faster and free; keep
+    Firecrawl as the fallback (Nepal government sites with broken TLS, JavaScript apps, bot walls). Results:
+    scripts/results/link-reader-2026-12-19.json.
+- [x] **11. Open follow-ups across calls** - `conversations` gets `show: follow_ups` (no new tool: every extra tool cost
+  the 4B model accuracy): open follow-ups of the chosen bot, newest first, rows of kind `follow_up` so `change_record`
+  `done` works on them straight away. A rule line in system-prompt.ts; two eval prompts (English + Romanized).
+  - Verified: lead 2026-12-19. `kuraFollowUps` (kura-reads.ts: open, newest first, joined to
+    the call for when and caller), `conversations` show `follow_ups` -> "Open follow-ups" rows of kind follow_up. Eval:
+    f1 / f2 / f3 PASS 3 of 3 runs at 0.2. Built app: "Which follow-ups are still open?" -> the list + "There is 1 open
+    follow-up". BUG then: "kun kun follow-up baki cha? dekhau" answered with the text "show follow_ups" - the rule line
+    ("... conversations with show follow_ups") and "dekhau = show (a tool)" were copied. Reworded both (system-prompt.ts);
+    rebuilt: the same Romanized question -> the list + a Romanized answer; "pahilo wala done mark gardeu" -> "Mark a
+    follow-up done" card at once; typed "ho" -> "Ramro, pahilo follow-up done bhayo."; database: status done, done_at and
+    done_by set.
+- [x] **12. Small fixes** - (a) a quick look closes on New chat; (b) the move card preselects the time the person
+  said ("2 pm") when it is one of the free times; (c) Think off still showing "Thought for N s": find where the
+  reasoning comes from and fix or explain.
+  - Verified: lead 2026-12-19. (a) kura-page.tsx `startNew` clears the quick look and the
+    phone sheet: a booking quick look open, New chat -> the column shows Settings, no quick look. (b) The move card reads
+    the day and time from the person's words with the booking engine's `readDate` / `readTime` (ToolContext `said`),
+    stores `form.want`, and TimeForm opens on that day with the matching free time preselected. First build: not
+    preselected - lib/ai/parts.ts `asForm` dropped the new field (fixed: `asWant`, checked). Then "pahilo booking lai
+    bholi diuso 2 baje ma move gardeu" -> card at once (no question), Dec 20, 2:00 pm preselected, Move booking ready ->
+    "The booking moved to Sun 20 Dec, 2:00 pm"; database starts_at 08:15 UTC = 2:00 pm Nepal. (c) Think off now also
+    sends `reasoning_effort: "none"` (packages/ai/src/boli.ts; llama-server's per-request switch, from its README via
+    Context7); a direct request with it answers normally ("17 * 23 = 391", 0 reasoning). The "Thought" label did not
+    appear in this pass with Think off, but it was rare before, so this is not proof.
+- [x] **13. Lead: typecheck, build, browser pass on the built app, commit via the picker.**
+  - Verified: scoped tsc over the 18 changed files exit 0 (parts.ts added after,
+    covered by the build); `pnpm --filter main build` exit 0 three times (only the old unpdf warning); browser pass
+    above on the built app; tools eval at 0.2: 40/51 overall, follow-ups 3/3; c4 failed once then passed 3/3 (noise);
+    c2 c5 c7 c8 and r2 fail as before (asks or lists first; r2 transliterates the question - also with the old prompt).
+    Commit: via the picker.
+
 ## Waves (both plans)
 
 - **Wave 1** (parallel, separate folders): A - jawaf-voice 1, 2 (code only; the SQL is run after the owner's yes);
@@ -341,18 +412,18 @@ was seen, the fix if any.
 - Web search cost and trust: Exa costs about $5 per 1,000 searches and its extracts can carry wrong facts (the 5% VAT
   line). Owner to decide what replaces or backs it (see the chat of 2026-12-17: own fetcher for read_link, a
   self-hosted search for web_search).
-- No list of open follow-ups across calls: add a `follow_ups` read (open / done, newest first) so "what follow-ups
+- [-] Done in task 11 (2026-12-19). No list of open follow-ups across calls: add a `follow_ups` read (open / done, newest first) so "what follow-ups
   are open?" and "mark the fee follow-up done" work without opening each call first.
-- A quick look stays open after New chat.
+- [-] Done in task 12a (2026-12-19). A quick look stays open after New chat.
 
 - [-] web_search needs EXA_API_KEY in the env files (owner) - done 2026-12-17, T3 verified.
-- "Thought for N s" shows with Think off (llama-server `--reasoning auto`): decide whether to pass reasoning off
+- [-] Task 12c (2026-12-19): `reasoning_effort: "none"` now sent with Think off; watch for it. "Thought for N s" shows with Think off (llama-server `--reasoning auto`): decide whether to pass reasoning off
   explicitly when Think is off.
 - The context fills fast: 6,676 and 8,000 of 8,192 tokens in one chat after a few tool results (trimming then kept it
   under). Consider `-c 16384` on the Mac, or shorter tool results.
 - The model still sometimes asks instead of acting ("move the first booking to another time" asked for a time instead
   of opening the move card's form; c1/c7/c8 in the eval), and once named "the conversations tool".
-- The move card does not preselect the time the person said ("2 pm"): pass the time through to the form.
+- [-] Done in task 12b (2026-12-19). The move card does not preselect the time the person said ("2 pm"): pass the time through to the form.
 - The cancel card's red button is now a normal pill: code changed and built, not seen on a card again (T11 saw the
   Add note and Mark done buttons as normal pills; the cancel card itself was not opened again).
 - [-] Not tried: Think on, a note on a contact, a follow-up "done" card, the question card (choose_bot with 2+ bots), an

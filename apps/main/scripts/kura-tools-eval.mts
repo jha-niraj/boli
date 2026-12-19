@@ -104,6 +104,10 @@ const CASES: Case[] = [
     { id: 'c6', lang: 'rom', prompt: '"parking cha?" bhanne prasna thapdeu, answer "cha, 10 ota gaadi ko lagi"', expect: 'change_knowledge', args: { what: 'add_qa', question: { contains: ['parking'] } } },
     { id: 'c7', lang: 'deva', prompt: 'तेस्रो बुकिङ रद्द गर', expect: 'change_record', args: { row: 3, to: 'cancelled' } },
     { id: 'c8', lang: 'deva', prompt: 'हामी शनिबार बन्द हुन्छौं भन्ने कुरा थप', expect: 'change_knowledge', args: { what: 'add_fact' } },
+    // Open follow-ups across calls (task 11)
+    { id: 'f1', lang: 'en', prompt: 'Which follow-ups are still open?', expect: 'conversations', args: { show: 'follow_ups' } },
+    { id: 'f2', lang: 'rom', prompt: 'kun kun follow-up baki cha? dekhau', expect: 'conversations', args: { show: 'follow_ups' } },
+    { id: 'f3', lang: 'en', prompt: 'Mark the school fee follow-up as done', expect: 'conversations', args: { show: 'follow_ups' } },
 ]
 
 // ─── What Kura sends ──────────────────────────────────────────────────────────

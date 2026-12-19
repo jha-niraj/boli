@@ -23,7 +23,7 @@ export type KuraChannel = typeof KURA_CHANNELS[number]
 export const KURA_KNOWLEDGE_KINDS = ['overview', 'facts', 'qa', 'draft', 'pages'] as const
 export type KuraKnowledgeKind = typeof KURA_KNOWLEDGE_KINDS[number]
 
-export const KURA_CONVERSATION_SHOWS = ['list', 'count', 'top_questions', 'unanswered'] as const
+export const KURA_CONVERSATION_SHOWS = ['list', 'count', 'top_questions', 'unanswered', 'follow_ups'] as const
 export type KuraConversationShow = typeof KURA_CONVERSATION_SHOWS[number]
 
 export const KURA_LIST_SHOWS = ['list', 'count'] as const
@@ -67,7 +67,7 @@ export const KURA_TOOL_SPECS = {
         }),
     },
     conversations: {
-        description: 'Visitor chats and phone calls of the chosen bot. channel call = phone calls. show: count (how many), list, top_questions (asked most), unanswered (the bot could not answer). query = words said in them.',
+        description: 'Visitor chats and phone calls of the chosen bot. channel call = phone calls. show: count (how many), list, top_questions (asked most), unanswered (the bot could not answer), follow_ups (open follow-ups from calls). query = words said in them.',
         inputSchema: z.object({
             window: window.optional(),
             channel: z.enum(KURA_CHANNELS).optional(),
