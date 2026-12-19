@@ -2,7 +2,7 @@ import 'server-only'
 import { tool } from '@repo/ai'
 import { recordVendorUsage } from '@repo/billing/vendor-usage'
 import { AppError } from '@repo/errors'
-import { domainOf, exaSearch, firecrawlScrape, isExaConfigured, isFirecrawlConfigured, publicUrl, readPage, ReadPageError } from '@repo/webdata'
+import { domainOf, exaSearch, isExaConfigured, publicUrl, readOrScrape } from '@repo/webdata'
 import { toModelOutput, type ToolContext } from './tool-kit'
 import { KURA_TOOL_SPECS } from './tool-specs'
 
@@ -71,37 +71,24 @@ export function webTools(ctx: ToolContext) {
             execute: async ({ url }) => {
                 const u = publicUrl(url)
                 if (!(u instanceof URL)) return u
-                const started = Date.now()
-                // 1. Our own reader.
-                let ownFailure: ReadPageError | null = null
                 try {
-                    const page = await readPage(u.href, {
-                        allowUrl: (next) => {
-                            const ok = publicUrl(next)
-                            return ok instanceof URL ? null : ok.problem
-                        },
-                        timeoutMs: OWN_TIMEOUT_MS,
+                    // Ours first, Firecrawl only when ours cannot read it (@repo/webdata readOrScrape).
+                    const page = await readOrScrape(u.href, {
+                        ownTimeoutMs: OWN_TIMEOUT_MS,
+                        pdfMaxPages: PDF_PAGES,
                         pdfToText: async (bytes) => {
                             const { extractPdfText } = await import('@repo/pdf')
                             const pdf = await extractPdfText(bytes)
                             return pdf.pages.slice(0, PDF_PAGES).join('\n\n')
                         },
                     })
-                    console.info('[kura] read_link', { via: 'boli', kind: page.kind, ms: page.ms, chars: page.markdown.length, host: domainOf(page.url) })
+                    if (page.via === 'firecrawl') {
+                        // Metered right after the call (never throws).
+                        await recordVendorUsage({ service: 'firecrawl', operation: 'scrape', units: page.creditsUsed, workspaceId: ctx.workspace.id })
+                    }
+                    console.info('[kura] read_link', { via: page.via, ...(page.ownFailure ? { because: page.ownFailure } : {}), ms: page.ms, chars: page.markdown.length, host: domainOf(page.url) })
+                    if (page.statusCode === 404 || page.statusCode === 410) return { problem: 'That page does not exist (404).' }
                     return pageResult(page.title, page.url, page.markdown)
-                } catch (err) {
-                    if (!(err instanceof ReadPageError)) throw err
-                    if (err.kind === 'refused' || err.kind === 'not_found') return { problem: err.message }
-                    ownFailure = err
-                }
-                // 2. Firecrawl, only when our reader could not read it and a browser might.
-                if (!isFirecrawlConfigured()) return { problem: `${ownFailure.message} Say so in one sentence.` }
-                try {
-                    const page = await firecrawlScrape(u.href, { formats: ['markdown'], onlyMainContent: true, pdfMaxPages: PDF_PAGES, timeoutMs: 30_000 })
-                    // Metered right after the call (never throws). A refused page above was not billed by Firecrawl.
-                    await recordVendorUsage({ service: 'firecrawl', operation: 'scrape', units: page.creditsUsed ?? 1, workspaceId: ctx.workspace.id })
-                    console.info('[kura] read_link', { via: 'firecrawl', because: ownFailure.kind, ms: Date.now() - started, chars: page.markdown.length, host: domainOf(page.url) })
-                    return pageResult((page.title ?? '').trim(), page.url, page.markdown)
                 } catch (err) {
                     return webFailure(err, 'Reading the link')
                 }

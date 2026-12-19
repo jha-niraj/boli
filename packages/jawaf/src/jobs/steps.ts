@@ -1,7 +1,7 @@
 import { and, asc, count, db, eq, inArray, sql } from "@repo/db"
 import { jawafBot, jawafFactSection, jawafPage, jawafSource } from "@repo/db/schema"
 import { AppError, isAppError } from "@repo/errors"
-import { firecrawlScrape } from "@repo/webdata"
+import { readOrScrape } from "@repo/webdata"
 import { extractPdfText } from "@repo/pdf"
 import { digitiseOutput, digitiseStatus, docxToText, submitDigitise, DOC_MAX_PAGES } from "@repo/sarvamai"
 import { recordVendorUsage } from "@repo/billing/vendor-usage"
@@ -27,7 +27,7 @@ import type { JobRow } from "./rows"
  * Two runners call these (./runner.ts): the local slice runner (tick route + hourly cron, many steps per slice) and the
  * Workflow runner in apps/jobs (one step per step.do). Neither runner knows what a step does.
  *
- *   read     pages: 3 pending pages per step (scrape -> hash -> chunk -> embed -> bill) | draft: 1 of 7 fact sections
+ *   read     pages: 3 pending pages per step (read: ours, else Firecrawl -> hash -> chunk -> embed -> bill) | draft: 1 of 7 fact sections
  *            per step (first read only) | finish: sources ready, next re-read set (2-weekly), setup moves to review
  *   file     extract (R2 -> text) or ocr-submit (Sarvam) | ocr: poll (waitMs while Sarvam works) then fetch | index
  *   draft    1 of 7 fact sections per step
@@ -185,7 +185,13 @@ async function readOnePage(jobId: string, bot: BotRow, page: typeof jawafPage.$i
     if (!page.billed && !(await botHasFreePages(bot.id)) && !(await canSpendOnIngest(bot.workspaceId))) return "credits"
     let res
     try {
-        res = await firecrawlScrape(page.url, { onlyMainContent: true, pdfMaxPages: 5, timeoutMs: SCRAPE_TIMEOUT_MS, ...(maxAge !== undefined ? { maxAge } : {}) })
+        // Boli's own reader first (free, fresh); Firecrawl only for a page ours cannot read (plan kura-tools task 14).
+        res = await readOrScrape(page.url, {
+            pdfToText: async (bytes) => (await extractPdfText(bytes)).pages.slice(0, 5).join("\n\n"),
+            scrapeTimeoutMs: SCRAPE_TIMEOUT_MS,
+            pdfMaxPages: 5,
+            ...(maxAge !== undefined ? { maxAge } : {}),
+        })
     } catch (err) {
         const msg = isAppError(err) ? err.userMessage : "Could not read this page."
         // Rate limits and outages leave the page pending for the next slice.
@@ -193,8 +199,8 @@ async function readOnePage(jobId: string, bot: BotRow, page: typeof jawafPage.$i
         await db.update(jawafPage).set({ readStatus: "failed", error: msg.slice(0, 300), updatedAt: new Date() }).where(eq(jawafPage.id, page.id))
         return "failed"
     }
-    // Admin System > Costs: what Firecrawl charged (its own count, else 1 a page). Never throws.
-    await recordVendorUsage({ service: "firecrawl", operation: "scrape", units: res.creditsUsed ?? 1, workspaceId: bot.workspaceId, botId: bot.id, jobId })
+    // Admin System > Costs: only a Firecrawl fallback costs anything (its own count). Never throws.
+    if (res.via === "firecrawl") await recordVendorUsage({ service: "firecrawl", operation: "scrape", units: res.creditsUsed, workspaceId: bot.workspaceId, botId: bot.id, jobId })
     if (res.statusCode === 404 || res.statusCode === 410) {
         await unindex(bot.id, "page", [page.id])
         await db.update(jawafPage).set({ readStatus: "removed", change: "removed", error: null, lastReadAt: new Date(), updatedAt: new Date() }).where(eq(jawafPage.id, page.id))

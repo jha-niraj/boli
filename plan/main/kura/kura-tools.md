@@ -266,6 +266,28 @@ list", "Small fixes", then the voice testing pass. Search stays on Exa for now; 
     c2 c5 c7 c8 and r2 fail as before (asks or lists first; r2 transliterates the question - also with the old prompt).
     Commit: via the picker.
 
+- [x] **14. Jawaf import reads with our reader + a side-by-side page** (owner, 2026-12-19: "Jawaf import uses our
+  reader ... show me the result comparing the firecrawl with our own ... side by side for the same query ... and how we
+  are doing this tech wise"). One rule for both: `readOrScrape` (packages/webdata/src/read-or-scrape.ts), ours first,
+  Firecrawl on blocked / needs_browser / unsupported / network, only Firecrawl metered. Kura's read_link and
+  packages/jawaf/src/jobs/steps.ts `readOnePage` use it (Firecrawl's `maxAge` only matters for the fallback; ours is
+  always fresh). `apps/main/scripts/reader-compare.mts` reads 10 gurukulhq.com pages (the Gurukul HQ bot's own import)
+  with both, through the import's cleanMarkdown + chunkMarkdown.
+  - Verified: lead 2026-12-19. First compare found 3 reader faults, all fixed and re-run: (1) /demo and /accessibility
+    returned only the site's mega menu (their <main> holds almost no text in the HTML) -> a thin <main> now uses the
+    page's JSON-LD (article body or FAQ) or hands over to Firecrawl; (2) blog posts carried related posts and the
+    closing call to action -> a <main> holding one <article> is kept from its start to the article's end; (3) the
+    Nepali post stayed whole for the same reason (article 54% of main) -> covered by (2). Final: same reading on 6
+    pages, ours more on 4 (kept the glossary / walkthrough blocks Firecrawl's main-content filter dropped, the FAQ on
+    /demo where Firecrawl got 307 characters of form, word spacing Firecrawl lost); median 0.45 s vs 3.2 s; 60 vs 56
+    chunks; USD 0 vs 0.038 (10 credits). 21-page eval after the changes: ours 17/21, phrase 17/17. Scoped tsc exit 0;
+    `pnpm --filter main build` exit 0. Page: https://claude.ai/artifact/WUrJU3Dmnv2shzXiuNzXti (data:
+    scripts/results/reader-compare-2026-12-19.json). NOT run: a real Jawaf import job (a Re-read reads ~650 pages and
+    embeds them); the read step it calls is what the compare measured.
+  - Known: the first re-read after this marks Firecrawl-read pages changed (different cleaning) and re-embeds them
+    once; the site map step still uses Firecrawl map (sitemap.xml ourselves is the next saving); label pairs laid out
+    side by side by CSS can come out glued ("integratedone return").
+
 ## Waves (both plans)
 
 - **Wave 1** (parallel, separate folders): A - jawaf-voice 1, 2 (code only; the SQL is run after the owner's yes);

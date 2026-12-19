@@ -19,6 +19,7 @@ export {
 } from './firecrawl'
 export { fetchRobots, parseRobots, robotsAllows, type RobotsRules } from './robots'
 export { publicUrl } from './public-url'
+export { readOrScrape, type ReadOrScrapeOptions, type ReadOrScrapeResult } from './read-or-scrape'
 export {
     readPage, htmlToMarkdown, decodeEntities, ReadPageError,
     type ReadPageOptions, type ReadPageResult, type ReadPageFailure,

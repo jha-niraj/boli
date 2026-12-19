@@ -221,14 +221,27 @@ function proseScore(html: string): number {
     return n
 }
 
-/** The part of the page that holds the reading: <main>, an <article>, or a content-named block; else the body. */
-function mainRegion(html: string): string {
+/** Readable characters in an element (tags out, spaces squeezed). */
+function textLength(html: string): number {
+    return decodeEntities(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().length
+}
+
+/**
+ * The part of the page that holds the reading: <main>, an <article>, or a content-named block; else the body. Of the
+ * blocks holding most of the reading, the SMALLEST wins: a blog's <article> rather than the <main> around it with the
+ * related posts and the closing call to action (compare 2026-12-19: gurukulhq.com blog posts). `mainText` = readable
+ * characters of the page's <main> (null without one): almost none means the page is drawn by JavaScript.
+ */
+function mainRegion(html: string): { region: string; mainText: number | null } {
     const body = /<body\b[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html
     const candidates: string[] = []
+    let mainText: number | null = null
     for (const tag of ['main', 'article']) {
         for (const m of body.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'gi'))) {
             const el = elementAt(body, tag, m.index!)
-            if (el) candidates.push(el)
+            if (!el) continue
+            candidates.push(el)
+            if (tag === 'main') mainText = Math.max(mainText ?? 0, textLength(el))
         }
     }
     const named = /<(div|section)\b[^>]*\b(?:id|class)\s*=\s*["'][^"']*\b(content|main-content|article|article-body|post|post-body|entry-content|story|story-body|news-detail|detail|page-content)\b[^"']*["'][^>]*>/gi
@@ -237,17 +250,23 @@ function mainRegion(html: string): string {
         if (el) candidates.push(el)
     }
     const total = proseScore(body)
-    let best: string | null = null
-    let bestScore = 0
-    for (const c of candidates) {
-        const s = proseScore(c)
-        if (s > bestScore) {
-            best = c
-            bestScore = s
+    // A <main> holding one article: keep the main from its start (the headline and intro sit above the article) up to
+    // the article's end - what follows is related posts and a call to action (compare 2026-12-19, gurukulhq.com).
+    const mainEl = candidates.find((c) => /^<main\b/i.test(c))
+    if (mainEl) {
+        const articles = [...mainEl.matchAll(/<article\b[^>]*>/gi)]
+        const article = articles.length === 1 ? elementAt(mainEl, 'article', articles[0]!.index!) : null
+        const mainScore = proseScore(mainEl)
+        if (article && mainScore >= MIN_TEXT_CHARS && proseScore(article) >= mainScore * 0.4) {
+            return { region: mainEl.slice(0, articles[0]!.index! + article.length), mainText }
         }
     }
+    const scored = candidates.map((c) => ({ c, score: proseScore(c) }))
+    const bestScore = Math.max(0, ...scored.map((x) => x.score))
     // A region with most of the page's reading wins; a small one (a teaser box) does not.
-    return best && bestScore >= Math.max(MIN_TEXT_CHARS, total * 0.35) ? best : body
+    if (bestScore < Math.max(MIN_TEXT_CHARS, total * 0.35)) return { region: body, mainText }
+    const close = scored.filter((x) => x.score >= bestScore * 0.65).sort((a, b) => a.c.length - b.c.length)
+    return { region: close[0]!.c, mainText }
 }
 
 function titleOf(html: string): string {
@@ -257,18 +276,34 @@ function titleOf(html: string): string {
     return decodeEntities(title.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()
 }
 
-/** `articleBody` from JSON-LD - news sites often ship the full story there even when the HTML is drawn by script. */
-function jsonLdArticle(html: string): string {
-    let best = ''
-    for (const m of html.matchAll(/<script[^>]+type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-        for (const a of m[1]!.matchAll(/"articleBody"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) {
-            try {
-                const text = JSON.parse(`"${a[1]}"`) as string
-                if (text.length > best.length) best = text
-            } catch { /* not valid JSON text */ }
+/**
+ * The page's own structured text from JSON-LD: an article's `articleBody` (news sites often ship the full story there
+ * even when the HTML is drawn by script) and a FAQPage's questions and answers (gurukulhq.com /demo: the form is drawn
+ * by script, the FAQ is in JSON-LD). Light markdown, "" when there is none.
+ */
+function jsonLdText(html: string): string {
+    let article = ''
+    const faq: string[] = []
+    const str = (v: unknown): string => (typeof v === 'string' ? decodeEntities(v.replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').trim() : '')
+    const walk = (v: unknown, depth: number): void => {
+        if (depth > 6 || !v || typeof v !== 'object') return
+        if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return }
+        const o = v as Record<string, unknown>
+        const body = str(o.articleBody)
+        if (body.length > article.length) article = body
+        if (o['@type'] === 'Question') {
+            const q = str(o.name)
+            const ans = o.acceptedAnswer && typeof o.acceptedAnswer === 'object' ? str((o.acceptedAnswer as Record<string, unknown>).text) : ''
+            if (q && ans && faq.length < 30) faq.push(`### ${q}\n\n${ans}`)
         }
+        for (const x of Object.values(o)) if (x && typeof x === 'object') walk(x, depth + 1)
     }
-    return decodeEntities(best.replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').trim()
+    for (const m of html.matchAll(/<script[^>]+type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+        try {
+            walk(JSON.parse(m[1]!), 0)
+        } catch { /* not valid JSON */ }
+    }
+    return [article, ...(faq.length ? ['## Questions and answers', ...faq] : [])].filter(Boolean).join('\n\n')
 }
 
 function tidy(text: string): string {
@@ -285,11 +320,12 @@ function tidy(text: string): string {
 }
 
 /** HTML -> light markdown: the main region's headings, paragraphs, lists and table rows, as plain readable text. */
-export function htmlToMarkdown(html: string): { title: string; markdown: string } {
+export function htmlToMarkdown(html: string): { title: string; markdown: string; mainText: number | null } {
     const title = titleOf(html)
     let h = html.replace(/<!--[\s\S]*?-->/g, ' ')
     h = removeElements(h, ['script', 'style', 'noscript', 'template', 'svg', 'math', 'iframe', 'object', 'canvas', 'video', 'audio', 'select', 'button', 'dialog'])
-    h = mainRegion(h)
+    const picked = mainRegion(h)
+    h = picked.region
     h = removeElements(h, ['nav', 'aside', 'form', 'footer'])
     h = dropChromeBlocks(h)
     // A header outside an article is site chrome; inside one it holds the headline (kept: its h1 survives).
@@ -313,7 +349,7 @@ export function htmlToMarkdown(html: string): { title: string; markdown: string 
         .replace(/\|\s*\|/g, '|')
     // Lines that are only UI words left behind ("Share", "Menu", "Read more") are dropped.
     markdown = markdown.split('\n').filter((l) => !/^(share|menu|search|read more|skip to (main )?content|close|toggle navigation|back to top|login|log in|sign in|sign up|subscribe)$/i.test(l.trim())).join('\n')
-    return { title, markdown: tidy(markdown) }
+    return { title, markdown: tidy(markdown), mainText: picked.mainText }
 }
 
 // ─── Read ─────────────────────────────────────────────────────────────────────
@@ -375,10 +411,20 @@ export async function readPage(url: string, opts: ReadPageOptions = {}): Promise
     if (isHtml) {
         const html = decode(bytes, charsetOf(contentType, bytes))
         if (CHALLENGE.test(html.slice(0, 20_000))) throw new ReadPageError('blocked', 'The site showed a bot check.', status)
-        let { title, markdown } = htmlToMarkdown(html)
-        if (markdown.length < MIN_TEXT_CHARS * 3) {
-            const article = jsonLdArticle(html)
-            if (article.length > markdown.length) markdown = title ? `# ${title}\n\n${article}` : article
+        const read = htmlToMarkdown(html)
+        const { title } = read
+        let { markdown } = read
+        // The page has a <main> with almost nothing in it: its content is drawn by JavaScript, and what we would return
+        // is the site's menu (compare 2026-12-19: gurukulhq.com /accessibility and /demo). Its JSON-LD text (an article
+        // body, an FAQ) is used when there is some; otherwise a browser has to read it.
+        const thinMain = read.mainText !== null && read.mainText < MIN_TEXT_CHARS * 2
+        if (thinMain || markdown.length < MIN_TEXT_CHARS * 3) {
+            const structured = jsonLdText(html)
+            if (structured.length >= MIN_TEXT_CHARS && (thinMain || structured.length > markdown.length)) {
+                markdown = title ? `# ${title}\n\n${structured}` : structured
+            } else if (thinMain) {
+                throw new ReadPageError('needs_browser', 'The page is drawn by JavaScript.', status)
+            }
         }
         // Almost no text: drawn by JavaScript when the page is big or carries scripts (eval 2026-12-19: NEPSE's app
         // shell was 17 characters of a small HTML file); a genuinely tiny static page is returned as it is.

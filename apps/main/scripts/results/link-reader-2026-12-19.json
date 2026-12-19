@@ -1,7 +1,63 @@
 {
-  "at": "2026-12-19T07:42:30.631Z",
+  "at": "2026-12-19T08:18:32.457Z",
   "withFirecrawl": false,
   "rows": [
+    {
+      "n": 1,
+      "what": "Wikipedia article",
+      "url": "https://en.wikipedia.org/wiki/Pokhara",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 521,
+        "chars": 63615,
+        "must": true,
+        "title": "Pokhara - Wikipedia"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 2,
+      "what": "Nepal tax office home (Nepali)",
+      "url": "https://ird.gov.np/",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 1340,
+        "chars": 5433,
+        "must": true,
+        "title": "आन्तरिक राजस्व विभाग | आन्तरिक राजस्व विभाग"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 3,
+      "what": "Nepal Rastra Bank home",
+      "url": "https://www.nrb.org.np/",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 533,
+        "chars": 6103,
+        "must": true,
+        "title": "Nepal Rastra Bank (NRB) - the official site of the Central Bank of Nepal"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 4,
+      "what": "Ministry of Finance",
+      "url": "https://mof.gov.np/",
+      "own": {
+        "ok": false,
+        "failure": "network",
+        "message": "Could not reach that page.",
+        "ms": 118,
+        "chars": 0,
+        "must": false
+      },
+      "path": "firecrawl fallback"
+    },
     {
       "n": 5,
       "what": "English news home",
@@ -9,12 +65,236 @@
       "own": {
         "ok": true,
         "kind": "html",
-        "ms": 726,
-        "chars": 15398,
+        "ms": 714,
+        "chars": 15272,
         "must": true,
         "title": "The Kathmandu Post | Read online latest news and articles from Nepal"
       },
       "path": "ours"
+    },
+    {
+      "n": 6,
+      "what": "English news home 2",
+      "url": "https://english.onlinekhabar.com/",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 1151,
+        "chars": 5643,
+        "must": true,
+        "title": "Onlinekhabar English | Nepali portal for latest Nepal news"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 7,
+      "what": "Nepali news home (Devanagari)",
+      "url": "https://www.onlinekhabar.com/",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 266,
+        "chars": 10688,
+        "must": true,
+        "title": "Home"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 8,
+      "what": "Docs page (React)",
+      "url": "https://react.dev/learn",
+      "own": {
+        "ok": true,
+        "kind": "text",
+        "ms": 94,
+        "chars": 15279,
+        "must": true,
+        "title": "learn"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 9,
+      "what": "Docs page (MDN)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 291,
+        "chars": 2197,
+        "must": true,
+        "title": "404 Not Found - HTTP | MDN"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 10,
+      "what": "Docs page (Next.js)",
+      "url": "https://nextjs.org/docs",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 277,
+        "chars": 2900,
+        "must": true,
+        "title": "Next.js Docs"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 11,
+      "what": "GitHub repo README",
+      "url": "https://github.com/oven-sh/bun",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 424,
+        "chars": 13383,
+        "must": true,
+        "title": "GitHub - oven-sh/bun: Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 12,
+      "what": "Raw markdown file",
+      "url": "https://raw.githubusercontent.com/oven-sh/bun/main/README.md",
+      "own": {
+        "ok": true,
+        "kind": "text",
+        "ms": 551,
+        "chars": 25562,
+        "must": true,
+        "title": "README.md"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 13,
+      "what": "Long blog post (Bun 1.5)",
+      "url": "https://bun.com/blog/bun-v1.5",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 231,
+        "chars": 151688,
+        "must": true,
+        "title": "Bun 1.5"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 14,
+      "what": "Company blog index",
+      "url": "https://blog.cloudflare.com/",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 45,
+        "chars": 6652,
+        "must": true,
+        "title": "Cloudflare Blog"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 15,
+      "what": "Plain HTML list (HN)",
+      "url": "https://news.ycombinator.com/",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 964,
+        "chars": 4022,
+        "must": true,
+        "title": "Hacker News"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 16,
+      "what": "BBC News home",
+      "url": "https://www.bbc.com/news",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 319,
+        "chars": 8558,
+        "must": true,
+        "title": "BBC News - Breaking news, video and the latest top stories from the U.S. and around the world"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 17,
+      "what": "PDF file",
+      "url": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      "own": {
+        "ok": true,
+        "kind": "pdf",
+        "ms": 80,
+        "chars": 14,
+        "must": true,
+        "title": "dummy.pdf"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 18,
+      "what": "Shop built by JavaScript (Daraz)",
+      "url": "https://www.daraz.com.np/",
+      "own": {
+        "ok": true,
+        "kind": "html",
+        "ms": 516,
+        "chars": 1384,
+        "must": true,
+        "title": "Online Shopping in Nepal: Best Deals, Prices & Discounts - Daraz.com.np"
+      },
+      "path": "ours"
+    },
+    {
+      "n": 19,
+      "what": "Stock exchange app (NEPSE)",
+      "url": "https://www.nepalstock.com/",
+      "own": {
+        "ok": false,
+        "failure": "needs_browser",
+        "message": "The page is drawn by JavaScript.",
+        "ms": 314,
+        "chars": 0,
+        "must": false
+      },
+      "path": "firecrawl fallback"
+    },
+    {
+      "n": 20,
+      "what": "A 403 page",
+      "url": "https://httpbin.org/status/403",
+      "own": {
+        "ok": false,
+        "failure": "blocked",
+        "message": "The site refused automatic reading.",
+        "ms": 852,
+        "chars": 0,
+        "must": false
+      },
+      "path": "firecrawl fallback"
+    },
+    {
+      "n": 21,
+      "what": "A 404 page",
+      "url": "https://httpbin.org/status/404",
+      "own": {
+        "ok": false,
+        "failure": "not_found",
+        "message": "That page does not exist (404).",
+        "ms": 766,
+        "chars": 0,
+        "must": false
+      },
+      "path": "answer: That page does not exist (404)."
     }
   ]
 }
