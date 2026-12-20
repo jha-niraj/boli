@@ -105,7 +105,7 @@ function SignUp() {
 
 function Welcome() {
     const sky = useSky()
-    const [picked, setPicked] = useState<string[]>(["Chatbot or assistant"])
+    const [picked, setPicked] = useState<string[]>(["Customer messages"])
     return (
         <div className="grid gap-5">
             <div>

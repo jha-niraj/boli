@@ -1,6 +1,6 @@
 # apps/web - Boli's public site (bolihq.com)
 
-The public site: landing `/`, `/products` (+ the product pages `/kura` and `/jawaf` at the top level), `/about`, `/contact`, `/docs` (+ `/docs/*`), `/terms`, `/privacy`, `/blog`, `/models`,
+The public site: landing `/`, `/pricing` (packs and every price; paying is in the app), `/enterprise` (a model of one's own: where it runs, the bill), `/products` (+ the product pages `/kura` and `/jawaf` at the top level), `/about`, `/contact`, `/docs` (+ `/docs/*`), `/terms`, `/privacy`, `/blog`, `/models`,
 `/guides`, `/changelog`, and `/design` (dev only, 404 in production). Next 16.4.6 + React 19 + Tailwind 4, built with
 webpack, deployed as its own Cloudflare Worker through OpenNext. Port **3102**. The product (sign-in, sign-up,
 onboarding, Kura, keys, billing and the `/v1` API) is `apps/main` at **app.bolihq.com** - this site only links to it.

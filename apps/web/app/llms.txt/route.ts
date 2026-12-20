@@ -27,10 +27,12 @@ ${u(ROUTES.llmsFull)} has the full published text of this site in one file.
 
 ## What Boli is
 
+- Enterprise: an open model tuned on one business's own work and run for it - on Boli, in its cloud account or on its own server. Boli is taking on its first businesses; prices are quoted in NPR. [What it includes](${u(ROUTES.enterprise)}).
 - ${KURA.name}: a chat app (${KURA.subtitle.toLowerCase()}).
 - An OpenAI-compatible API: base URL ${APP_URL}/v1, \`POST ${API_PATHS.chatCompletions}\`, \`GET ${API_PATHS.models}\`.
 - Model: \`${BOLI_CHAT.id}\` (${BOLI_CHAT.label}; ${BOLI_CHAT.licence}, open weights). Context ${BOLI_CHAT.contextTokens} tokens. Languages: ${BOLI_CHAT.languages.join(", ")}.
 - Prices per 1M tokens: Rs ${p.input} input, Rs ${p.output} output (NPR). 1 credit = Rs 1. ${WELCOME_CREDITS} free credits on email verification. Packs: ${CREDIT_PACKS.map((c) => `Rs ${c.rupees} -> ${c.credits} credits`).join("; ")}.
+- [Every price](${u(ROUTES.pricing)}).
 - Rate limit: ${RATE_LIMIT_PER_MIN} requests per minute per account.
 - Jawaf (in pilot, not generally available): answers a business's customers from its own website, files, facts and Q&A, in Nepali, Romanized Nepali and English. Reached through a no-login link and QR poster, a website chat bubble, or the API (\`model: "jawaf:<name>"\`). When it does not know, it says so and takes a phone number. Planned price: ${JAWAF_PRICE_LINE}, from the same credits. [How it works](${u(ROUTES.jawaf)}); [join the pilot](${u(ROUTES.jawafPilot)}).
 - Coming later: document intelligence (images and PDFs to text and JSON) and speech.

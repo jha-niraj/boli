@@ -45,7 +45,7 @@ function firstName(name: string): string {
 }
 
 /**
- * Four steps, one per screen (plan Q14): name and what to call you, what you will build, your users' languages, role
+ * Four steps, one per screen (plan Q14): name and what to call you, what you want help with, your users' languages, role
  * and team size. Every step offers choices plus "Other"; steps 2-4 can be skipped. Each Continue saves its own step, so
  * leaving half way keeps what was done. The finish screen shows the free credits and the two ways in.
  */
@@ -178,8 +178,8 @@ export function WelcomeFlow({ data }: { data: WelcomeData }) {
 
                     {step === 1 && (
                         <MultiStep
-                            title="What will you build?"
-                            line="Pick any that fit. It helps us shape Kura and the docs."
+                            title="What do you want help with?"
+                            line="Pick any that fit. It helps us show you the right place to start."
                             options={ONBOARDING.build}
                             state={build}
                             onChange={setBuild}
@@ -190,7 +190,7 @@ export function WelcomeFlow({ data }: { data: WelcomeData }) {
                     {step === 2 && (
                         <MultiStep
                             title="Which languages do your users write in?"
-                            line="Pick all that apply. Boli is tuned for English, Romanized Nepali and the mix."
+                            line="Pick all that apply. Boli reads English, Nepali, Romanized Nepali and the mix."
                             options={ONBOARDING.languages}
                             state={languages}
                             onChange={setLanguages}

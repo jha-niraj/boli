@@ -92,6 +92,10 @@ const KURA_FAQ: readonly { q: string; a: string }[] = [
         a: `${KURA.name} is Boli's chat. ${KURA.subtitle}: Romanized Nepali, Devanagari, English or a mix of them in one line. ${KURA.meaning}.`,
     },
     {
+        q: "What can it do besides chat?",
+        a: "It can read a web page you paste, search the web and name its sources, and work with your Jawaf: ask about your chats, contacts and bookings, or ask it to change one. It shows you the change first and makes it only when you say yes.",
+    },
+    {
         q: "Which model answers?",
         a: `${BOLI_CHAT.id}, our open model - ${BOLI_CHAT.label}, open weights under ${BOLI_CHAT.licence}. Boli runs only open models; nothing closed sits behind ${KURA.name}.`,
     },
@@ -117,7 +121,7 @@ const KURA_FAQ: readonly { q: string; a: string }[] = [
     },
     {
         q: "Are my chats private?",
-        a: `Your ${KURA.name} chats are saved to your account so you can come back to them, and you can delete any of them at any time.`,
+        a: `Your ${KURA.name} chats are saved to your account so you can come back to them, and you can delete any of them at any time. When it searches the web, your search words go to an outside search service.`,
     },
     {
         q: "Is there a limit?",

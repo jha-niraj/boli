@@ -13,7 +13,7 @@ import { JAWAF_PRICE_LINE } from "./pricing"
 export const FAQ: FaqItem[] = [
     {
         q: "What is Boli?",
-        a: `Boli runs open AI models for Nepal. You can chat in ${KURA.name} or call the same model from your own code through an OpenAI-compatible API. You pay per token, in rupees. Jawaf, which answers a business's customers, is in pilot.`,
+        a: `Boli takes open AI models, tunes them for a business in Nepal and runs them for it. You can also start smaller: call our shared model through an OpenAI-compatible API, chat with it in ${KURA.name}, or join the pilot of Jawaf, which answers your customers. Everything is priced in rupees.`,
     },
     {
         q: "What is Jawaf?",
@@ -25,7 +25,7 @@ export const FAQ: FaqItem[] = [
     },
     {
         q: "Does it understand Romanized Nepali?",
-        a: "Yes. That is the reason Boli exists. The model reads Nepali in Latin letters, Devanagari, English and mixes of them, and tries to reply in the script you wrote in. It is a small model and still makes mistakes, so check anything important.",
+        a: "Yes. The shared model reads Nepali in Latin letters, Devanagari, English and mixes of them, and tries to reply in the script you wrote in. It is a small model and still makes mistakes, so check anything important.",
     },
     {
         q: "How do credits work?",
@@ -49,7 +49,7 @@ export const FAQ: FaqItem[] = [
     },
     {
         q: "What happens to my data?",
-        a: `API calls keep metadata only - model, token counts, cost, time and status - never your prompts or the answers. ${KURA.name} chats are saved to your account so you can come back to them, and you can delete them at any time.`,
+        a: `API calls keep metadata only - model, token counts, cost, time and status - never your prompts or the answers. ${KURA.name} chats are saved to your account so you can come back to them, and you can delete them at any time. When ${KURA.name} searches the web, your search words go to an outside search service.`,
     },
 ]
 
@@ -63,7 +63,7 @@ export function FaqSection({
     items = FAQ,
     title,
     second,
-    line = "What people ask before their first call - credits, payments, limits and what we keep.",
+    line = "What people ask first - models, payments and what we keep.",
     contact = { label: "Still stuck? Write to us", href: ROUTES.contact },
 }: {
     className?: string

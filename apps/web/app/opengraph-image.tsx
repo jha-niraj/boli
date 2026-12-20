@@ -7,5 +7,5 @@ export const size = OG_SIZE
 export const contentType = OG_CONTENT_TYPE
 
 export default function OpengraphImage() {
-    return ogImage({ title: "Chat and build in Nepali, English or both", kicker: BRAND.tagline, footer: "Open models, priced in rupees", cover: "launch" })
+    return ogImage({ title: "Your business, its own AI", kicker: BRAND.tagline, footer: "Open models, tuned and run for you, in rupees", cover: "launch" })
 }

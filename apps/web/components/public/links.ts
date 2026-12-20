@@ -1,4 +1,4 @@
-import { AudioLines, BookOpen, Boxes, Braces, Briefcase, Coins, Compass, FileText, History, Mail, MessageCircleQuestionMark, MessagesSquare, Mountain, Newspaper, Rocket, SquareTerminal, type LucideIcon } from "lucide-react"
+import { AudioLines, BookOpen, Boxes, Braces, Briefcase, Building2, Coins, Compass, FileText, History, Mail, MessageCircleQuestionMark, MessagesSquare, Mountain, Newspaper, Rocket, SquareTerminal, type LucideIcon } from "lucide-react"
 import { KURA } from "@repo/boli"
 import { ROUTES } from "@/lib/routes"
 
@@ -31,9 +31,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         id: "products",
         label: "Products",
         items: [
-            { label: KURA.name, subtitle: "Chat in Nepali, English or both", icon: MessagesSquare, href: ROUTES.kura },
-            { label: "API", subtitle: "OpenAI-compatible, priced in rupees", icon: SquareTerminal, href: ROUTES.doc("quickstart") },
+            { label: "Enterprise", subtitle: "A model of your own, run for you", icon: Building2, href: ROUTES.enterprise },
             { label: "Jawaf", subtitle: "Answers your customers, day and night", icon: MessageCircleQuestionMark, href: ROUTES.jawaf, badge: "Pilot" },
+            { label: "API", subtitle: "OpenAI-compatible, priced in rupees", icon: SquareTerminal, href: ROUTES.doc("quickstart") },
+            { label: KURA.name, subtitle: "Chat in Nepali, English or both", icon: MessagesSquare, href: ROUTES.kura },
             { label: "Kagaj", subtitle: "Reads bills, forms and notices", icon: FileText, href: ROUTES.modelsRoadmap, badge: "Later" },
             { label: "Swar", subtitle: "Talk and listen in Nepali", icon: AudioLines, href: ROUTES.modelsRoadmap, badge: "Later" },
         ],
@@ -47,7 +48,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             { label: "Quickstart", subtitle: "Your first call in five minutes", icon: Rocket, href: ROUTES.doc("quickstart") },
             { label: "API reference", subtitle: "Chat completions, every field", icon: Braces, href: ROUTES.doc("chatcompletions") },
             { label: "Models", subtitle: "What runs today and what is next", icon: Boxes, href: ROUTES.models },
-            { label: "Pricing", subtitle: "Per token, in NPR", icon: Coins, href: ROUTES.pricing },
+            { label: "Pricing", subtitle: "Packs and prices, in rupees", icon: Coins, href: ROUTES.pricing },
         ],
     },
     {
@@ -75,8 +76,9 @@ export const FOOTER_COLUMNS = [
         title: "Product",
         links: [
             { label: "All products", href: ROUTES.products },
-            { label: KURA.name, href: ROUTES.kura },
+            { label: "Enterprise", href: ROUTES.enterprise },
             { label: "Jawaf", href: ROUTES.jawaf },
+            { label: KURA.name, href: ROUTES.kura },
             { label: "API", href: ROUTES.doc("quickstart") },
             { label: "Models", href: ROUTES.models },
             { label: "Pricing", href: ROUTES.pricing },

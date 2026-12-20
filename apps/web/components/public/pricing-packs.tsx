@@ -139,11 +139,11 @@ function Enterprise() {
             <h3 className="text-[22px] leading-tight text-boli-ink" style={DISPLAY.card}>
                 Enterprise
             </h3>
-            <p className="text-sm leading-6 text-boli-text">Large volumes, invoices in NPR and help moving an existing workload to an open model.</p>
+            <p className="text-sm leading-6 text-boli-text">An open model tuned on your work and run for you, quoted and invoiced in rupees.</p>
             <div className="mt-auto pt-1">
                 <PillButton asChild variant="secondary">
-                    <AppLink href={ROUTES.contactAbout("Enterprise")}>
-                        Talk to us <ArrowRight aria-hidden />
+                    <AppLink href={ROUTES.enterprise}>
+                        See how it works <ArrowRight aria-hidden />
                     </AppLink>
                 </PillButton>
             </div>

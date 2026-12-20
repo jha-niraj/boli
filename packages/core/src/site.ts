@@ -15,7 +15,7 @@ function siteUrl(): string {
 export const SITE = {
     name: 'Boli',
     tagline: 'Open AI for Nepal',
-    description: 'Boli runs open AI models for Nepal: chat in English, Romanized Nepali or both, and an OpenAI-compatible API with 100 free credits.',
+    description: 'Boli tunes open AI models for businesses in Nepal and runs them where you choose, priced in rupees. Products and an OpenAI-compatible API included.',
     url: siteUrl(),
 } as const;
 

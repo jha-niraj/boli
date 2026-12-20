@@ -12,7 +12,10 @@ export const ROUTES = {
     doc: (slug: string) => `/docs/${slug}`,
     terms: "/terms",
     privacy: "/privacy",
-    pricing: "/#pricing",
+    /** Public prices and packs; paying happens in the app's Billing (lib/app-links.ts BILLING_URL). */
+    pricing: "/pricing",
+    /** How we deploy a model for one business and what is on the bill (plan/web/site/business-story.md). */
+    enterprise: "/enterprise",
     /** The products index, and each product's own page at the top level (owner, 2026-11-25: bolihq.com/jawaf, /kura). */
     products: "/products",
     kura: "/kura",

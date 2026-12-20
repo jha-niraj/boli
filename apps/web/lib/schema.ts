@@ -114,9 +114,25 @@ export function kuraServiceSchema(): JsonLdNode {
     }
 }
 
-/** Both services (the landing). */
+/** A model tuned and deployed for one business (the landing, /enterprise). No offer: the price is quoted, never listed. */
+export function enterpriseServiceSchema(): JsonLdNode {
+    return {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": `${absoluteUrl(ROUTES.enterprise)}#service`,
+        name: `${BRAND.name} Enterprise`,
+        serviceType: "Open model tuning and deployment",
+        url: absoluteUrl(ROUTES.enterprise),
+        description: "An open AI model tuned on one business's own work and run for it: on Boli, in its cloud account or on its own server. Quoted in Nepali rupees.",
+        provider: { "@id": ORG_ID },
+        areaServed: AREA_SERVED,
+        availableLanguage: ["English", "Nepali"],
+    }
+}
+
+/** Every service on the landing. */
 export function serviceSchemas(): JsonLdNode[] {
-    return [apiServiceSchema(), kuraServiceSchema()]
+    return [enterpriseServiceSchema(), apiServiceSchema(), kuraServiceSchema()]
 }
 
 /**

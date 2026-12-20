@@ -10,9 +10,9 @@ import { SKY_SOFT_BG } from "./tokens"
 import { SiteLink } from "@/components/site-link"
 
 /*
- * PC3 (owner pick, 2026-11-24) - a hybrid bento: a Dhaka edge, a big Fraunces title, a real product slice. Three rows
- * (product order from plan/main/jawaf/jawaf-v1.md, 2026-11-25): Kura (wide) + API, Jawaf (wide, "Pilot") + Models,
- * Kagaj (wide, "Later") + Swar ("Later"). Kura and Jawaf link to their product pages (/kura, /jawaf);
+ * PC3 (owner pick, 2026-11-24) - a hybrid bento: a Dhaka edge, a big Fraunces title, a real product slice. Three rows,
+ * what a business uses first (owner, 2026-12-21): Jawaf (wide, "Pilot") + API, Kagaj (wide, "Later") + Swar ("Later"),
+ * Kura (wide) + Models. Kura and Jawaf link to their product pages (/kura, /jawaf);
  * what is only on the roadmap is drawn quieter and has no link. Nothing truncates.
  */
 
@@ -31,21 +31,6 @@ const PRODUCTS: readonly {
     span?: 2 | 3
 }[] = [
     {
-        id: "kura",
-        title: KURA.name,
-        gloss: "कुरा - conversation",
-        line: `${KURA.subtitle} - the way you already type.`,
-        cta: { label: "Meet Kura", href: ROUTES.kura },
-        span: 2,
-    },
-    {
-        id: "api",
-        title: "API",
-        gloss: "OpenAI-compatible",
-        line: "Point the OpenAI SDK at Boli's /v1, stream tokens, pay per token in rupees.",
-        cta: { label: "Read the quickstart", href: ROUTES.doc("quickstart") },
-    },
-    {
         id: "jawaf",
         title: "Jawaf",
         gloss: "जवाफ - answer, for your business",
@@ -55,11 +40,11 @@ const PRODUCTS: readonly {
         span: 2,
     },
     {
-        id: "models",
-        title: "Models",
-        gloss: "Open weights only",
-        line: `${BOLI_CHAT.id} runs ${BOLI_CHAT.label}. Only open models, priced per million tokens.`,
-        cta: { label: "See the models", href: ROUTES.doc("models") },
+        id: "api",
+        title: "API",
+        gloss: "OpenAI-compatible",
+        line: "Point the OpenAI SDK at Boli's /v1, stream tokens, pay per token in rupees.",
+        cta: { label: "Read the quickstart", href: ROUTES.doc("quickstart") },
     },
     {
         id: "docs",
@@ -75,6 +60,21 @@ const PRODUCTS: readonly {
         gloss: "Speech to text and text to speech",
         line: "Talk in Nepali, get Romanized text back - and hear answers read aloud.",
         stage: "soon",
+    },
+    {
+        id: "kura",
+        title: KURA.name,
+        gloss: "कुरा - conversation",
+        line: `${KURA.subtitle} - the way you already type.`,
+        cta: { label: "Meet Kura", href: ROUTES.kura },
+        span: 2,
+    },
+    {
+        id: "models",
+        title: "Models",
+        gloss: "Open weights only",
+        line: `${BOLI_CHAT.id} runs ${BOLI_CHAT.label}. Only open models, priced per million tokens.`,
+        cta: { label: "See the models", href: ROUTES.doc("models") },
     },
 ]
 

@@ -34,7 +34,7 @@ const TOPIC_HINT: Record<ContactTopic, string> = {
     API: "Keys, errors, models",
     Jawaf: "Join the pilot for your business",
     Billing: "Credits, eSewa, Khalti",
-    Enterprise: "Volumes, invoices",
+    Enterprise: "A model of your own",
     Partnership: "Build something together",
     Press: "Stories and interviews",
     Other: "Anything else",

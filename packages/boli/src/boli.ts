@@ -177,8 +177,8 @@ export type ApiErrorCode = keyof typeof API_ERRORS
 export const BRAND = {
     name: "Boli",
     tagline: "Open AI for Nepal",
-    description: "Boli runs open AI models for Nepal: chat in English, Romanized Nepali or both, and an OpenAI-compatible API with 100 free credits.",
-    announcement: "Gemma 4 for Nepali is live - 100 free credits.",
+    description: "Boli tunes open AI models for businesses in Nepal and runs them where you choose, priced in rupees. Products and an OpenAI-compatible API included.",
+    announcement: "Taking on our first businesses in Nepal",
     /** Sender name for email until bolihq.com is verified in Resend. */
     emailFromName: "Boli",
     /** Owner fills this in later (plan Q13). */
@@ -189,8 +189,8 @@ export const BRAND = {
 
 /** Onboarding (/welcome): every step offers choices plus "Other". */
 export const ONBOARDING = {
-    build: ["Chatbot or assistant", "Customer support", "Content and writing", "Education", "Internal tools", "Just exploring"],
+    build: ["Customer messages", "Bills and forms", "Internal tools", "AI in my product", "Content and writing", "Just exploring"],
     languages: ["English", "Romanized Nepali", "Nepali (Devanagari)", "Mixed (English + Nepali)"],
-    roles: ["Developer", "Founder", "Student", "Researcher", "Designer or PM"],
+    roles: ["Business owner", "Developer", "Founder", "Student", "Researcher", "Designer or PM"],
     teamSizes: ["Just me", "2-10", "11-50", "51-200", "200+"],
 } as const

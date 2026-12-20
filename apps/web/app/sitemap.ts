@@ -17,6 +17,8 @@ import { DOCS_PAGES, ROUTES } from "@/lib/routes"
 const STATIC_LAST_MODIFIED = "2026-11-24"
 /** The product pages (/products, /kura, /jawaf), first written on this date. Bump only on a real revision. */
 const PRODUCTS_LAST_MODIFIED = "2026-11-25"
+/** The landing retold for businesses, and /enterprise. */
+const BUSINESS_LAST_MODIFIED = "2026-12-21"
 
 export default function sitemap(): MetadataRoute.Sitemap {
     const url = (path: string) => (path === "/" ? SITE.url : `${SITE.url}${path}`)
@@ -33,7 +35,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const newest = (list: typeof posts) => list.map(lastModified).sort().at(-1) ?? STATIC_LAST_MODIFIED
 
     return [
-        page(ROUTES.landing, 1, "weekly"),
+        page(ROUTES.landing, 1, "weekly", BUSINESS_LAST_MODIFIED),
+        page(ROUTES.enterprise, 0.9, "monthly", BUSINESS_LAST_MODIFIED),
+        page(ROUTES.pricing, 0.9, "monthly", BUSINESS_LAST_MODIFIED),
         page(ROUTES.products, 0.9, "monthly", PRODUCTS_LAST_MODIFIED),
         page(ROUTES.kura, 0.9, "monthly", PRODUCTS_LAST_MODIFIED),
         page(ROUTES.jawaf, 0.9, "monthly", PRODUCTS_LAST_MODIFIED),

@@ -44,11 +44,15 @@ export type ValleyLayout = {
 export const SPEAKERS = ["student", "developer", "shopkeeper", "elder"] as const
 export type Speaker = (typeof SPEAKERS)[number]
 
+/**
+ * Business first (owner, 2026-12-21): customers ask (a bus pass fee, a loan instalment), the developer and the shop
+ * have it handled. Keep each line no longer than these: the bubbles are placed by hand in every crop.
+ */
 export const SAY = {
-    student: ["exam sakiyo,", "aba k garne?"],
-    developer: ["POST /v1/chat"],
-    shopkeeper: ["pasal ma", "k k cha?"],
-    elder: ["k cha?"],
+    student: ["bus pass ko", "fee kati ho?"],
+    developer: ["model is live"],
+    shopkeeper: ["orders", "sorted"],
+    elder: ["kista?"],
 } as const
 
 export const HERO_LAYOUT: ValleyLayout = {

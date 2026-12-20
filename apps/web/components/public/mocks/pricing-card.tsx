@@ -49,7 +49,7 @@ export function PricingCard({ className, initial = DEFAULT_PACK }: { className?:
                     value={pack.id}
                     onValueChange={setId}
                     options={CREDIT_PACKS.map((p) => ({ value: p.id, label: `Rs ${n(p.rupees)}` }))}
-                    className="max-w-full justify-self-start"
+                    className="flex w-full [&>*]:flex-1 [&>*]:px-1"
                 />
             </div>
             <ul className="grid gap-2.5 px-5 pt-5 text-sm sm:px-6 text-boli-text">

@@ -4,7 +4,7 @@ import { ValleyHero } from "./art/valley/valley"
 import type { ComponentPropsWithoutRef } from "react"
 import { ArrowLeft } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
-import { BRAND, WELCOME_CREDITS } from "@repo/boli"
+import { BRAND } from "@repo/boli"
 import { BoliLogo } from "./boli-logo"
 import { DhakaStrip } from "./dhaka-strip"
 import { serif } from "./type"
@@ -26,9 +26,9 @@ export function AuthArtPanel() {
         <ArtRoot className="relative h-full overflow-hidden rounded-[20px]" style={{ background: VALLEY_GOLD.sky0 }}>
             <ValleyHero variant="gold" crop="portrait" preserve="xMidYMax slice" className="absolute inset-0 block h-full w-full" />
             <p className="pointer-events-none absolute inset-x-0 top-14 px-8 text-center text-[32px] leading-tight text-boli-ink xl:top-16 xl:text-4xl" style={serif(380, 96, "-0.025em")}>
-                {WELCOME_CREDITS} free credits.
+                Open models,
                 <br />
-                Ask the way you talk.
+                run for your business.
             </p>
         </ArtRoot>
     )

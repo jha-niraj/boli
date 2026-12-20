@@ -9,6 +9,7 @@ import {
     TermsCheckbox, TextLink, authInputCls, passwordMeetsRules,
 } from "@repo/auth/ui"
 import type { GoogleMode } from "@repo/auth/google"
+import { WELCOME_CREDITS } from "@repo/boli"
 import { Input } from "@repo/ui/components/ui/input"
 import { AUTH_ROUTES, VERIFIED_CALLBACK } from "@/lib/auth-routes"
 
@@ -64,7 +65,7 @@ export function SignUpForm({ google, returnTo, initialEmail }: { google: GoogleM
 
     return (
         <div>
-            <AuthTitle title="Create your account" sub="It takes a minute. We will confirm your email." />
+            <AuthTitle title="Create your account" sub={`${WELCOME_CREDITS} free credits once you confirm your email. No card.`} />
             {error && <Notice tone="error">{error}</Notice>}
 
             {google !== "off" && (
