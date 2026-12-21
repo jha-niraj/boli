@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { ArrowRight } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { ScrollArea } from "@repo/ui/components/ui/scroll-area"
-import { ValleyHero } from "@repo/brand/art/valley/valley"
 import { PillButton } from "@repo/brand/pill-button"
 import { DISPLAY } from "@repo/brand/type"
 import { BRAND } from "@repo/boli"
@@ -72,10 +71,13 @@ export default function EnterprisePage() {
                         </PillButton>
                     </>
                 }
-                art={<ValleyHero variant="day" crop="banner" preserve="xMidYMax slice" />}
-                artAspect="240 / 70"
-                phoneArt={<ValleyHero variant="day" crop="portrait" preserve="xMidYMax slice" />}
-                phoneAspect="96 / 110"
+                scene={{
+                    wide: { src: "/clay/enterprise-hero-wide.webp", w: 1264, h: 711 },
+                    phone: { src: "/clay/enterprise-hero-phone.webp", w: 720, h: 1280 },
+                    alt: "A business owner in a dhaka topi holds a glowing cube outside his small brick office, two colleagues at work through the window, a server glowing through the door and the stupa and mountains behind",
+                    sky: "#cfdfe9",
+                    edge: ["#e5e9ec", "#c8daea"],
+                }}
             />
 
             <Band id="bill" tone="white" labelledBy="bill-title">

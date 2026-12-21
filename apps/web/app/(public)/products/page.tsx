@@ -3,7 +3,6 @@ import type { ReactNode } from "react"
 import { ArrowRight, Check } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
-import { ValleyHero } from "@repo/brand/art/valley/valley"
 import { PillButton } from "@repo/brand/pill-button"
 import { QuietBadge } from "@repo/brand/quiet-badge"
 import { DISPLAY } from "@repo/brand/type"
@@ -134,10 +133,13 @@ export default function ProductsPage() {
                         </PillButton>
                     </>
                 }
-                art={<ValleyHero variant="day" crop="banner" preserve="xMidYMax slice" />}
-                artAspect="240 / 70"
-                phoneArt={<ValleyHero variant="day" crop="portrait" preserve="xMidYMax slice" />}
-                phoneAspect="96 / 110"
+                scene={{
+                    wide: { src: "/clay/hero-wide.webp", w: 1920, h: 1080 },
+                    phone: { src: "/clay/hero-phone.webp", w: 720, h: 1280 },
+                    alt: "A morning in the Kathmandu valley: a schoolgirl with her phone, a young woman at a laptop, an elder with a stick and a shopkeeper at her counter, the stupa and the mountains behind",
+                    sky: "#d6e5f0",
+                    edge: ["#edeff1", "#cce1ed"],
+                }}
             />
 
             <Band id="now" tone="white" labelledBy="now-title">

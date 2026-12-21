@@ -147,3 +147,20 @@ Verified (round 5):
 - 2026-12-21: scoped tsc over app/page.tsx, app/_landing, agreement.tsx and app/design, exit 0.
 - 2026-12-21: Chrome `/`: hero-wide.webm, sampled every 0.5 s for 12 s: plays 0 -> 4.0 s at opacity 1, fades to 0.06,
   restarts at 0.2 s at opacity 1, again at 10.5 s - a 5 s cycle with no jump. `/new` -> 404. No console errors.
+
+## Round 6 (owner, 2026-12-21): the hero video is not clear
+
+- [x] The clips are re-encoded from Gemini's 1280x720 / 720x1280 originals at near-source quality: the wide one upscaled
+      to 1920x1080 with lanczos and a light sharpen (unsharp 0.55), VP9 crf 26 (1.26 MB) and H.264 crf 19 (2.0 MB); the
+      phone one at its own size, sharpened, VP9 crf 27 (0.68 MB) and H.264 crf 19 (1.0 MB). Was crf 34 / 23 (about a
+      third the bitrate). The stills are the new first frames (webp q88), so the loop dissolve still lands on the same
+      picture. `CLAY.heroWide` and /products' scene are 1920x1080. The clip still loads after the page is idle, so the
+      bigger file never delays the first paint.
+- [-] Gemini's sparkle mark in the clips: tried subtracting it (it is shaded, not a flat white layer, so it leaves a
+      ghost) and filling the counter column by column (leaves panel shapes); on the phone clip it sits on the walking
+      schoolgirl. Left as is; the longer clip planned next should come without it.
+
+Verified (round 6):
+- 2026-12-21: frame at 2 s, old vs new side by side: paving, terraces and faces visibly sharper.
+- 2026-12-21: Chrome `/`: currentSrc hero-wide.webm, 1920x1080; sampled every 0.5 s: plays to 4.0 s, fades to 0, restarts
+  at 0.4 s at opacity 1. No console errors. Scoped tsc over app/_landing and the product pages, exit 0.

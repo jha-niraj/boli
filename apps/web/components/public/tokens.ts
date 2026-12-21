@@ -7,3 +7,9 @@ export const SKY_TEXT = "text-boli-sky-ink"
 export const SKY_FILL_BG = "bg-[#3d8fd6]"
 export const SKY_SOFT_BG = "bg-[#e4f0fb]"
 export const SKY_DECORATION = "decoration-boli-sky-ink/50"
+
+/**
+ * The warm beige of the clay pictures' rooms (owner, 2026-12-21, plan/web/site/landing-clay.md): behind a clay picture
+ * so its edge never shows, and the ground of every page's closing card.
+ */
+export const CLAY_GROUND = "#efe6d8"

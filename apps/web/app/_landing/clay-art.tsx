@@ -21,5 +21,4 @@ export function ClayArt({ id, className, eager = false }: { id: ClayId; classNam
     )
 }
 
-/** The warm beige of the clay pictures' rooms, used behind them so the edge of a picture never shows as a hard line. */
-export const CLAY_GROUND = "#efe6d8"
+export { CLAY_GROUND } from "@/components/public/tokens"

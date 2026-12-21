@@ -2,8 +2,6 @@ import type { Metadata } from "next"
 import { ArrowRight } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
-import { KuraScene } from "@repo/brand/art/kura/kura-scene"
-import { KURA_BANNER_W, KURA_H, KURA_W } from "@repo/brand/art/kura/scene"
 import { BoliLogo } from "@repo/brand/boli-logo"
 import { PillButton } from "@repo/brand/pill-button"
 import { SKY } from "@repo/brand/sky"
@@ -168,10 +166,13 @@ export default async function KuraPage() {
                     </>
                 }
                 note={`${WELCOME_CREDITS} free credits when you verify your email. No card.`}
-                art={<KuraScene wide preserve="xMidYMax slice" />}
-                artAspect={`${KURA_BANNER_W} / ${KURA_H}`}
-                phoneArt={<KuraScene preserve="xMidYMax slice" />}
-                phoneAspect={`${KURA_W} / ${KURA_H}`}
+                scene={{
+                    wide: { src: "/clay/kura-hero-wide.webp", w: 1344, h: 756 },
+                    phone: { src: "/clay/kura-hero-phone.webp", w: 720, h: 1280 },
+                    alt: "A young woman on a Kathmandu rooftop with a cup of tea types on her phone, a chat bubble rising from it, the stupa and the mountains behind",
+                    sky: "#d3e4ef",
+                    edge: ["#ecf0f1", "#cee1f0"],
+                }}
             />
 
             {/* The product itself, standing on the next band. */}

@@ -20,7 +20,6 @@ import {
 } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
-import { PixelVignette, vignetteAspect } from "@repo/brand/art/vignettes/vignette"
 import { HighlightedCodeTabs } from "@repo/brand/code-tabs-server"
 import { PillButton } from "@repo/brand/pill-button"
 import { SKY } from "@repo/brand/sky"
@@ -159,10 +158,13 @@ export default function JawafPage() {
                     </>
                 }
                 note="Free during the pilot. We set it up with you."
-                art={<PixelVignette id="jawafBanner" preserve="xMidYMax slice" />}
-                artAspect={vignetteAspect("jawafBanner")}
-                phoneArt={<PixelVignette id="jawafCounter" preserve="xMidYMax slice" />}
-                phoneAspect={vignetteAspect("jawafCounter")}
+                scene={{
+                    wide: { src: "/clay/jawaf-hero-wide.webp", w: 1344, h: 756 },
+                    phone: { src: "/clay/jawaf-hero-phone.webp", w: 720, h: 1280 },
+                    alt: "A morning street in Kathmandu: a shopkeeper, a clinic receptionist and a tea seller each answer customers on their phones while a schoolgirl walks by with hers",
+                    sky: "#d5e5ef",
+                    edge: ["#edf1f2", "#cfe1ef"],
+                }}
             />
 
             {/* The product itself: the Playground in a frame, standing on the next band (the landing Showcase pattern). */}

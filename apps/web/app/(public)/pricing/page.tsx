@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { ArrowRight } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { PillButton } from "@repo/brand/pill-button"
-import { SKY } from "@repo/brand/sky"
 import { DISPLAY } from "@repo/brand/type"
 import { BOLI_CHAT, formatRupees, KURA, WELCOME_CREDITS } from "@repo/boli"
 import { JAWAF_PRICES } from "@repo/boli/jawaf"
@@ -14,6 +13,7 @@ import { Band, Kicker, Lead, SectionHead, TwoLine } from "@/components/public/se
 import { ROUTES } from "@/lib/routes"
 import { apiServiceSchema, breadcrumbSchema, faqSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
+import { CLAY_GROUND } from "@/components/public/tokens"
 import { BILL } from "../enterprise/_content"
 import { CostCalculator } from "./_components/cost-calculator"
 
@@ -66,15 +66,29 @@ export default function PricingPage() {
                     faqSchema(QUESTIONS.map((f) => ({ q: f.q, a: typeof f.a === "string" ? f.a : "" })).filter((f) => f.a)),
                 ]}
             />
-            <section id="plans" aria-labelledby="pricing-title" className="-mt-16 px-4 pb-20 pt-32 sm:px-6 sm:pb-24 sm:pt-36 lg:px-10" style={{ background: `linear-gradient(180deg, ${SKY.wash}, ${SKY.soft} 45%, #ffffff)` }}>
+            <section id="plans" aria-labelledby="pricing-title" className="-mt-16 px-4 pb-20 pt-32 sm:px-6 sm:pb-24 sm:pt-36 lg:px-10" style={{ background: `linear-gradient(180deg, ${CLAY_GROUND}, #f7f5f3 55%, #ffffff)` }}>
                 <div className="mx-auto max-w-6xl">
-                    <Kicker reveal={false}>Pricing</Kicker>
-                    <h1 id="pricing-title" className="mt-3 text-[46px] leading-[1.0] text-boli-ink sm:text-[68px] sm:leading-[0.97]" style={DISPLAY.display}>
-                        <TwoLine first="Pay in rupees." second="Only for what you use." />
-                    </h1>
-                    <Lead reveal={false} className="max-w-xl">
-                        1 credit is Rs 1, and credits never expire. Pay with eSewa or Khalti, with nothing to cancel later.
-                    </Lead>
+                    <div className="flex items-center justify-between gap-8">
+                        <div className="min-w-0">
+                            <Kicker reveal={false}>Pricing</Kicker>
+                            <h1 id="pricing-title" className="mt-3 text-[46px] leading-[1.0] text-boli-ink sm:text-[68px] sm:leading-[0.97]" style={DISPLAY.display}>
+                                <TwoLine first="Pay in rupees." second="Only for what you use." />
+                            </h1>
+                            <Lead reveal={false} className="max-w-xl">
+                                1 credit is Rs 1, and credits never expire. Pay with eSewa or Khalti, with nothing to cancel later.
+                            </Lead>
+                        </div>
+                        {/* A clay khutruke (owner, 2026-12-21). Its white ground multiplies into the warm band, so no box shows. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- a static file in public/, sized; the site has no image loader */}
+                        <img
+                            src="/clay/pricing-khutruke.webp"
+                            alt="A clay khutruke, the Nepali coin bank, with three coins beside it"
+                            width={1024}
+                            height={1024}
+                            decoding="async"
+                            className="pointer-events-none hidden size-64 shrink-0 mix-blend-multiply md:block lg:size-80"
+                        />
+                    </div>
                     <div className="mt-10">
                         <PricingPacks />
                     </div>

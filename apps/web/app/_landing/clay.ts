@@ -68,8 +68,8 @@ export const CLAY: Readonly<Record<ClayId, Clay>> = {
     },
     heroWide: {
         id: "heroWide",
-        w: 1280,
-        h: 720,
+        w: 1920,
+        h: 1080,
         alt: "A morning in the Kathmandu valley: a schoolgirl with her phone, a young woman at a laptop, an elder with a stick and a shopkeeper at her counter, the stupa and the mountains behind",
         prompt: "Wide 16:9 clay panorama of the valley; the top half empty pale sky for the headline.",
     },
