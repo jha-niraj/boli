@@ -90,6 +90,8 @@ export default function PricingPage() {
                         />
                     </div>
                     <div className="mt-10">
+                        {/* The pack cards are h3s: this keeps the outline h1 > h2 > h3 without changing the look. */}
+                        <h2 className="sr-only">Credit packs</h2>
                         <PricingPacks />
                     </div>
                 </div>

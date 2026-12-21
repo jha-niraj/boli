@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Activity, AlertTriangle, Database, HeartPulse, ListTodo, Play, RefreshCw, TriangleAlert } from "lucide-react"
+import { Activity, AlertTriangle, Boxes, Database, HeartPulse, ListTodo, Play, RefreshCw, TriangleAlert } from "lucide-react"
 import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { Button } from "@repo/ui/components/ui/button"
 import { ConfirmPopover } from "@repo/ui/components/ui/confirm-popover"
@@ -17,13 +17,13 @@ import { useAdminAccess } from "@/context/admin-access-context"
 import { fmtNumber, humanize } from "@/components/admin-format"
 import { BoliEmpty } from "@/components/empty/boli-empty"
 import { TableCard } from "@/components/table-card"
-import type { HealthData } from "@/lib/health-data"
+import type { HealthData, HealthModel } from "@/lib/health-data"
 import { HEALTH_DESCRIPTION, HEALTH_TITLE } from "./health-skeleton"
 
 const KEY = ["system", "health"] as const
 
 /**
- * System > Health. The band is the state right now; the table lists Jawaf jobs that are stuck (queued over 15 minutes,
+ * System > Health. The band is the state right now (the database, boli-chat, errors, jobs); the table lists Jawaf jobs that are stuck (queued over 15 minutes,
  * or running past their lease) or failed in the last 24 hours. "Check again" refetches; nothing here writes.
  * Below it, Scheduled jobs: Run now for the re-read sweep and the daily digest (staging has no crons; next-fixes 24).
  * Retry failed / Re-read now for one bot live on its health panel in All bots.
@@ -33,7 +33,8 @@ export function HealthClient({ initial }: { initial: HealthData }) {
         queryKey: KEY,
         initialData: initial,
         queryFn: async () => {
-            const r = await getHealthData()
+            // A refetch (Check again) re-reads the model without the engine's ~45s cache.
+            const r = await getHealthData(true)
             if (!r.success) throw new Error(r.error)
             return r.data
         },
@@ -46,6 +47,7 @@ export function HealthClient({ initial }: { initial: HealthData }) {
             hint: data.database.latencyMs !== null ? `${fmtNumber(data.database.latencyMs)} ms to answer` : undefined,
             tone: data.database.ok ? undefined : "rose",
         },
+        modelItem(data.model),
         {
             key: "errors", icon: AlertTriangle, label: "Errors logged",
             value: data.errors ? fmtNumber(data.errors.last7) : "Not checked",
@@ -110,6 +112,16 @@ export function HealthClient({ initial }: { initial: HealthData }) {
             {data.runner ? <ScheduledJobs runner={data.runner} /> : null}
         </Page>
     )
+}
+
+/** boli-chat: Answering with its time to answer, or Resting / Not set up / Not checked with why in the hint. */
+function modelItem(m: HealthModel): StatBandItem {
+    if (!m.checked) return { key: "model", icon: Boxes, label: "Model (boli-chat)", value: "Not checked", hint: m.note, tone: "amber" }
+    if (m.state === "live") {
+        return { key: "model", icon: Boxes, label: "Model (boli-chat)", value: "Answering", hint: m.ms !== null ? `${fmtNumber(m.ms)} ms to answer` : undefined }
+    }
+    if (m.state === "not_configured") return { key: "model", icon: Boxes, label: "Model (boli-chat)", value: "Not set up", hint: m.detail ?? undefined, tone: "rose" }
+    return { key: "model", icon: Boxes, label: "Model (boli-chat)", value: "Resting", hint: m.detail ?? "not answering", tone: "rose" }
 }
 
 const SCHEDULED = [

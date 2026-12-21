@@ -193,7 +193,7 @@ export default function BoliChatPage() {
                 <div data-reveal="2" className="grid min-w-0 gap-3 sm:grid-cols-2">
                     <PriceTile label="Input tokens" value={`Rs ${p.input}`} hint="per 1M" />
                     <PriceTile label="Output tokens" value={`Rs ${p.output}`} hint="per 1M, thinking included" />
-                    <div className="rounded-[22px] bg-boli-sky-wash p-5 ring-1 ring-boli-line sm:col-span-2">
+                    <div className="rounded-[22px] bg-[#f4ece0] p-5 ring-1 ring-boli-line sm:col-span-2">
                         <p className="text-xs text-boli-muted">A worked example</p>
                         <p className="mt-2 text-sm leading-6 text-boli-ink">
                             {example.input.toLocaleString("en-US")} input + {example.output.toLocaleString("en-US")} output tokens ={" "}

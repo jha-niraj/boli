@@ -1,7 +1,8 @@
 import { getInboxAttention } from "@/lib/inbox"
 import "server-only"
 
-import { and, count, db, desc, eq, gte, inArray, isNotNull, lt, lte, or, sql, sum } from "@repo/db"
+import { and, count, db, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql, sum } from "@repo/db"
+import { paymentExpiryCutoff } from "@repo/billing/payment-status"
 import { aiMessages, creditLedger, inferenceRequest, jawafBot, jawafConversation, jawafJob, jawafMessage, jawafProspect, payment, user } from "@repo/db/schema"
 import { adminCan, type AdminPermissions } from "./permissions"
 
@@ -169,16 +170,19 @@ export async function loadHomeData(admin: { role: string; permissions: AdminPerm
         ])
         : null
 
+    // Only payments still inside the 30-minute window wait for confirmation; older ones are expired (shown as such on
+    // Billing > Payments, even before the hourly sweep stores it), so they never sit in "Needs attention".
+    const waitingPayment = and(eq(payment.status, "pending"), isNull(payment.fulfilledAt), gte(payment.createdAt, paymentExpiryCutoff(now)))
     const moneyRead = canMoney
         ? db.batch([
             db.select({ micro: sum(creditLedger.amountMicro) }).from(creditLedger)
                 .where(and(eq(creditLedger.kind, "purchase"), gte(creditLedger.createdAt, monthStart))),
-            db.select({ n: count() }).from(payment).where(eq(payment.status, "pending")),
+            db.select({ n: count() }).from(payment).where(waitingPayment),
             db.select({
                 id: payment.id, provider: payment.provider, amountMinor: payment.amountMinor, currency: payment.currency,
                 createdAt: payment.createdAt, name: user.name, email: user.email,
             }).from(payment).leftJoin(user, eq(user.id, payment.userId))
-                .where(eq(payment.status, "pending")).orderBy(desc(payment.createdAt)).limit(ATTENTION_ROWS),
+                .where(waitingPayment).orderBy(desc(payment.createdAt)).limit(ATTENTION_ROWS),
             db.select({ day: nepalDay(inferenceRequest.createdAt), source: inferenceRequest.source, micro: sum(inferenceRequest.costMicro) })
                 .from(inferenceRequest).where(gte(inferenceRequest.createdAt, chartFrom)).groupBy(sql`1`, inferenceRequest.source),
             db.select({ day: nepalDay(jawafMessage.createdAt), micro: sum(jawafMessage.costMicro) })

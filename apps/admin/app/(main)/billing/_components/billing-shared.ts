@@ -12,10 +12,10 @@ export const BILLING_KEYS = {
 }
 
 /** Payment statuses an admin can filter by (Money > Payments, `?status=`). */
-export const PAYMENT_FILTER_STATUSES = ["succeeded", "pending", "failed", "cancelled", "refunded"] as const
+export const PAYMENT_FILTER_STATUSES = ["succeeded", "pending", "expired", "failed", "cancelled", "refunded"] as const
 
 export const PROVIDER_NAMES: Record<string, string> = { esewa: "eSewa", khalti: "Khalti", razorpay: "Razorpay", cashfree: "Cashfree", stripe: "Stripe" }
-export const STATUS_LABELS: Record<string, string> = { pending: "Waiting", succeeded: "Paid", failed: "Failed", cancelled: "Cancelled", refunded: "Refunded", created: "Started" }
+export const STATUS_LABELS: Record<string, string> = { pending: "Waiting", succeeded: "Paid", failed: "Failed", cancelled: "Cancelled", expired: "Expired", refunded: "Refunded", created: "Started" }
 
 export function paymentWhat(p: { kind: string; credits: number | null; termMonths: number | null; autoRenew: boolean; planCode: string | null }): string {
     if (p.kind === "credits") return `${formatCredits(p.credits ?? 0)} credits`

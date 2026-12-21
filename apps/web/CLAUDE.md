@@ -108,13 +108,14 @@ user-facing (no SQL, stack or PII). `app/error.tsx` and `app/global-error.tsx` u
 
 ## Worker, env and deploy
 
-- One Worker, 64 MiB uncompressed limit, same rules as main: webpack, `"minify": true`, `"keep_names": false`,
-  `nodejs_compat`. `wrangler.jsonc` top level is STAGING (`boli-web-staging`), production is `env.prod` (`boli-web`).
-  The R2 incremental cache bucket is shared with main under the prefix `boli-web-cache` (`NEXT_INC_CACHE_R2_PREFIX`).
-  Routes (bolihq.com + www) are still commented until the owner sets the domains up.
-- Env files (all three, same keys - `pnpm env:check`): `.env.local` (dev), `.env` (staging), `.env.production`.
-  Keys: `DATABASE_URL` (same database as main in that environment), `NEXT_PUBLIC_SITE_URL` (this site's origin; must
-  equal main's `NEXT_PUBLIC_WEB_URL`), `NEXT_PUBLIC_APP_URL` (the app's origin; must equal main's
+- **One deployment** (owner, 2026-12-21): the Worker `boli-web-staging` IS the live site (boli.gurukulhq.com; bolihq.com
+  attaches to it later as a custom domain). `wrangler.jsonc` has no `env.prod`; `pnpm deploy:prod web` skips web with a
+  note. 64 MiB uncompressed limit, same rules as main: webpack, `"minify": true`, `"keep_names": false`, `nodejs_compat`.
+- **No `placement`**: pages read no database, so the Worker runs next to the visitor (pinned to Singapore it answered
+  Mumbai slower). main and admin keep theirs.
+- The R2 incremental cache bucket is shared with main under the prefix `boli-web-cache` (`NEXT_INC_CACHE_R2_PREFIX`).
+- Env files: `.env.local` (dev) and `.env` (the live site) with the same keys (`pnpm env:check`; `.env.production` is
+  optional for web). Keys: `DATABASE_URL` (same database as main in that environment), `NEXT_PUBLIC_SITE_URL` (this
+  site's origin; must equal main's `NEXT_PUBLIC_WEB_URL`), `NEXT_PUBLIC_APP_URL` (the app's origin; must equal main's
   `NEXT_PUBLIC_SITE_URL`). env:check enforces both pairs.
-- Dev: `pnpm --filter web dev` (http://localhost:3102). Deploy (the owner runs it): `pnpm deploy:staging web`,
-  `pnpm deploy:prod web`, or `all`.
+- Dev: `pnpm --filter web dev` (http://localhost:3102). Deploy (the owner runs it): `pnpm deploy:staging web` (or `all`).

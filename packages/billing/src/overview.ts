@@ -6,6 +6,7 @@ import { billingAccount, creditLedger, payment, subscription, user, type Payment
 import { providersFor, summarize, type ProviderSummary } from '@repo/payments'
 import { accountForUser, addCredits, creditsSpentThisMonth, creditsToMicro, startOfUtcMonth } from './ledger'
 import { effectivePlan } from './checkout'
+import { displayPaymentStatus, paymentExpiryCutoff } from './payment-status'
 import { accountForWorkspace, findAccountForUser } from './workspace'
 import { BILLING_CURRENCIES, type BillingCurrency, type PlanCode } from './plans'
 
@@ -51,9 +52,10 @@ export interface BillingOverview {
     payments: PaymentView[]
 }
 
-function paymentView(p: typeof payment.$inferSelect): PaymentView {
+/** `status` is the status to SHOW: an open payment past the 30-minute window reads `expired` before the sweep stores it. */
+function paymentView(p: typeof payment.$inferSelect, now: Date = new Date()): PaymentView {
     return {
-        id: p.id, kind: p.kind, status: p.status, provider: p.provider, currency: p.currency, amountMinor: p.amountMinor,
+        id: p.id, kind: p.kind, status: displayPaymentStatus(p.status, p.createdAt, p.fulfilledAt, now), provider: p.provider, currency: p.currency, amountMinor: p.amountMinor,
         planCode: p.planCode, termMonths: p.termMonths, credits: p.credits, autoRenew: p.autoRenew, createdAt: p.createdAt.toISOString(),
     }
 }
@@ -83,7 +85,7 @@ export async function billingOverview(userId: string, opts?: { workspaceId?: str
         spentThisMonthMicro: spent,
         currency: (account.currency as BillingCurrency | null) ?? null,
         providers,
-        payments: rows.map(paymentView),
+        payments: rows.map((r) => paymentView(r)),
     }
 }
 
@@ -121,10 +123,23 @@ export interface Paged<T> {
     pages: number
 }
 
+/**
+ * A status filter that agrees with what the rows show: "Waiting" is only an open payment inside the 30-minute window,
+ * "Expired" is a stored expiry OR an open payment past it (the sweep may not have run - staging has no crons).
+ */
+function statusFilter(status: PaymentStatus): SQL {
+    const cutoff = paymentExpiryCutoff().toISOString()
+    if (status === 'pending') return sql`(${payment.status} = 'pending' AND ${payment.fulfilledAt} IS NULL AND ${payment.createdAt} >= ${cutoff}::timestamptz)`
+    if (status === 'expired') {
+        return sql`(${payment.status} = 'expired' OR (${payment.status} = 'pending' AND ${payment.fulfilledAt} IS NULL AND ${payment.createdAt} < ${cutoff}::timestamptz))`
+    }
+    return eq(payment.status, status)
+}
+
 export async function adminListPayments(filters: AdminPaymentFilters, page = 1, limit = 25): Promise<Paged<AdminPaymentRow>> {
     const where: SQL[] = [sql`${payment.status} <> 'created'`]
     if (filters.provider) where.push(eq(payment.provider, filters.provider))
-    if (filters.status) where.push(eq(payment.status, filters.status as PaymentStatus))
+    if (filters.status) where.push(statusFilter(filters.status as PaymentStatus))
     const q = filters.search?.trim()
     if (q) {
         const like = `%${q}%`

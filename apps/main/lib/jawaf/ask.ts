@@ -133,21 +133,25 @@ export async function playgroundMessages(botId: string, userId: string, conversa
 
 /**
  * Questions the bot could not answer (not found) or visitors disliked, newest first, with the question that was asked
- * (the user message right before each reply).
+ * (the user message right before each reply). Replies where Boli's model did not answer (status offline / error) from
+ * the last 7 days come in too, marked `modelUnavailable`: the visitor got the busy note, not a knowledge gap, so the
+ * owner can tell the two apart (and ask again once the model is back).
  */
 export async function unansweredQuestions(botId: string, limit = 50): Promise<JawafUnanswered[]> {
     const res = await db.execute(sql`
-        SELECT a.id AS message_id, a.conversation_id, a.created_at, a.rating, c.channel,
+        SELECT a.id AS message_id, a.conversation_id, a.created_at, a.rating, a.status, c.channel,
                (SELECT u.text FROM jawaf_message u
                  WHERE u.conversation_id = a.conversation_id AND u.role = 'user' AND u.created_at <= a.created_at
                  ORDER BY u.created_at DESC LIMIT 1) AS question
           FROM jawaf_message a
           JOIN jawaf_conversation c ON c.id = a.conversation_id
-         WHERE a.bot_id = ${botId} AND a.role = 'assistant' AND (a.answered = false AND a.status = 'not_found' OR a.rating = -1)
+         WHERE a.bot_id = ${botId} AND a.role = 'assistant'
+           AND (a.answered = false AND a.status = 'not_found' OR a.rating = -1
+                OR a.status IN ('offline', 'error') AND a.created_at > now() - interval '7 days')
          ORDER BY a.created_at DESC
          LIMIT ${limit}
     `)
-    type Row = { message_id: string; conversation_id: string; created_at: string | Date; rating: number | null; channel: JawafChannel; question: string | null }
+    type Row = { message_id: string; conversation_id: string; created_at: string | Date; rating: number | null; status: string | null; channel: JawafChannel; question: string | null }
     return (res.rows as Row[]).filter((r) => r.question).map((r) => ({
         messageId: r.message_id,
         conversationId: r.conversation_id,
@@ -155,6 +159,7 @@ export async function unansweredQuestions(botId: string, limit = 50): Promise<Ja
         channel: r.channel,
         askedAt: new Date(r.created_at).toISOString(),
         disliked: r.rating === -1,
+        modelUnavailable: r.status === "offline" || r.status === "error",
     }))
 }
 

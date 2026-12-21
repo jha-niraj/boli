@@ -22,7 +22,6 @@ import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
 import { HighlightedCodeTabs } from "@repo/brand/code-tabs-server"
 import { PillButton } from "@repo/brand/pill-button"
-import { SKY } from "@repo/brand/sky"
 import { QuietBadge } from "@repo/brand/quiet-badge"
 import { DISPLAY } from "@repo/brand/type"
 import { JAWAF_LIMITS } from "@repo/boli/jawaf"
@@ -34,7 +33,8 @@ import { StepCard } from "@/components/public/mocks/step-card"
 import { JAWAF_PRICE } from "@/components/public/pricing"
 import { DhakaBand, ProductHero } from "@/components/public/product-hero"
 import { Band, Kicker, revealStep, SectionHead, SectionTitle, TwoLine } from "@/components/public/section"
-import { SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
+import { ClaySlot, type ClayPicture } from "@/components/public/clay-slot"
+import { SKY_SOFT_BG, SKY_TEXT, WARM_FADE, WARM_PANEL } from "@/components/public/tokens"
 import { API_ORIGIN, DISPLAY_APP_HOST } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, faqSchema } from "@/lib/schema"
@@ -76,11 +76,40 @@ export const metadata: Metadata = pageMeta({
     path: ROUTES.jawaf,
 })
 
-const PROBLEMS: readonly { label: string; when: string; quote: string }[] = [
-    { label: "The same ten questions", when: "All day", quote: "price kati ho?" },
-    { label: "After you close", when: "11:40 PM", quote: "bholi khulla cha?" },
-    { label: "Typed the way people talk", when: "Mixed scripts", quote: "delivery huncha ki nai? urgent cha" },
+/** Each message, what it costs the owner today, and the reply Jawaf would give from the owner's own facts. */
+const PROBLEMS: readonly { label: string; when: string; quote: string; cost: string; reply: string; chip: string }[] = [
+    {
+        label: "The same ten questions",
+        when: "All day",
+        quote: "price kati ho?",
+        cost: "You type the same answer again and again, in between the customers standing at your counter.",
+        reply: "Kun saman ko price chahiyo? Hamro price list yaha cha.",
+        chip: "From: Your facts - Prices",
+    },
+    {
+        label: "After you close",
+        when: "11:40 PM",
+        quote: "bholi khulla cha?",
+        cost: "The question waits until morning. By then they have asked the shop next door.",
+        reply: "Bholi bihana 10 baje dekhi khulla cha.",
+        chip: "From: Your facts - Hours",
+    },
+    {
+        label: "Typed the way people talk",
+        when: "Mixed scripts",
+        quote: "delivery huncha ki nai? urgent cha",
+        cost: "Half Nepali, half English, spelt any way. A simple search on your website finds nothing.",
+        reply: "Huncha, Kathmandu bhitra same day delivery garchhau.",
+        chip: "From: Your website - Delivery",
+    },
 ]
+
+/*
+ * Picture slots for the thin sections (owner, 2026-12-21). Unset until the clay files exist; each section shows its
+ * picture once one is set here. Expected files and aspect are noted beside each.
+ */
+const PROBLEM_PICTURE: ClayPicture | undefined = { src: "/clay/jawaf-problem.webp", w: 1002, h: 752, alt: "After closing time, a shopkeeper smiles at her phone as customer messages keep arriving" }
+const WHO_PICTURE: ClayPicture | undefined = { src: "/clay/jawaf-who.webp", w: 1280, h: 648, alt: "A teacher, a nurse, a shopkeeper and a hotel host, each with a phone, ready for their customers' questions" }
 
 const STEPS: readonly { title: string; line: string; screen: ReactNode }[] = [
     { title: "Paste your website", line: `Jawaf maps it. You pick the pages - up to ${JAWAF_LIMITS.pagesPerBot}.`, screen: <StepWebsite /> },
@@ -188,26 +217,45 @@ export default function JawafPage() {
 
             {/* The problem: three messages, as they arrive. */}
             <Band id="problem" tone="white" labelledBy="problem-title">
-                <SectionHead align="center" kicker="The problem" id="problem-title" title="Your phone" second="never stops asking." />
-                <ul className="mt-12 grid gap-3 sm:mt-14 md:grid-cols-3">
-                    {PROBLEMS.map((p, i) => (
-                        <li key={p.label} data-reveal={revealStep(i)} className="flex min-w-0 flex-col gap-5 rounded-[22px] bg-boli-sand p-5 ring-1 ring-boli-ink/[0.05]">
-                            <div aria-hidden className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_12px_30px_-18px_rgba(20,20,20,0.35)] ring-1 ring-boli-line">
-                                <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-full", SKY_SOFT_BG, SKY_TEXT)}>
-                                    <MessageCircle strokeWidth={1.75} className="size-4" />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="flex items-baseline justify-between gap-2">
-                                        <span className="truncate text-xs text-boli-muted">A customer</span>
-                                        <span className="shrink-0 font-mono text-xs text-boli-muted">{p.when}</span>
+                <div className={cn("grid gap-10 lg:gap-14", PROBLEM_PICTURE && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center")}>
+                    <div className="min-w-0">
+                        <SectionHead
+                            align={PROBLEM_PICTURE ? "left" : "center"}
+                            kicker="The problem"
+                            id="problem-title"
+                            title="Your phone"
+                            second="never stops asking."
+                            lead="Every message is a customer ready to buy. Each one waits for you to be free."
+                        />
+                        <ClaySlot picture={PROBLEM_PICTURE} className="mt-8" />
+                    </div>
+                    <ul className={cn("grid gap-3", !PROBLEM_PICTURE && "md:grid-cols-3")}>
+                        {PROBLEMS.map((p, i) => (
+                            <li key={p.label} data-reveal={revealStep(i)} className="flex min-w-0 flex-col gap-4 rounded-[22px] bg-boli-sand p-5 ring-1 ring-boli-ink/[0.05]">
+                                <div aria-hidden className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_12px_30px_-18px_rgba(20,20,20,0.35)] ring-1 ring-boli-line">
+                                    <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-full", SKY_SOFT_BG, SKY_TEXT)}>
+                                        <MessageCircle strokeWidth={1.75} className="size-4" />
                                     </span>
-                                    <span className="block break-words text-[15px] leading-6 text-boli-ink">{p.quote}</span>
-                                </span>
-                            </div>
-                            <p className="mt-auto text-[15px] font-semibold text-boli-ink">{p.label}</p>
-                        </li>
-                    ))}
-                </ul>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="flex items-baseline justify-between gap-2">
+                                            <span className="truncate text-xs text-boli-muted">A customer</span>
+                                            <span className="shrink-0 font-mono text-xs text-boli-muted">{p.when}</span>
+                                        </span>
+                                        <span className="block break-words text-[15px] leading-6 text-boli-ink">{p.quote}</span>
+                                    </span>
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <h3 className="text-[15px] font-semibold text-boli-ink">{p.label}</h3>
+                                    <p className="text-sm leading-6 text-boli-text">{p.cost}</p>
+                                </div>
+                                <div className="mt-auto grid min-w-0 gap-1.5 rounded-2xl bg-white p-3 ring-1 ring-boli-line">
+                                    <p className="text-xs text-boli-muted">With Jawaf, at once</p>
+                                    <Reply chip={p.chip}>{p.reply}</Reply>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             </Band>
 
             <DhakaBand />
@@ -358,14 +406,26 @@ export default function JawafPage() {
 
             {/* Who it is for: the question each kind of business hears. */}
             <Band id="who" tone="white" labelledBy="who-title">
-                <SectionHead kicker="Who it is for" id="who-title" title="Businesses that hear" second="the same questions." />
+                <div className={cn("grid gap-10 lg:gap-14", WHO_PICTURE && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center")}>
+                    <SectionHead
+                        kicker="Who it is for"
+                        id="who-title"
+                        title="Businesses that hear"
+                        second="the same questions."
+                        lead="If your customers ask before they come in, Jawaf answers that first question for you - the fee, the hours, the price - and you meet them ready to buy."
+                    />
+                    <ClaySlot picture={WHO_PICTURE} />
+                </div>
                 <ul className="mt-12 grid gap-3 sm:mt-14 sm:grid-cols-2 lg:grid-cols-5">
                     {FOR_WHOM.map((w, i) => (
                         <li key={w.id} data-reveal={revealStep(i)} className="flex min-w-0 flex-col gap-3 rounded-[22px] bg-boli-sand p-5 ring-1 ring-boli-ink/[0.05]">
                             <IconTile icon={WHO_ICON[w.id]} />
                             <h3 className="text-[15px] font-semibold leading-snug text-boli-ink">{w.label}</h3>
                             <p className="text-xs text-boli-muted">{w.line}</p>
-                            <p className="mt-auto w-fit max-w-full break-words rounded-2xl rounded-br-md bg-boli-ink px-3 py-1.5 text-[13px] text-white">{w.ask}</p>
+                            <div className="mt-auto grid min-w-0 gap-2 pt-2">
+                                <p className="ml-auto w-fit max-w-full break-words rounded-2xl rounded-br-md bg-boli-ink px-3 py-1.5 text-[13px] text-white">{w.ask}</p>
+                                <p className="w-fit max-w-full break-words rounded-2xl rounded-bl-md bg-white px-3 py-1.5 text-xs leading-5 text-boli-text ring-1 ring-boli-line">Answered from your {w.line.toLowerCase()}</p>
+                            </div>
                         </li>
                     ))}
                 </ul>
@@ -407,7 +467,7 @@ export default function JawafPage() {
                     Free during the pilot. From the same credits as the rest of Boli; 1 credit = Rs 1.
                 </p>
                 <div data-reveal="2" className="mt-12 grid overflow-hidden rounded-[22px] ring-1 ring-boli-line sm:mt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                    <div className="flex min-w-0 flex-col justify-between gap-8 p-6 sm:p-8" style={{ background: `linear-gradient(140deg, ${SKY.soft}, ${SKY.wash})` }}>
+                    <div className="flex min-w-0 flex-col justify-between gap-8 p-6 sm:p-8" style={{ background: WARM_PANEL }}>
                         <div>
                             <p className="text-sm text-boli-text">{JAWAF_PRICE.freeAnswers} free answers a month, then</p>
                             <p className="mt-2 text-[56px] leading-none text-boli-ink sm:text-[72px]" style={DISPLAY.display}>
@@ -471,7 +531,7 @@ export default function JawafPage() {
 function WayCard({ i, title, detail, children }: { i: number; title: string; detail: string; children: ReactNode }) {
     return (
         <li data-reveal={revealStep(i)} className="flex min-w-0 flex-col overflow-hidden rounded-[22px] bg-white ring-1 ring-boli-line">
-            <div className="flex flex-1 items-center justify-center px-5 py-8" style={{ background: `linear-gradient(180deg, ${SKY.soft} 0%, #ffffff 100%)` }}>
+            <div className={cn("flex flex-1 items-center justify-center px-5 py-8", WARM_FADE)}>
                 {children}
             </div>
             <div className="grid gap-1 p-5">

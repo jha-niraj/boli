@@ -10,7 +10,7 @@ Staging first (2026-11-29). Every command here is run by Niraj, from the repo ro
 | jobs | `boli-jobs-staging` | none (service binding only) | Neon, the model, R2 |
 | admin | `boli-admin-staging` | https://boli-admin-staging.shunyatechofficial.workers.dev | Neon, jobs |
 | main | `boli-main-staging` | https://boli-app.gurukulhq.com | Neon, jobs, the model, R2 |
-| web | `boli-web-staging` | https://boli.gurukulhq.com | Neon (read), links to main |
+| web | `boli-web-staging` | https://boli.gurukulhq.com | Neon (the contact form's one write), links to main |
 | model | your Mac, `llama-server` | https://boli-llm.gurukulhq.com (chat) | - |
 | embeddings | Cloudflare Workers AI, `@cf/baai/bge-m3` | Cloudflare's API (no tunnel) | - |
 
@@ -127,7 +127,9 @@ pnpm deploy:staging all --dry-run      # prints: jobs, admin, main, web
 pnpm deploy:staging all
 ```
 
-Order is automatic: jobs first (main and admin bind to it). One app again later: `pnpm deploy:staging main`; only the
+Order is automatic: jobs first (main and admin bind to it). The site has ONE deployment: `boli-web-staging` is the live
+site (owner, 2026-12-21), so `pnpm deploy:prod web` (and `deploy:prod all`) skips it with a line saying to run
+`pnpm deploy:staging web`. One app again later: `pnpm deploy:staging main`; only the
 Next apps: `pnpm deploy:staging next`. If a deploy is killed half way and an env file looks missing: `pnpm env:restore`.
 
 ## 7. Domains (dashboard, by hand)
@@ -153,7 +155,9 @@ Admin keeps its workers.dev address. jobs has none (it is private on purpose).
 
 ## Later: production
 
-`.env.production` already holds the production database. Before `pnpm deploy:prod all`: new internal secrets
+`.env.production` already holds the production database. `deploy:prod all` deploys jobs, admin and main; the site stays
+the one `boli-web-staging` Worker (bolihq.com attaches to it as a custom domain when the domain is ready). Before
+`pnpm deploy:prod all`: new internal secrets
 (`BETTER_AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `CRON_SECRET`), the production addresses, the `boli-files` /
 `boli-next-cache` buckets with their own R2 key, the schema created on the fresh database, a super admin seeded, and the
 model on the monthly GPU instead of the Mac. That is its own plan.

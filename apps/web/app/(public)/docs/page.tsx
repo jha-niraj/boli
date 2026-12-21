@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { pageMeta } from "@/lib/seo"
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
-import { PixelVignette, vignetteAspect } from "@repo/brand/art/vignettes/vignette"
 import { PillButton } from "@repo/brand/pill-button"
 import { DISPLAY } from "@repo/brand/type"
 import { PageHero } from "@/components/public/page-hero"
@@ -14,6 +13,7 @@ import { API_KEY_PREFIX, API_PATHS } from "@repo/boli"
 import { DOCS_PAGES, ROUTES } from "@/lib/routes"
 import { DocsMobileNav } from "./_components/docs-mobile-nav"
 import { API_ORIGIN, SIGNUP_URL } from "@/lib/app-links"
+import { ClayHeroArt, HERO_PICTURES } from "@/components/public/clay-slot"
 
 /*
  * /docs (round 4, owner 2026-11-24): a real index instead of a redirect - the docs hero (the developer at a laptop with
@@ -49,8 +49,8 @@ export default function DocsIndex() {
                 title="Build with Boli"
                 second="in five minutes."
                 line="An OpenAI-compatible API on an open model that reads English, Romanized Nepali and both. Keep your SDK, change the base URL."
-                artAspect={vignetteAspect("docsDesk")}
-                art={<PixelVignette id="docsDesk" />}
+                artAspect={`${HERO_PICTURES.docs.w} / ${HERO_PICTURES.docs.h}`}
+                art={<ClayHeroArt picture={HERO_PICTURES.docs} />}
             >
                 <div className="flex flex-wrap gap-3">
                     <PillButton asChild>

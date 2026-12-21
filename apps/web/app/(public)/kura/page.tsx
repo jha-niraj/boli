@@ -4,7 +4,6 @@ import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
 import { BoliLogo } from "@repo/brand/boli-logo"
 import { PillButton } from "@repo/brand/pill-button"
-import { SKY } from "@repo/brand/sky"
 import { DISPLAY } from "@repo/brand/type"
 import { BOLI_CHAT, KURA, KURA_DEFAULTS, KURA_LIMITS, RATE_LIMIT_PER_MIN, WELCOME_CREDITS } from "@repo/boli"
 import { buildSamples, SAMPLE_LANGUAGES } from "@repo/boli/code-samples"
@@ -17,7 +16,7 @@ import { exampleTurn } from "@/components/public/pricing"
 import { PricingPacks } from "@/components/public/pricing-packs"
 import { DhakaBand, ProductHero } from "@/components/public/product-hero"
 import { Band, SectionHead } from "@/components/public/section"
-import { SKY_DECORATION, SKY_TEXT } from "@/components/public/tokens"
+import { SKY_DECORATION, SKY_TEXT, WARM_PANEL } from "@/components/public/tokens"
 import { API_ORIGIN, KURA_URL, SIGNUP_URL } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, faqSchema, kuraServiceSchema } from "@/lib/schema"
@@ -250,7 +249,7 @@ export default async function KuraPage() {
                         </ol>
                     </div>
                     <div data-reveal="1" className={cn("min-w-0 overflow-hidden rounded-[22px] bg-white font-sans ring-1 ring-boli-line", CARD_SHADOW)}>
-                        <div className="flex min-w-0 items-center justify-between gap-3 border-b border-boli-line px-5 py-4 sm:px-6" style={{ background: `linear-gradient(140deg, ${SKY.soft}, ${SKY.wash})` }}>
+                        <div className="flex min-w-0 items-center justify-between gap-3 border-b border-boli-line px-5 py-4 sm:px-6" style={{ background: WARM_PANEL }}>
                             <div className="flex min-w-0 items-center gap-3">
                                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-boli-line">
                                     <BoliLogo wordmark={false} size={15} />
@@ -293,7 +292,7 @@ export default async function KuraPage() {
                     lead="1 credit = Rs 1. Credits never expire. No subscription. Same credits as the API."
                 />
                 <div data-reveal="2" className="mt-12 grid overflow-hidden rounded-[22px] ring-1 ring-boli-line sm:mt-14 md:grid-cols-3">
-                    <div className="flex min-w-0 flex-col justify-between gap-6 p-6 sm:p-8" style={{ background: `linear-gradient(140deg, ${SKY.soft}, ${SKY.wash})` }}>
+                    <div className="flex min-w-0 flex-col justify-between gap-6 p-6 sm:p-8" style={{ background: WARM_PANEL }}>
                         <p className="text-sm text-boli-text">A short turn costs about</p>
                         <p className="text-[48px] leading-none text-boli-ink sm:text-[56px]" style={DISPLAY.display}>
                             {TURN.rupees}

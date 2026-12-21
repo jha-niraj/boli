@@ -3,6 +3,9 @@ import type { MDXContent } from "mdx/types"
 
 /** One lazy import per file, keyed "<kind>/<slug>": the .jsx compiled from its MDX by this script. */
 export const BODIES: Readonly<Record<string, () => Promise<{ default: MDXContent }>>> = {
+    "blog/boli-launch": () => import("./mdx/blog/boli-launch.jsx"),
+    "guides/call-boli-chat-with-the-openai-sdk": () => import("./mdx/guides/call-boli-chat-with-the-openai-sdk.jsx"),
+    "changelog/first-public-release": () => import("./mdx/changelog/first-public-release.jsx"),
     "changelog/workspaces-and-jawaf-pilot": () => import("./mdx/changelog/workspaces-and-jawaf-pilot.jsx"),
     "changelog/api-and-keys": () => import("./mdx/changelog/api-and-keys.jsx"),
     "changelog/credit-packs": () => import("./mdx/changelog/credit-packs.jsx"),

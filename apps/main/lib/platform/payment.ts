@@ -1,15 +1,15 @@
 import "server-only"
 
-import { findWorkspaceAccount, getPayment, type PaymentView } from "@repo/billing"
+import { displayPaymentStatus, findWorkspaceAccount, getPayment, type PaymentView } from "@repo/billing"
 import type { CurrentWorkspace } from "@/lib/workspace"
 import type { PaymentDetail } from "@/types/platform"
 
 type PaymentRow = NonNullable<Awaited<ReturnType<typeof getPayment>>>
 
-/** The stored payment as the result card shows it. */
+/** The stored payment as the result card shows it (an open payment past 30 minutes reads "expired"; nothing is written). */
 export function toPaymentView(row: PaymentRow): PaymentView {
     return {
-        id: row.id, kind: row.kind, status: row.status, provider: row.provider, currency: row.currency,
+        id: row.id, kind: row.kind, status: displayPaymentStatus(row.status, row.createdAt, row.fulfilledAt), provider: row.provider, currency: row.currency,
         amountMinor: row.amountMinor, planCode: row.planCode, termMonths: row.termMonths, credits: row.credits,
         autoRenew: row.autoRenew, createdAt: row.createdAt.toISOString(),
     }

@@ -1,5 +1,6 @@
 "use client"
 
+import { Suspense, use } from "react"
 import { BookOpen, Boxes, Check, MessagesSquare } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { Button } from "@repo/ui/components/ui/button"
@@ -9,6 +10,7 @@ import { DashDhaka } from "@/components/platform/dhaka-band"
 import { SKY_SOFT, SKY_TEXT } from "@/components/platform/sky"
 import { MODELS, RATE_LIMIT_PER_MIN, type BoliModel } from "@repo/boli"
 import { ROUTES } from "@/lib/navigation"
+import type { BoliModelStatus } from "@/lib/ai/types"
 import { WEB } from "@/lib/web-links"
 import { MODELS_DESCRIPTION, MODELS_TITLE } from "./models-skeleton"
 
@@ -22,7 +24,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 /** One catalogue card, laid out like Sarvam's: icon + name + badges, a line, the facts, the prices, Try / Docs. */
-function ModelCard({ model }: { model: BoliModel }) {
+function ModelCard({ model, statusPromise }: { model: BoliModel; statusPromise: Promise<BoliModelStatus> }) {
     return (
         <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
             <DashDhaka height={9} />
@@ -36,9 +38,9 @@ function ModelCard({ model }: { model: BoliModel }) {
                     <p className="truncate text-xs text-neutral-600 dark:text-neutral-400">{model.label}</p>
                 </div>
                 <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
-                    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium", SKY_SOFT, SKY_TEXT)}>
-                        <span aria-hidden className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" /> Live
-                    </span>
+                    <Suspense fallback={<StatusBadge live={null} />}>
+                        <StatusFromPromise promise={statusPromise} />
+                    </Suspense>
                     <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">Chat</span>
                     <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">Open weights</span>
                 </div>
@@ -86,11 +88,39 @@ function ModelCard({ model }: { model: BoliModel }) {
     )
 }
 
-export function ModelsView() {
+function StatusFromPromise({ promise }: { promise: Promise<BoliModelStatus> }) {
+    const status = use(promise)
+    return <StatusBadge live={status.state === "live"} />
+}
+
+/** The real status from the server's cached health read: Live, or "Resting - back soon" while the model is down. */
+function StatusBadge({ live }: { live: boolean | null }) {
+    if (live === null) {
+        return (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
+                <span aria-hidden className="size-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" /> Checking
+            </span>
+        )
+    }
+    if (!live) {
+        return (
+            <span title="The model is not answering right now - usually a restart. Nothing is charged while it is down." className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                <span aria-hidden className="size-1.5 rounded-full bg-amber-500" /> Resting - back soon
+            </span>
+        )
+    }
+    return (
+        <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium", SKY_SOFT, SKY_TEXT)}>
+            <span aria-hidden className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" /> Live
+        </span>
+    )
+}
+
+export function ModelsView({ statusPromise }: { statusPromise: Promise<BoliModelStatus> }) {
     return (
         <Page title={MODELS_TITLE} description={MODELS_DESCRIPTION}>
             <div className="grid min-w-0 gap-3 pb-6 lg:grid-cols-2">
-                {MODELS.map((m) => <ModelCard key={m.id} model={m} />)}
+                {MODELS.map((m) => <ModelCard key={m.id} model={m} statusPromise={statusPromise} />)}
             </div>
         </Page>
     )

@@ -25,7 +25,7 @@ export function ModelCard({ model = BOLI_CHAT, className }: { model?: BoliModel;
                 className,
             )}
         >
-            <div className="flex min-w-0 items-start gap-4 bg-linear-to-b from-boli-sky-wash to-white p-5 sm:p-6">
+            <div className="flex min-w-0 items-start gap-4 bg-linear-to-b from-[#f2e9dc] to-white p-5 sm:p-6">
                 <div className="min-w-0 flex-1">
                     <p className="flex min-w-0 items-center gap-2">
                         <span className="truncate font-mono text-lg text-boli-ink">{model.id}</span>

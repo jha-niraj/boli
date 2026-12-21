@@ -1,7 +1,7 @@
 import { and, asc, db, eq, inArray } from "@repo/db"
 import { jawafFactSection, jawafNote, jawafPage, jawafQa, jawafSource } from "@repo/db/schema"
 import { isAppError } from "@repo/errors"
-import { JAWAF_BUSINESS_TYPE_INFO, JAWAF_NOT_FOUND, type JawafBusinessType, type JawafScript } from "@repo/boli/jawaf"
+import { JAWAF_BUSINESS_TYPE_INFO, JAWAF_BUSY, JAWAF_NOT_FOUND, type JawafBusinessType, type JawafScript } from "@repo/boli/jawaf"
 import type { JawafAnswerSource, JawafAnswerStatus } from "./types"
 import type { BotRow } from "./bots"
 import { isArticleUrl } from "./crawl"
@@ -621,7 +621,8 @@ export async function answerQuestion(input: EngineInput): Promise<EngineResult> 
         console.error("[jawaf] answer failed", err instanceof Error ? err.message : err)
         return {
             status: offline ? "offline" : "error",
-            text: JAWAF_NOT_FOUND[script],
+            // The busy note, never the not-found wording: the model was down, not the business's information.
+            text: JAWAF_BUSY[script],
             sources: [],
             answered: false,
             script,

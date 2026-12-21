@@ -6,10 +6,10 @@ import remarkGfm from 'remark-gfm'
 import { AppLink } from '@repo/ui/components/app-link'
 import { SITE } from '@repo/core/site'
 import { getLegalDocument, listLegalDocuments, type LegalContext, type LegalDocumentSlug } from '@repo/legal/documents'
-import { PixelVignette, vignetteAspect } from '@repo/brand/art/vignettes/vignette'
 import { DISPLAY } from '@repo/brand/type'
 import { PageHero } from '@/components/public/page-hero'
 import { BRAND, RATE_LIMIT_PER_MIN, WELCOME_CREDITS } from '@repo/boli'
+import { ClayHeroArt, HERO_PICTURES } from '@/components/public/clay-slot'
 
 /** The operator is a placeholder in lib/boli.ts (BRAND) until the owner gives it (plan Q13); the inbox is real. */
 export const LEGAL_CONTEXT: LegalContext = {
@@ -71,8 +71,8 @@ export function LegalDocumentPage({ slug }: { slug: LegalDocumentSlug }) {
             kicker="Legal"
             title={doc.title}
             line={doc.summary}
-            artAspect={vignetteAspect('legalElder')}
-            art={<PixelVignette id="legalElder" />}
+            artAspect={`${HERO_PICTURES.legal.w} / ${HERO_PICTURES.legal.h}`}
+            art={<ClayHeroArt picture={HERO_PICTURES.legal} />}
         >
             <p className="text-sm text-boli-muted">
                 Effective {formatDate(doc.effectiveDate)} - version {doc.version}

@@ -82,7 +82,7 @@ function PlaceDrawing({ o }: { o: DeployOption }) {
     const Icon = PLACE_ICON[o.id]
     const yours = o.id === "cloud" || o.id === "server"
     return (
-        <div aria-hidden className={cn("flex h-[168px] min-w-0 flex-col rounded-2xl p-3 ring-1", yours ? "bg-boli-sky-wash ring-boli-sky/30" : "bg-boli-ground ring-boli-line")}>
+        <div aria-hidden className={cn("flex h-[168px] min-w-0 flex-col rounded-2xl p-3 ring-1", yours ? "bg-[#f4ece0] ring-[#dccbb2]" : "bg-boli-ground ring-boli-line")}>
             <span className="flex items-center gap-1.5 text-xs text-boli-muted">
                 {Icon ? <Icon strokeWidth={1.6} className="size-3.5 shrink-0" /> : <BoliMark className="h-3.5 w-auto shrink-0" />}
                 {o.place}

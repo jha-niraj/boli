@@ -12,7 +12,7 @@ import { DISPLAY } from "@repo/brand/type"
 import { API_PATHS } from "@repo/boli"
 import { Band, Kicker, Lead, revealStep, SectionTitle } from "@/components/public/section"
 import { JAWAF_PRICE_LINE } from "@/components/public/pricing"
-import { SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
+import { SKY_TEXT, WARM_SOFT_BG } from "@/components/public/tokens"
 import { DISPLAY_APP_HOST } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 
@@ -108,7 +108,7 @@ export function Jawaf({ art }: { art?: ReactNode } = {}) {
                     })}
                 </ul>
 
-                <div data-reveal="2" className={cn("mt-3 grid gap-4 rounded-3xl p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-8", SKY_SOFT_BG)}>
+                <div data-reveal="2" className={cn("mt-3 grid gap-4 rounded-3xl p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-8", WARM_SOFT_BG)}>
                     <span className={cn("inline-flex size-12 items-center justify-center rounded-full bg-white", SKY_TEXT)}>
                         <PhoneCall aria-hidden strokeWidth={1.6} className="size-5" />
                     </span>

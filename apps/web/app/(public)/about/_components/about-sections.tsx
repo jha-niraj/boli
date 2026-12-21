@@ -11,9 +11,10 @@ import { AppFrame, FrameSidebar } from "@/components/public/mocks/app-frame"
 import { BentoCard } from "@/components/public/mocks/bento-card"
 import { ChatBubble } from "@/components/public/mocks/chat-bubble"
 import { SAMPLE_KURA } from "@/components/public/mocks/sample"
+import { ClaySlot, type ClayPicture } from "@/components/public/clay-slot"
 import { Band, revealStep, SectionHead } from "@/components/public/section"
 import { StoryPanels } from "@/components/public/story-panels"
-import { SKY_SOFT_BG, SKY_TEXT } from "@/components/public/tokens"
+import { SKY_SOFT_BG, SKY_TEXT, WARM_SOFT_BG } from "@/components/public/tokens"
 import { CHECKS, DECISIONS, MARK_LABEL, PAINS, PRINCIPLES, ROADMAP, TYPED, type Mark } from "./about-data"
 
 /*
@@ -73,11 +74,23 @@ export function ProblemBand({ tone }: { tone: Tone }) {
 
 const PAIN_ICONS = [KeyRound, Cpu, Store, Banknote] as const
 
+/** A clay picture for the pain points, unset until the file exists: /clay/about-pains.webp, 16:10. */
+const PAINS_PICTURE: ClayPicture | undefined = undefined
+
 /** Chapter two: the four reasons nobody could simply build on an open model in Nepal. */
 export function PainsBand({ tone }: { tone: Tone }) {
     return (
         <Band id="pains" tone={tone} labelledBy="pains-title">
-            <SectionHead kicker="The pain points" id="pains-title" title="Why nobody could" second="simply build on it." />
+            <div className={cn("grid gap-10 lg:gap-14", PAINS_PICTURE && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center")}>
+                <SectionHead
+                    kicker="The pain points"
+                    id="pains-title"
+                    title="Why nobody could"
+                    second="simply build on it."
+                    lead="Four walls stood between a Nepali business and an open model. Each card says what stood there, and what is there now."
+                />
+                <ClaySlot picture={PAINS_PICTURE} />
+            </div>
             <ol className="mt-12 grid gap-3 sm:mt-14 sm:grid-cols-2 lg:grid-cols-4">
                 {PAINS.map((pain, i) => {
                     const Icon = PAIN_ICONS[i] ?? KeyRound
@@ -91,6 +104,7 @@ export function PainsBand({ tone }: { tone: Tone }) {
                             </span>
                             <h3 className="text-[15px] font-semibold text-boli-ink">{pain.title}</h3>
                             <p className="text-sm leading-6 text-boli-text">{pain.line}</p>
+                            <p className="mt-auto rounded-2xl bg-white px-3 py-2 text-sm leading-6 text-boli-ink ring-1 ring-boli-line">{pain.answer}</p>
                         </li>
                     )
                 })}
@@ -277,7 +291,7 @@ export function TodayBand({ tone }: { tone: Tone }) {
                             ))}
                         </ChatBubble>
                     </AppFrame>
-                    <dl className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-[22px]", SKY_SOFT_BG)}>
+                    <dl className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-[22px]", WARM_SOFT_BG)}>
                         {facts.map(([k, v]) => (
                             <div key={k} className="min-w-0 px-4 py-3">
                                 <dt className={cn("text-xs", SKY_TEXT)}>{k}</dt>

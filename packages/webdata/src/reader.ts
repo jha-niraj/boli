@@ -122,7 +122,7 @@ function charsetOf(contentType: string, head: Uint8Array): string {
 
 function decode(bytes: Uint8Array, charset: string): string {
     try {
-        return new TextDecoder(charset.toLowerCase(), { fatal: false }).decode(bytes)
+        return new TextDecoder(charset.toLowerCase(), { fatal: false, ignoreBOM: false }).decode(bytes)
     } catch {
         return new TextDecoder('utf-8').decode(bytes)
     }

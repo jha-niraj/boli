@@ -319,3 +319,14 @@ export const JAWAF_NOT_FOUND: Record<JawafScript, string> = {
     devanagari: "यो कुरा हाम्रो जानकारीमा भेटिएन। तपाईंको नाम र नम्बर छोड्नुहोस्, हामी सम्पर्क गर्छौं।",
     mixed: "Yo kura hamro jankari ma bhetina. Leave your name and number and we will get back to you.",
 }
+
+/**
+ * The busy note, in the visitor's script: Boli's model (or the embedding server) did not answer - NOT a knowledge gap,
+ * so it never says the business does not know (owner, 2026-12-21). The UI adds the leave-your-number card under it.
+ */
+export const JAWAF_BUSY: Record<JawafScript, string> = {
+    english: "We cannot answer right now. Leave your name and number and we will get back to you.",
+    romanized: "Ahile hami jawaf dina sakdainau. Tapai ko naam ra number chodnuhos, hami samparka garchhau.",
+    devanagari: "अहिले हामी जवाफ दिन सक्दैनौं। तपाईंको नाम र नम्बर छोड्नुहोस्, हामी सम्पर्क गर्छौं।",
+    mixed: "Ahile hami jawaf dina sakdainau. Leave your name and number and we will get back to you.",
+}

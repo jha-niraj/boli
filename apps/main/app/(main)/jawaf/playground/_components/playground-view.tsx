@@ -207,7 +207,7 @@ function UnansweredHeader({ count }: { count: number }) {
     return (
         <div className="border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
             <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Needs fixing{count ? ` (${count})` : ""}</h2>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400">Unanswered questions and thumbs-down answers.</p>
+            <p className="text-xs text-neutral-600 dark:text-neutral-400">Unanswered questions, thumbs-down answers and questions asked while the model was down.</p>
         </div>
     )
 }
@@ -224,6 +224,7 @@ function UnansweredList({ list, canFix, onAnswer, selectedId }: { list: JawafUna
                     <div className="flex min-w-0 items-center gap-2">
                         <span className="min-w-0 flex-1 truncate text-xs text-neutral-600 dark:text-neutral-400">
                             {u.disliked ? <ThumbsDown aria-label="Thumbs down" className="mr-1 inline h-3 w-3 align-[-1px]" /> : null}
+                            {u.modelUnavailable ? <span className="text-amber-700 dark:text-amber-400">Model unavailable - </span> : null}
                             {JAWAF_CHANNEL_LABELS[u.channel]} - {formatDateTime(u.askedAt)}
                         </span>
                         {canFix ? (

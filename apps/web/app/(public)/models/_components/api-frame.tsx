@@ -76,7 +76,7 @@ export function ApiFrame({ className }: { className?: string }) {
                 </span>
                 <span className="block text-boli-muted">{"}"}</span>
             </div>
-            <div aria-hidden className="flex min-w-0 items-center justify-between gap-3 border-t border-boli-line bg-boli-sky-wash px-5 py-3 font-sans text-sm">
+            <div aria-hidden className="flex min-w-0 items-center justify-between gap-3 border-t border-boli-line bg-[#f4ece0] px-5 py-3 font-sans text-sm">
                 <span className="truncate text-boli-text">
                     This call cost <span className="tabular-nums text-boli-ink">Rs {rupees}</span>
                 </span>

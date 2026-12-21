@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { BRAND } from "@repo/boli"
 import { SITE } from "@repo/core/site"
 
 /**
@@ -10,9 +11,28 @@ import { SITE } from "@repo/core/site"
  * Titles: pass the page's own title; the root layout's template adds " | Boli" (keep `title` under about 55 characters).
  * `absoluteTitle` skips the template (the landing). Descriptions: one line, about 110-160 characters.
  *
- * OG images come from the file convention (`opengraph-image.tsx`): app/opengraph-image.tsx for every page, a
- * per-post card under blog/[slug] and guides/[slug]. File-based images win over config, so nothing is set here.
+ * OG images come from the file convention (`opengraph-image.tsx`). Trap: a page that sets `openGraph` REPLACES the
+ * parent's openGraph, images included, so the root card never reached /about, /contact, /docs, /terms or /privacy.
+ * And a page's own `openGraph.images` beats even its own segment's file. So: a page whose segment has its own card
+ * (OWN_CARD below) sets no images and its file wins; every other page names the root card here.
+ * A new `opengraph-image.tsx` adds its route to OWN_CARD in the same edit.
  */
+const OWN_CARD: readonly RegExp[] = [
+    /^\/$/,
+    /^\/(pricing|enterprise|products|kura|jawaf|changelog|models|blog|guides)$/,
+    /^\/models\/boli-chat$/,
+    /^\/blog\/topics(\/[^/]+)?$/,
+    /^\/(blog|guides)\/[^/]+$/,
+]
+
+/** The root card (app/opengraph-image.tsx), named for pages without their own. Same size and alt as that file. */
+const ROOT_CARD = { url: "/opengraph-image", width: 1200, height: 630, type: "image/png", alt: `${BRAND.name} - ${BRAND.tagline}` }
+
+function cardFor(path: string): { images: (typeof ROOT_CARD)[] } | Record<string, never> {
+    const bare = path.split(/[?#]/)[0] || "/"
+    return OWN_CARD.some((r) => r.test(bare)) ? {} : { images: [ROOT_CARD] }
+}
+
 export type PageMetaInput = {
     title: string
     description: string
@@ -51,6 +71,7 @@ export function pageMeta(o: PageMetaInput): Metadata {
             url,
             siteName: SITE.name,
             locale: "en_US",
+            ...cardFor(o.path),
             ...(o.type === "article"
                 ? {
                       type: "article" as const,

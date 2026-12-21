@@ -6,7 +6,7 @@ import { DISPLAY } from "@repo/brand/type"
 import { BOLI_CHAT, KURA } from "@repo/boli"
 import { ROUTES } from "@/lib/routes"
 import { ApiSlice, DocSlice, JawafSlice, KuraSlice, ModelSlice, SpeechSlice } from "./product-slices"
-import { SKY_SOFT_BG } from "./tokens"
+import { WARM_SOFT_BG } from "./tokens"
 import { SiteLink } from "@/components/site-link"
 
 /*
@@ -130,7 +130,7 @@ export function ProductCards({ className }: { className?: string }) {
                                 <p className="pt-2 font-sans text-sm text-boli-muted">On the roadmap</p>
                             )}
                         </div>
-                        <div className={cn("min-w-0 rounded-2xl p-4", p.stage === "soon" ? "bg-boli-sand" : SKY_SOFT_BG)}>
+                        <div className={cn("min-w-0 rounded-2xl p-4", p.stage === "soon" ? "bg-boli-sand" : WARM_SOFT_BG)}>
                             <div className={cn(p.stage === "soon" && "opacity-85 saturate-[0.6]")}>
                                 <Slice id={p.id} compact={!p.span} />
                             </div>

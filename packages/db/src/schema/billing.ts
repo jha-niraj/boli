@@ -114,7 +114,12 @@ export const subscription = pgTable(
 
 export const PAYMENT_KINDS = ['plan', 'credits', 'renewal'] as const
 export type PaymentKind = (typeof PAYMENT_KINDS)[number]
-export const PAYMENT_STATUSES = ['created', 'pending', 'succeeded', 'failed', 'cancelled', 'refunded'] as const
+/**
+ * `expired` = started but never finished within PAYMENT_EXPIRE_MINUTES (@repo/billing): the hourly sweep marks it, and
+ * screens show an older open payment as expired before the sweep runs. A late paid answer from the gateway still
+ * applies it (fulfil keys on fulfilled_at, not on status) - never lose money. Plain text column: no migration needed.
+ */
+export const PAYMENT_STATUSES = ['created', 'pending', 'succeeded', 'failed', 'cancelled', 'expired', 'refunded'] as const
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
 
 export const payment = pgTable(

@@ -1,0 +1,71 @@
+---
+title: Boli is open - what you can use today
+date: 2026-12-21
+category: Launch
+summary: What Boli is on its first public day - Kura the chat, an OpenAI-compatible API on boli-chat, Jawaf in pilot for businesses, and every price in rupees.
+author: boli-team
+cover: launch
+draft: true
+tags: [Launch, Kura, API, Jawaf]
+topics: [api, kura, open-models]
+takeaways:
+  - "{{kura}} is a chat in the browser: talk to Boli's open model in Romanized Nepali, English, Devanagari or a mix."
+  - "The API is OpenAI-compatible: keep the OpenAI SDK, change the base URL and the key, call {{model}}."
+  - "Jawaf answers a business's customers from its own website and files. It is in pilot, free while the pilot runs."
+  - "Prices are in rupees, per token: {{inputPrice}} per million in, {{outputPrice}} per million out. {{welcomeCredits}} free credits to start."
+faqs:
+  - q: Which model runs behind Kura and the API?
+    a: "{{model}}, which is {{modelLabel}}: open weights under {{licence}}, with {{context}} tokens of context. Boli runs only open models."
+  - q: Do I need a new SDK?
+    a: No. The official OpenAI SDKs for Python, TypeScript, JavaScript and Go work as they are. Point them at Boli's /v1 endpoint and use a Boli key.
+  - q: How do I pay?
+    a: Add credits in the app with eSewa or Khalti. 1 credit is Rs 1, credits do not expire and nothing renews.
+  - q: Can my business use Jawaf now?
+    a: Jawaf is in pilot with a small group of businesses. We set it up with you and it is free during the pilot. Ask to join from the contact page.
+---
+
+Most people in Nepal type Nepali in Latin letters and mix in English as they go: *meeting tomorrow ho ki parsi?* Boli starts from there. Today the site and the app are open to everyone, and this is what you can use.
+
+## Kura, the chat
+
+[Kura](/kura) is a chat in the browser. Write the way you write to a friend - Romanized Nepali, English, Devanagari or a mix - and it answers in the same words and script. Every reply shows what it cost, and your chats are saved to your account so you can come back to them.
+
+Sign up with email or Google. When your email is verified you get <Fact name="welcomeCredits" /> free credits, enough for a long first look.
+
+## The API on boli-chat
+
+The same model is behind an OpenAI-compatible API. If you have called OpenAI before, you change two things: the base URL and the key. The model is called <Fact name="model" /> - <Fact name="modelLabel" />, open weights under <Fact name="licence" />, with <Fact name="context" /> tokens of context.
+
+<CodeSamples />
+
+Create a key in [API keys](app:/keys). Each account gets up to <Fact name="maxKeys" /> keys and <Fact name="rateLimit" /> requests a minute, shared by every key and Kura. API calls store metadata only - the model, the token counts, the cost, the time and the status - never your prompts or the answers.
+
+The [quickstart](/docs/quickstart) gets you from nothing to a working call in about five minutes, and the [guide to the OpenAI SDK](/guides/call-boli-chat-with-the-openai-sdk) walks through a full conversation in Python and JavaScript.
+
+## Jawaf, in pilot
+
+[Jawaf](/jawaf) answers a business's customers from its own website, files and facts, in Nepali, Romanized Nepali or English. When it does not know, it says so and takes a phone number instead of guessing. It runs on the same open model as Kura.
+
+Jawaf is in pilot with a small group of businesses. We set it up with you, it is free while the pilot runs, and your feedback decides what comes next. [Ask to join the pilot](/contact?topic=Jawaf).
+
+## Prices in rupees
+
+You pay for the tokens you use, in Nepali rupees. 1 credit is Rs 1.
+
+- Input: <Fact name="inputPrice" /> per million tokens.
+- Output: <Fact name="outputPrice" /> per million tokens.
+- Add credits with eSewa or Khalti, from <Fact name="minTopUp" />. Credits do not expire and nothing renews.
+
+A short exchange costs a fraction of a rupee:
+
+<CostExample input={300} output={120} />
+
+Every pack and price is on the [pricing page](/pricing).
+
+## A model of your own
+
+Some businesses need more than a shared model: one tuned on their own words and run where they choose. That is the other half of Boli, and it starts with a conversation. See [Enterprise](/enterprise) for how it works and what goes on the bill.
+
+## What comes next
+
+Boli runs open models only, and we will add more as we test them on real Nepali, Romanized Nepali and English. Each change will land in the [changelog](/changelog). If something does not work the way you expect, [tell us](/contact).

@@ -3,6 +3,197 @@ import type { ContentEntry } from "../../lib/content-shared"
 
 export const ENTRIES: readonly ContentEntry[] = [
     {
+        "kind": "blog",
+        "slug": "boli-launch",
+        "title": "Boli is open - what you can use today",
+        "date": "2026-12-21",
+        "category": "Launch",
+        "summary": "What Boli is on its first public day - Kura the chat, an OpenAI-compatible API on boli-chat, Jawaf in pilot for businesses, and every price in rupees.",
+        "author": "boli-team",
+        "cover": "launch",
+        "draft": true,
+        "tags": [
+            "Launch",
+            "Kura",
+            "API",
+            "Jawaf"
+        ],
+        "topics": [
+            "api",
+            "kura",
+            "open-models"
+        ],
+        "takeaways": [
+            "Kura is a chat in the browser: talk to Boli's open model in Romanized Nepali, English, Devanagari or a mix.",
+            "The API is OpenAI-compatible: keep the OpenAI SDK, change the base URL and the key, call boli-chat.",
+            "Jawaf answers a business's customers from its own website and files. It is in pilot, free while the pilot runs.",
+            "Prices are in rupees, per token: Rs 2 per million in, Rs 6 per million out. 100 free credits to start."
+        ],
+        "faqs": [
+            {
+                "q": "Which model runs behind Kura and the API?",
+                "a": "boli-chat, which is Gemma 4 E4B, 4-bit: open weights under Apache 2.0, with 8,192 tokens of context. Boli runs only open models."
+            },
+            {
+                "q": "Do I need a new SDK?",
+                "a": "No. The official OpenAI SDKs for Python, TypeScript, JavaScript and Go work as they are. Point them at Boli's /v1 endpoint and use a Boli key."
+            },
+            {
+                "q": "How do I pay?",
+                "a": "Add credits in the app with eSewa or Khalti. 1 credit is Rs 1, credits do not expire and nothing renews."
+            },
+            {
+                "q": "Can my business use Jawaf now?",
+                "a": "Jawaf is in pilot with a small group of businesses. We set it up with you and it is free during the pilot. Ask to join from the contact page."
+            }
+        ],
+        "words": 462,
+        "readingMinutes": 3,
+        "toc": [
+            {
+                "id": "kura-the-chat",
+                "title": "Kura, the chat",
+                "depth": 2
+            },
+            {
+                "id": "the-api-on-boli-chat",
+                "title": "The API on boli-chat",
+                "depth": 2
+            },
+            {
+                "id": "jawaf-in-pilot",
+                "title": "Jawaf, in pilot",
+                "depth": 2
+            },
+            {
+                "id": "prices-in-rupees",
+                "title": "Prices in rupees",
+                "depth": 2
+            },
+            {
+                "id": "a-model-of-your-own",
+                "title": "A model of your own",
+                "depth": 2
+            },
+            {
+                "id": "what-comes-next",
+                "title": "What comes next",
+                "depth": 2
+            }
+        ]
+    },
+    {
+        "kind": "guides",
+        "slug": "call-boli-chat-with-the-openai-sdk",
+        "title": "Call boli-chat with the OpenAI SDK",
+        "date": "2026-12-21",
+        "summary": "A complete walkthrough - get a key, call boli-chat from Python and JavaScript with the official OpenAI SDK, hold a conversation, stream the answer, and keep Romanized Nepali in and out.",
+        "author": "boli-team",
+        "cover": "docsDesk",
+        "draft": true,
+        "tags": [
+            "API",
+            "Guide",
+            "Python",
+            "JavaScript",
+            "Romanized Nepali"
+        ],
+        "topics": [
+            "api",
+            "romanized-nepali"
+        ],
+        "takeaways": [
+            "No new SDK: the official OpenAI SDK works with Boli once you change the base URL and the key.",
+            "Keep the key in BOLI_API_KEY, never in code. It is shown once and starts with boli_sk_.",
+            "Keep the script-mapping line in the system prompt so a Romanized Nepali question gets a Romanized Nepali answer.",
+            "Each call is independent: send the recent turns every time, and cap the reply with max_tokens."
+        ],
+        "faqs": [
+            {
+                "q": "Which base URL do I use?",
+                "a": "Boli's /v1 endpoint. The quickstart shows it, and every code sample on this site is built with it."
+            },
+            {
+                "q": "What happens when my credits run out?",
+                "a": "The API answers 402 insufficient_quota and the SDK raises its usual error. Add credits in the app and call again."
+            },
+            {
+                "q": "How fast can I call it?",
+                "a": "30 requests a minute per account, shared by every key and Kura. Past that the API answers 429 rate_limit_exceeded."
+            },
+            {
+                "q": "How long can a conversation be?",
+                "a": "The whole request - system prompt, history and the reply - must fit in 8,192 tokens. Send the last few turns, not the whole history."
+            }
+        ],
+        "words": 483,
+        "readingMinutes": 3,
+        "toc": [
+            {
+                "id": "1-get-a-key",
+                "title": "1. Get a key",
+                "depth": 2
+            },
+            {
+                "id": "2-install-the-sdk",
+                "title": "2. Install the SDK",
+                "depth": 2
+            },
+            {
+                "id": "3-make-the-first-call",
+                "title": "3. Make the first call",
+                "depth": 2
+            },
+            {
+                "id": "4-romanized-nepali-in-romanized-nepali-out",
+                "title": "4. Romanized Nepali in, Romanized Nepali out",
+                "depth": 2
+            },
+            {
+                "id": "5-hold-a-conversation",
+                "title": "5. Hold a conversation",
+                "depth": 2
+            },
+            {
+                "id": "6-stream-the-answer",
+                "title": "6. Stream the answer",
+                "depth": 2
+            },
+            {
+                "id": "7-when-something-goes-wrong",
+                "title": "7. When something goes wrong",
+                "depth": 2
+            },
+            {
+                "id": "what-it-costs",
+                "title": "What it costs",
+                "depth": 2
+            }
+        ]
+    },
+    {
+        "kind": "changelog",
+        "slug": "first-public-release",
+        "title": "Boli is open to everyone",
+        "date": "2026-12-21",
+        "summary": "The first public release of the site and the app - Kura, the OpenAI-compatible API on boli-chat, credits in rupees, and Jawaf in pilot.",
+        "author": "boli-team",
+        "draft": true,
+        "tags": [
+            "Site",
+            "Kura",
+            "API",
+            "Billing",
+            "Jawaf"
+        ],
+        "topics": [],
+        "takeaways": [],
+        "faqs": [],
+        "words": 105,
+        "readingMinutes": 1,
+        "toc": []
+    },
+    {
         "kind": "changelog",
         "slug": "workspaces-and-jawaf-pilot",
         "title": "Workspaces for teams, and Jawaf in pilot",

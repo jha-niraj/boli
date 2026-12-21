@@ -113,7 +113,7 @@ export async function getBillingPayments(filters: AdminPaymentFilters, page = 1)
         await requireAdminAction(READ, "read")
         const clean: AdminPaymentFilters = {
             provider: filters.provider && isProviderId(filters.provider) ? filters.provider : undefined,
-            status: filters.status && ["pending", "succeeded", "failed", "cancelled", "refunded"].includes(filters.status) ? filters.status : undefined,
+            status: filters.status && ["pending", "expired", "succeeded", "failed", "cancelled", "refunded"].includes(filters.status) ? filters.status : undefined,
             search: typeof filters.search === "string" ? filters.search.slice(0, 200) : undefined,
         }
         return ok(await adminListPayments(clean, Math.max(1, Math.floor(page) || 1)))

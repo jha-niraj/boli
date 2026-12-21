@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { pageMeta } from "@/lib/seo"
 import { ArrowRight } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
-import { ValleyHero } from "@repo/brand/art/valley/valley"
 import { PillButton } from "@repo/brand/pill-button"
 import { BRAND } from "@repo/boli"
 import { CtaBand } from "@/app/_landing/cta-band"
@@ -10,6 +9,7 @@ import { PageHero } from "@/components/public/page-hero"
 import { SIGNUP_URL } from "@/lib/app-links"
 import { ROUTES } from "@/lib/routes"
 import { DecisionsBand, FoundBand, PainsBand, PrinciplesBand, ProblemBand, RoadmapBand, StoryBand, TeamBand, TodayBand } from "./_components/about-sections"
+import { ClayHeroArt, HERO_PICTURES } from "@/components/public/clay-slot"
 
 /*
  * About (rebuilt 2026-12-10 in the new landing's patterns, plan/web/site/site-redesign-hearagent.md task 4): the hero,
@@ -37,8 +37,8 @@ export default function AboutPage() {
                 title="We are building AI"
                 second="that speaks the way Nepal types."
                 line="An open model you can use today, in your own words, paid for in rupees. This is how we got here, what we found on the way, and what comes next."
-                artAspect="160 / 84"
-                art={<ValleyHero variant="gold" crop="wide" preserve="xMidYMax slice" />}
+                artAspect={`${HERO_PICTURES.about.w} / ${HERO_PICTURES.about.h}`}
+                art={<ClayHeroArt picture={HERO_PICTURES.about} />}
             >
                 <div className="flex flex-wrap gap-3">
                     <PillButton asChild>

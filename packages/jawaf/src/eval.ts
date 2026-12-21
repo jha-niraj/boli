@@ -1,6 +1,7 @@
 import { db, eq } from "@repo/db"
 import { jawafChunk, jawafFactSection } from "@repo/db/schema"
 import { AppError } from "@repo/errors"
+import { boliModelStatus, type BoliModelStatus } from "@repo/ai"
 import type { JawafScript } from "@repo/boli/jawaf"
 import { answerQuestion } from "./answer"
 import { embedConfigured, embedOne } from "./embed"
@@ -73,6 +74,18 @@ export async function evalQuestions(bot: BotRow, questions: EvalQuestionInput[])
 
 export interface EmbedHealth {
     embed: { configured: boolean; ok: boolean; ms: number | null; error: string | null }
+}
+
+export interface ModelHealth {
+    model: BoliModelStatus
+}
+
+/**
+ * Is boli-chat answering (admin System > Health)? The cached health read from @repo/ai (boli-status.ts); `fresh` skips
+ * the cache (admin "Check again"). Read only, never throws.
+ */
+export async function modelHealth(opts: { fresh?: boolean } = {}): Promise<ModelHealth> {
+    return { model: await boliModelStatus({ fresh: opts.fresh === true }) }
 }
 
 /** Is the embedding server reachable (one tiny embed, timed)? */

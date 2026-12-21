@@ -29,7 +29,7 @@ import { and, db, eq } from '@repo/db'
 import { jawafBot, workspaceMember } from '@repo/db/schema'
 import { WORKSPACE_COOKIE } from '@repo/boli/workspace-access'
 import { AppError, errorResponse, isAppError } from '@repo/errors'
-import { bridgeEval, bridgeHealth, bridgeTick, checkBridgeAuth } from '@/lib/jawaf/admin-bridge'
+import { bridgeEval, bridgeHealth, bridgeModelHealth, bridgeTick, checkBridgeAuth, wantsModelHealth } from '@/lib/jawaf/admin-bridge'
 import { JAWAF_BOT_COOKIE } from '@/lib/jawaf/bot-cookie'
 import { getSession } from '@/lib/session'
 import { requireWorkspaceAccess, WORKSPACE_COOKIE_OPTIONS } from '@/lib/workspace'
@@ -102,7 +102,10 @@ async function adminBridge(req: Request, what: string): Promise<Response> {
     checkBridgeAuth(req)
     const body: unknown = await req.json().catch(() => ({}))
     if (what === 'eval') return Response.json({ success: true, data: await bridgeEval(body) }, { headers: NO_STORE })
-    if (what === 'health') return Response.json({ success: true, data: await bridgeHealth() }, { headers: NO_STORE })
+    if (what === 'health') {
+        const model = wantsModelHealth(body)
+        return Response.json({ success: true, data: model ? await bridgeModelHealth(model) : await bridgeHealth() }, { headers: NO_STORE })
+    }
     if (what === 'tick') return Response.json({ success: true, data: await bridgeTick(body) }, { headers: NO_STORE })
     return Response.json({ success: false, error: 'Not found', kind: 'notfound' }, { status: 404 })
 }

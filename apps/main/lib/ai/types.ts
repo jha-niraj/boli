@@ -1,6 +1,8 @@
 // Types shared by Kura's server code and its client components. Pure - no imports that pull in server code.
 import type { KuraSettings } from '@repo/boli'
 import type { KuraPart } from './protocol'
+// Type only (erased at build): boli-chat's live status from the server's cached health read (@repo/ai boli-status.ts).
+export type { BoliModelStatus, BoliModelState } from '@repo/ai'
 
 export interface ChatViewMessage {
     id: string

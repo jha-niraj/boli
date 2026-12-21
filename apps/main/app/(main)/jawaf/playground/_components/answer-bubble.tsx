@@ -99,6 +99,8 @@ export function AnswerBubble({ msg, bot, canFix, onFix, onTryAs, converting }: {
 }) {
     const a = msg.answer
     const notFound = a?.status === "not_found"
+    // The model (or the embedding server) did not answer: not a knowledge gap. Visitors get the busy note + the card.
+    const modelDown = a?.status === "offline" || a?.status === "error"
     return (
         <div className="flex w-full min-w-0 items-start gap-3">
             <BoliAvatar size={28} className="mt-[-2px]" />
@@ -110,10 +112,10 @@ export function AnswerBubble({ msg, bot, canFix, onFix, onTryAs, converting }: {
                 {msg.error ? (
                     <p className="flex items-start gap-1.5 text-xs text-neutral-700 dark:text-neutral-300"><AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-700 dark:text-red-400" /> {msg.error}</p>
                 ) : null}
-                {a && (a.status === "offline" || a.status === "error") ? (
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400">Boli&apos;s model did not answer this time. Try again in a moment.</p>
+                {modelDown ? (
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400">Boli&apos;s model did not answer this time, so visitors see this busy note and the card below. Nothing was charged. Try again in a moment.</p>
                 ) : null}
-                {notFound ? <ContactCardPreview bot={bot} /> : null}
+                {notFound || modelDown ? <ContactCardPreview bot={bot} /> : null}
                 {a && a.sources.length ? (
                     <ul className="flex min-w-0 flex-wrap gap-1.5">
                         {a.sources.map((s) => (
@@ -133,7 +135,7 @@ export function AnswerBubble({ msg, bot, canFix, onFix, onTryAs, converting }: {
                 ) : null}
                 {a && !msg.pending ? (
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <StateBadge dot={a.answered ? "sky" : "amber"}>{a.answered ? "Answered" : notFound ? "Not found" : "No answer"}</StateBadge>
+                        <StateBadge dot={a.answered ? "sky" : "amber"}>{a.answered ? "Answered" : notFound ? "Not found" : modelDown ? "Model unavailable" : "No answer"}</StateBadge>
                         <StateBadge>{JAWAF_SCRIPT_LABELS[a.script]}</StateBadge>
                         <span className="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">{(a.latencyMs / 1000).toFixed(1)}s</span>
                         <span className="flex-1" />

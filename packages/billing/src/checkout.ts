@@ -207,7 +207,7 @@ function expectedOf(row: PaymentRow): ExpectedPayment {
 }
 
 const STATUS_FOR: Record<Exclude<PaymentState, 'paid'>, PaymentStatus> = {
-    pending: 'pending', failed: 'failed', cancelled: 'cancelled', expired: 'cancelled', refunded: 'refunded',
+    pending: 'pending', failed: 'failed', cancelled: 'cancelled', expired: 'expired', refunded: 'refunded',
 }
 
 function amountMatches(v: VerifiedPayment, amountMinor: number, currency: string): boolean {

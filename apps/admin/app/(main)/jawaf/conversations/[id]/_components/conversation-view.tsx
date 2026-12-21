@@ -13,7 +13,7 @@ const CARD = "min-w-0 rounded-2xl border border-neutral-200 bg-white p-4 dark:bo
 const scriptLabel = (s: string | null) => (s && s in JAWAF_SCRIPT_LABELS ? JAWAF_SCRIPT_LABELS[s as JawafScript] : s ?? "-")
 /** A reply slower than this is marked (owner: watch slow replies). */
 export const SLOW_MS = 10_000
-const STATUS_WORD: Record<string, string> = { answered: "Answered", not_found: "Not found - contact card shown", credits: "Out of credits", offline: "Model offline", error: "Error" }
+const STATUS_WORD: Record<string, string> = { answered: "Answered", not_found: "Not found - contact card shown", credits: "Out of credits", offline: "Model unavailable - busy note shown", error: "Model unavailable - busy note shown" }
 
 export function ConversationView({ t }: { t: ConversationTranscript }) {
     const back = t.prospectId

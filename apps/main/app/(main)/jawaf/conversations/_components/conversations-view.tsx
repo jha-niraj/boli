@@ -141,7 +141,7 @@ export function ConversationsView({ botId, initialData, openId, openCallId, can 
             <StatBand
                 items={[
                     { key: "all", icon: MessagesSquare, label: channel === "playground" ? "Playground tests" : "Conversations", value: fmtInt(totals.conversations), hint: `last ${windowDays} days`, onClick: () => setShow("all"), active: show === "all" },
-                    { key: "answered", icon: CircleCheck, label: "Answered", value: answeredPct === null ? "No replies yet" : `${answeredPct}%`, hint: answeredPct === null ? undefined : `of ${fmtInt(totals.replies)} replies` },
+                    { key: "answered", icon: CircleCheck, label: "Answered", value: answeredPct === null ? "-" : `${answeredPct}%`, hint: answeredPct === null ? "No replies yet" : `of ${fmtInt(totals.replies)} replies` },
                     { key: "notfound", icon: CircleHelp, label: "Not found", value: fmtInt(totals.notFound), hint: "replies", tone: totals.notFound ? ("amber" as const) : undefined, onClick: () => toggle("notfound"), active: show === "notfound" },
                     { key: "thumbsdown", icon: ThumbsDown, label: "Thumbs down", value: fmtInt(totals.thumbsDown), hint: "replies", tone: totals.thumbsDown ? ("rose" as const) : undefined, onClick: () => toggle("thumbsdown"), active: show === "thumbsdown" },
                     { key: "contacts", icon: Contact, label: "Contacts left", value: fmtInt(totals.contacts), hint: "conversations", onClick: () => toggle("contacts"), active: show === "contacts" },

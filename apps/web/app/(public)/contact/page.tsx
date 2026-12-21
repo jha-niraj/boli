@@ -5,7 +5,6 @@ import { AppLink } from "@repo/ui/components/app-link"
 import { cn } from "@repo/ui/lib/utils"
 import { ArtRoot } from "@repo/brand/art/art-root"
 import { ValleyHero } from "@repo/brand/art/valley/valley"
-import { PixelVignette, vignetteAspect } from "@repo/brand/art/vignettes/vignette"
 import { DhakaStrip } from "@repo/brand/dhaka-strip"
 import { DISPLAY } from "@repo/brand/type"
 import { PageHero } from "@/components/public/page-hero"
@@ -15,6 +14,7 @@ import { BRAND } from "@repo/boli"
 import { ROUTES } from "@/lib/routes"
 import { CONTACT_TOPICS, type ContactTopic } from "@/schemas/contact"
 import { ContactForm } from "./_components/contact-form"
+import { ClayHeroArt, HERO_PICTURES } from "@/components/public/clay-slot"
 
 /*
  * Contact (round 4, owner 2026-11-24): its own page, moved out of About. Hero with the pasal-and-letter vignette, the
@@ -45,8 +45,8 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 title="Write to us."
                 second="We read every message."
                 line="Questions about the API or billing, the Jawaf pilot or a model of your own for your business, a partnership, a story - or just an idea for what Boli should do next."
-                artAspect={vignetteAspect("contactPasal")}
-                art={<PixelVignette id="contactPasal" />}
+                artAspect={`${HERO_PICTURES.contact.w} / ${HERO_PICTURES.contact.h}`}
+                art={<ClayHeroArt picture={HERO_PICTURES.contact} />}
             />
 
             <Band id="write" labelledBy="write-title" className="border-t-0" innerClassName="grid gap-10 py-14 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-14 lg:py-20">

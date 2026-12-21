@@ -229,11 +229,26 @@ export function PublicChat({ bot, restore, src, card, variant = "page", host = n
             )
         }
         if (m.kind === "offline" || m.kind === "error") {
+            // A stored reply (the model was down): the busy note in the visitor's script from the server, plus the
+            // leave-your-number card - never the not-found wording. A local one (our own request failed): its sentence.
+            const stored = !m.id.startsWith("local-")
             return (
                 <BotRow key={m.id} bot={bot}>
                     <div className={BUBBLE}>
-                        <p className="text-sm leading-6">{m.kind === "offline" ? "We could not answer just now. Try again in a moment." : m.text || "We could not answer just now. Try again in a moment."}</p>
+                        <p className="text-sm leading-6">{m.text || "We cannot answer right now. Try again in a moment."}</p>
                     </div>
+                    {stored && isLatest ? (
+                        <ContactCard
+                            fields={bot.contactFields}
+                            business={bot.name}
+                            endpoint={`${base}/contact`}
+                            conversationId={conversationId}
+                            src={src}
+                            interest={questionBefore(m.id)}
+                            saved={contactSaved}
+                            onSaved={() => setContactSaved(true)}
+                        />
+                    ) : null}
                     {isLatest && !pending ? (
                         <Button type="button" variant="outline" size="sm" className="w-fit cursor-pointer gap-1.5" onClick={() => void send(questionBefore(m.id) || lastUser)}>
                             <RotateCcw aria-hidden className="size-3.5" /> Try again

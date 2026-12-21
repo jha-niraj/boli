@@ -27,10 +27,11 @@ export function SiteFooter() {
                         // On a phone the last of three columns spans the row, so no empty cell shows the line colour.
                         <div key={col.title} className={`${cell} ${i === FOOTER_COLUMNS.length - 1 && FOOTER_COLUMNS.length % 2 === 1 ? "col-span-2 md:col-span-1" : ""}`}>
                             <h2 className="text-xs text-boli-muted">{col.title}</h2>
-                            <ul className="mt-4 space-y-2.5">
+                            {/* Phones: each link is a 40px row (tap target); from md the rows close up to the desktop rhythm. */}
+                            <ul className="mt-2 md:mt-4 md:space-y-2.5">
                                 {col.links.map((l) => (
                                     <li key={l.label}>
-                                        <SiteLink href={l.href} className="cursor-pointer text-sm text-boli-text transition-colors hover:text-boli-ink">
+                                        <SiteLink href={l.href} className="flex min-h-10 cursor-pointer items-center text-sm text-boli-text transition-colors hover:text-boli-ink md:inline md:min-h-0">
                                             {l.label}
                                         </SiteLink>
                                     </li>

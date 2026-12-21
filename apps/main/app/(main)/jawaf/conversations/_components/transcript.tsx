@@ -14,7 +14,7 @@ import type { JawafTranscript, JawafTranscriptMessage } from "@/types/jawaf-inbo
 
 /** A reply slower than this is marked. */
 const SLOW_MS = 10_000
-const STATUS_WORD: Record<string, string> = { answered: "Answered", not_found: "Not found - contact card shown", credits: "Out of credits", offline: "Model offline", error: "Error" }
+const STATUS_WORD: Record<string, string> = { answered: "Answered", not_found: "Not found - contact card shown", credits: "Out of credits", offline: "Model unavailable - busy note and contact card shown", error: "Model unavailable - busy note and contact card shown" }
 const scriptLabel = (s: string | null) => (s && s in JAWAF_SCRIPT_LABELS ? JAWAF_SCRIPT_LABELS[s as JawafScript] : null)
 
 /**

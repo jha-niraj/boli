@@ -58,9 +58,9 @@ export function InsightsView({ botId, initialData, can }: { botId: string; initi
     const upPct = ratings ? Math.round((t.thumbsUp / ratings) * 100) : null
     const band: StatBandItem[] = [
         { key: "conversations", icon: MessagesSquare, label: "Conversations", value: fmt(t.conversations), hint: `last ${days} days` },
-        { key: "answered", icon: CircleCheck, label: "Answered", value: answeredPct === null ? "No replies yet" : `${answeredPct}%`, hint: answeredPct === null ? undefined : `of ${fmt(t.replies)} replies`, progress: answeredPct ?? undefined },
+        { key: "answered", icon: CircleCheck, label: "Answered", value: answeredPct === null ? "-" : `${answeredPct}%`, hint: answeredPct === null ? "No replies yet" : `of ${fmt(t.replies)} replies`, progress: answeredPct ?? undefined },
         { key: "notfound", icon: CircleHelp, label: "Not found", value: fmt(t.notFound), hint: "replies", tone: t.notFound ? "amber" : undefined },
-        { key: "thumbs", icon: ThumbsUp, label: "Thumbs up", value: upPct === null ? "No ratings yet" : `${upPct}%`, hint: upPct === null ? undefined : `of ${fmt(ratings)} ratings` },
+        { key: "thumbs", icon: ThumbsUp, label: "Thumbs up", value: upPct === null ? "-" : `${upPct}%`, hint: upPct === null ? "No ratings yet" : `of ${fmt(ratings)} ratings` },
         { key: "contacts", icon: Contact, label: "Contacts left", value: fmt(t.contacts), hint: `last ${days} days` },
     ]
 

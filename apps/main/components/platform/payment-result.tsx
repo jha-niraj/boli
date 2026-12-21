@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, CircleCheck, CircleSlash, CircleX, Clock3, Copy } from "lucide-react"
 import type { PaymentView } from "@repo/billing"
 import { formatMoney, PLANS } from "@repo/billing/plans"
+import { PAYMENT_EXPIRE_MINUTES } from "@repo/billing/payment-status"
 import { Button } from "@repo/ui/components/ui/button"
 import { InlineLoader } from "@repo/brand/loaders/spinners"
 import { PanelRow, PanelRows } from "@repo/ui/components/ui/section-panel"
@@ -13,11 +14,12 @@ import { checkPayment } from "@/actions/billing.action"
 import { formatDay as formatBillingDate, formatFullDateTime, PLATFORM_KEYS, PROVIDER_NAMES } from "@/lib/platform-display"
 import { BALANCE_QUERY_KEY } from "@/components/shell/credits-chip"
 
-export type PaymentResultView = "verifying" | "success" | "failed" | "cancelled" | "mismatch"
+export type PaymentResultView = "verifying" | "success" | "failed" | "cancelled" | "expired" | "mismatch"
 
 function viewOf(p: PaymentView, mismatch: boolean): PaymentResultView {
     if (p.status === "succeeded") return "success"
     if (p.status === "cancelled") return "cancelled"
+    if (p.status === "expired") return "expired"
     if (p.status === "failed" || p.status === "refunded") return mismatch ? "mismatch" : "failed"
     return "verifying"
 }
@@ -100,11 +102,18 @@ export function PaymentResultCard({ initial, mismatch, verifyNote, primary, fram
             title: "Payment cancelled",
             body: "You left the payment page before paying. Nothing was charged.",
         },
+        expired: {
+            icon: <CircleSlash className="size-10 text-neutral-500" aria-hidden />,
+            title: "Payment expired",
+            body: `This payment was not finished within ${PAYMENT_EXPIRE_MINUTES} minutes, so it closed. If money did leave your account, press Check again - the credits are added as soon as ${provider} confirms it.`,
+        },
     }
     const c = copy[view]
     const main = primary?.(view)
 
-    const checkAgain = view === "verifying" ? (
+    // Expired keeps Check again: a late confirmation from the gateway still adds what was bought.
+    const canCheck = view === "verifying" || view === "expired"
+    const checkAgain = canCheck ? (
         <Button type="button" variant="outline" className="cursor-pointer gap-2" disabled={result.isFetching} onClick={() => void result.refetch()}>
             {result.isFetching ? <InlineLoader size={14} label="Checking" /> : null}
             Check again
@@ -161,9 +170,9 @@ export function PaymentResultCard({ initial, mismatch, verifyNote, primary, fram
                 <PanelRow label="Started">{formatBillingDate(p.createdAt)}</PanelRow>
                 <PanelRow label="Reference" valueClassName="truncate font-mono text-xs text-neutral-600 dark:text-neutral-400">{p.id}</PanelRow>
             </PanelRows>
-            {view === "verifying" || main ? (
+            {canCheck || main ? (
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
-                    {view === "verifying" ? (
+                    {canCheck ? (
                         <Button type="button" variant="outline" className="cursor-pointer gap-2" disabled={result.isFetching} onClick={() => void result.refetch()}>
                             {result.isFetching ? <InlineLoader size={14} label="Checking" /> : null}
                             Check again
@@ -184,6 +193,7 @@ const STATE_BOX: Record<PaymentResultView, string> = {
     failed: "border-rose-200 bg-rose-50/60 dark:border-rose-900/60 dark:bg-rose-950/30",
     mismatch: "border-rose-200 bg-rose-50/60 dark:border-rose-900/60 dark:bg-rose-950/30",
     cancelled: "border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900",
+    expired: "border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900",
 }
 
 function CopyReference({ value }: { value: string }) {

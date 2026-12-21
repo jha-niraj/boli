@@ -130,5 +130,6 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
     succeeded: "Paid",
     failed: "Failed",
     cancelled: "Cancelled",
+    expired: "Expired",
     refunded: "Refunded",
 }

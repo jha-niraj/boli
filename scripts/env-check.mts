@@ -8,6 +8,8 @@ import { APPS_WITH_ENV, appDir, hostLabel, isPlaceholder, readEnv } from './env-
  * Exit 1 on a problem, so a deploy can run it first.
  */
 const FILES = ['.env.local', '.env', '.env.production'] as const;
+/** Apps with one deployment (staging is the live one, `deploy:prod` skips them): `.env.production` is optional. */
+const ONE_DEPLOYMENT: readonly string[] = ['web'];
 /** Apps that must hold the same value for a key, because one signs or encrypts what the other reads. */
 const MUST_MATCH: Record<string, readonly (typeof APPS_WITH_ENV)[number][]> = {
     DATABASE_URL: APPS_WITH_ENV,
@@ -26,7 +28,9 @@ const problems: string[] = [];
 const pending: string[] = [];
 for (const app of APPS_WITH_ENV) {
     const env = new Map(FILES.filter((f) => existsSync(join(appDir(app), f))).map((f) => [f, readEnv(join(appDir(app), f))]));
-    for (const f of FILES) if (!env.has(f)) problems.push(`${app}: ${f} is missing`);
+    for (const f of FILES) {
+        if (!env.has(f) && !(f === '.env.production' && ONE_DEPLOYMENT.includes(app))) problems.push(`${app}: ${f} is missing`);
+    }
     const all = new Set([...env.values()].flatMap((m) => [...m.keys()]));
     for (const [f, m] of env) {
         const missing = [...all].filter((k) => !m.has(k));
@@ -81,4 +85,4 @@ if (problems.length) {
     console.error(`\n${problems.length} problem(s):\n  ${problems.join('\n  ')}`);
     process.exit(1);
 }
-console.log('\nOK: every app has three files with the same keys.');
+console.log(`\nOK: every app's env files carry the same keys.`);

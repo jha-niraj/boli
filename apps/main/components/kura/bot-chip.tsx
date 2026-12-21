@@ -47,7 +47,8 @@ export function BotChip() {
                     )}
                 >
                     {chosen ? <Bot className={cn('shrink-0', SKY_TEXT)} /> : <MessageCircle className="shrink-0" />}
-                    <span className="min-w-0 truncate">{chosen ? chosen.name : 'Normal'}</span>
+                    {/* On a phone "Normal" is the chat icon alone (it would be cut to "Nor..."); a bot keeps its name. */}
+                    <span className={cn('min-w-0 truncate', !chosen && 'sr-only sm:not-sr-only')}>{chosen ? chosen.name : 'Normal'}</span>
                     <ChevronDown className="shrink-0 opacity-60" />
                 </Button>
             </PopoverTrigger>

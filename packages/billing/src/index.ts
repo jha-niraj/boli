@@ -36,5 +36,7 @@ export {
     type AdminSubscriptionRow, type AdminBillingStats, type AdminLedgerRow, type Paged,
 } from './overview'
 export { sendRenewalReminders, renewalRemindersJob, renewalReminderEmail } from './reminders'
+export { PAYMENT_EXPIRE_MINUTES, PAYMENT_EXPIRE_MS, isOpenPaymentStatus, paymentExpiryCutoff, displayPaymentStatus } from './payment-status'
+export { expireStalePayments, expirePaymentsJob } from './payment-expiry'
 // For apps that read billing without listing @repo/payments themselves (admin).
 export { isProviderId, PROVIDER_IDS, type ProviderId } from '@repo/payments'

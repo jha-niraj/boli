@@ -10,7 +10,7 @@ import { PillButton } from "@repo/brand/pill-button"
 import { DISPLAY } from "@repo/brand/type"
 import { ADD_CREDITS_MAX, ADD_CREDITS_MIN, BOLI_CHAT, CREDIT_PACKS, WELCOME_CREDITS } from "@repo/boli"
 import { ROUTES } from "@/lib/routes"
-import { SKY_SOFT_BG, SKY_TEXT } from "./tokens"
+import { SKY_SOFT_BG, SKY_TEXT, WARM_SOFT_BG } from "./tokens"
 import { BILLING_URL, SIGNUP_URL } from "@/lib/app-links"
 
 /*
@@ -38,7 +38,7 @@ const CARD = "flex min-w-0 flex-col overflow-hidden rounded-3xl border border-bo
 
 function FreeCard() {
     return (
-        <article className={cn(CARD, SKY_SOFT_BG)}>
+        <article className={cn(CARD, WARM_SOFT_BG)}>
             <div className="flex flex-1 flex-col gap-3 p-6">
                 <p className={cn("text-xs", SKY_TEXT)}>On sign-up</p>
                 <p className="text-[44px] leading-none text-boli-ink" style={DISPLAY.number}>

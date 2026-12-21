@@ -57,7 +57,7 @@ export function PaymentSheet({ paymentId, initial, open, onOpenChange, onExitCom
                                 initial={d.payment}
                                 mismatch={d.mismatch}
                                 verifyNote={null}
-                                primary={(view) => (view === "failed" || view === "cancelled" ? (
+                                primary={(view) => (view === "failed" || view === "cancelled" || view === "expired" ? (
                                     <Button type="button" className="cursor-pointer" onClick={onRetry}>Try again</Button>
                                 ) : null)}
                             />

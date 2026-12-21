@@ -5,4 +5,4 @@
 export { advanceJob, dueJobIds, dueRereads, queueReread, failIfActive, loadJobById, collectDigest, digestByWorkspace, sendDigest, runHourlyEmails } from "@repo/jawaf/jobs"
 export type { AdvanceResult, DigestBotLine } from "@repo/jawaf/jobs"
 export { loadBotById } from "@repo/jawaf/bots"
-export { evalQuestions, embedHealth } from "@repo/jawaf/eval"
+export { evalQuestions, embedHealth, modelHealth } from "@repo/jawaf/eval"

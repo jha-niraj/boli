@@ -1,15 +1,17 @@
 'use client'
 
-import { forwardRef, useEffect, useState } from 'react'
+import { Suspense, forwardRef, use, useEffect, useState } from 'react'
 import { ArrowUp, Brain, Square } from 'lucide-react'
 import { Button } from '@repo/ui/components/ui/button'
 import { Textarea } from '@repo/ui/components/ui/textarea'
 import { Kbd } from '@repo/ui/components/ui/kbd'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/ui/tooltip'
 import { cn } from '@repo/ui/lib/utils'
 import { BOLI_CHAT } from '@repo/boli'
 import { SKY_FILL, SKY_RING, SKY_SOFT, SKY_TEXT } from '@/components/platform/sky'
 import { CHAT_GUTTER } from './query-keys'
 import { BotChip } from './bot-chip'
+import type { BoliModelStatus } from '@/lib/ai/types'
 
 /** "Gemma 4 E4B": the label without its quantization note (the full line is the chip's title). */
 const MODEL_LABEL = BOLI_CHAT.label.split(',')[0] ?? BOLI_CHAT.label
@@ -32,7 +34,11 @@ export const ChatComposer = forwardRef<HTMLTextAreaElement, {
     think: boolean
     onThink: (on: boolean) => void
     placeholder?: string
-}>(function ChatComposer({ value, onChange, onSend, onStop, streaming, think, onThink, placeholder }, ref) {
+    /** boli-chat's status from the server's cached health read. */
+    modelStatusPromise: Promise<BoliModelStatus>
+    /** What this page's own last turn showed ('live' after a reply, 'down' with the resting note); wins over the read. */
+    modelHint: 'live' | 'down' | null
+}>(function ChatComposer({ value, onChange, onSend, onStop, streaming, think, onThink, placeholder, modelStatusPromise, modelHint }, ref) {
     // The modifier key label is resolved after mount (hydration-safe).
     const [mod, setMod] = useState('Ctrl')
     useEffect(() => {
@@ -62,18 +68,14 @@ export const ChatComposer = forwardRef<HTMLTextAreaElement, {
                     className="max-h-48 min-h-[52px] resize-none rounded-none border-0 bg-transparent px-4 pt-3.5 text-sm shadow-none [field-sizing:content] hover:bg-transparent focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent"
                 />
                 <div className="flex min-w-0 items-center gap-1.5 px-2.5 pb-2.5">
-                    {/* K1 v2 model chip: a live dot, the id in mono, what it is (from sm). One model, so no menu. */}
-                    <span
-                        title={`${BOLI_CHAT.id} - ${BOLI_CHAT.label}`}
-                        className="inline-flex h-7 min-w-0 items-center gap-2 rounded-full bg-white pl-2.5 pr-3 text-xs ring-1 ring-inset ring-neutral-200 dark:bg-neutral-900 dark:ring-neutral-800"
-                    >
-                        <span aria-hidden className="relative flex size-1.5 shrink-0">
-                            <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60 motion-reduce:hidden" />
-                            <span className="relative size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-                        </span>
-                        <span className="shrink-0 font-mono text-neutral-900 dark:text-neutral-100">{BOLI_CHAT.id}</span>
-                        <span className="hidden min-w-0 truncate text-neutral-600 sm:inline dark:text-neutral-400">{MODEL_LABEL}</span>
-                    </span>
+                    {/* K1 v2 model chip: a status dot, the id in mono, what it is (from sm). One model, so no menu. */}
+                    {modelHint ? (
+                        <ModelChip live={modelHint === 'live'} />
+                    ) : (
+                        <Suspense fallback={<ModelChip live={null} />}>
+                            <ModelChipFromStatus promise={modelStatusPromise} />
+                        </Suspense>
+                    )}
                     {/* K1 v2 Think: a labelled switch - the brain, the word, a small track that says on or off. */}
                     <Button
                         type="button"
@@ -90,7 +92,8 @@ export const ChatComposer = forwardRef<HTMLTextAreaElement, {
                         )}
                     >
                         <Brain className={think ? SKY_TEXT : undefined} />
-                        Think
+                        {/* The word from sm; on a phone the brain and the track say it (the switch keeps its name). */}
+                        <span className="sr-only sm:not-sr-only">Think</span>
                         <span aria-hidden className={cn('relative h-4 w-7 rounded-full transition-colors motion-reduce:transition-none', think ? SKY_FILL : 'bg-neutral-200 dark:bg-neutral-700')}>
                             <span className={cn('absolute top-0.5 size-3 rounded-full bg-white shadow-sm transition-[left] motion-reduce:transition-none', think ? 'left-[14px]' : 'left-0.5')} />
                         </span>
@@ -114,3 +117,41 @@ export const ChatComposer = forwardRef<HTMLTextAreaElement, {
         </div>
     )
 })
+
+function ModelChipFromStatus({ promise }: { promise: Promise<BoliModelStatus> }) {
+    const status = use(promise)
+    // Not configured reads as unavailable to the person; the admin's Health page says why.
+    return <ModelChip live={status.state === 'live'} />
+}
+
+/** The model chip. live: true = a green pulsing dot, false = an amber dot (the model is resting), null = still checking. */
+function ModelChip({ live }: { live: boolean | null }) {
+    const word = live === null ? 'Checking' : live ? 'Live' : 'Unavailable'
+    const tip = live === null
+        ? `${BOLI_CHAT.id} - ${BOLI_CHAT.label}`
+        : live
+            ? `${BOLI_CHAT.id} (${BOLI_CHAT.label}) is answering.`
+            : `${BOLI_CHAT.id} is resting right now - usually a restart, back within a few minutes. Messages are not charged while it is down.`
+    return (
+        <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+                <span
+                    tabIndex={0}
+                    aria-label={`${BOLI_CHAT.id}: ${word}`}
+                    className="inline-flex h-7 min-w-0 shrink-0 items-center gap-2 rounded-full bg-white pl-2.5 pr-3 text-xs ring-1 ring-inset ring-neutral-200 outline-none focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:ring-neutral-800"
+                >
+                    <span aria-hidden className="relative flex size-1.5 shrink-0">
+                        {live ? <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60 motion-reduce:hidden" /> : null}
+                        <span className={cn(
+                            'relative size-1.5 rounded-full',
+                            live === null ? 'bg-neutral-300 dark:bg-neutral-600' : live ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-amber-500',
+                        )} />
+                    </span>
+                    <span className="shrink-0 font-mono text-neutral-900 dark:text-neutral-100">{BOLI_CHAT.id}</span>
+                    <span className="hidden min-w-0 truncate text-neutral-600 sm:inline dark:text-neutral-400">{live === false ? 'Unavailable' : MODEL_LABEL}</span>
+                </span>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-64 text-xs">{tip}</TooltipContent>
+        </Tooltip>
+    )
+}

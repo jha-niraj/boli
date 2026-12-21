@@ -68,4 +68,8 @@ async function workflowTick(jobId: string): Promise<TickView> {
 
 export const bridgeHealth = async (): Promise<{ embed: { configured: boolean; ok: boolean; ms: number | null; error: string | null } }> =>
     jobs.runner() === "workflow" ? (await jobs.rpc()).embedHealth() : call("health", {}, 15_000)
+/** boli-chat's status as the engine sees it (cached ~45s there; `fresh` = "Check again" skips the cache). */
+export type BridgeModelStatus = { state: "live" | "unavailable" | "not_configured"; ms: number | null; detail: string | null; checkedAt: string }
+export const bridgeModelHealth = async (fresh: boolean): Promise<{ model: BridgeModelStatus }> =>
+    jobs.runner() === "workflow" ? (await jobs.rpc()).modelHealth(fresh) : call("health", { only: "model", fresh }, 8_000)
 export const bridgeTick = async (jobId: string): Promise<TickView> => (jobs.runner() === "workflow" ? workflowTick(jobId) : call<TickView>("tick", { jobId }, 40_000))

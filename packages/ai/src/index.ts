@@ -9,6 +9,8 @@ export {
     boliConfigured as aiConfigured,
 } from './boli'
 export type { BoliSamplingSettings, BoliUpstream } from './boli'
+export { boliModelStatus } from './boli-status'
+export type { BoliModelState, BoliModelStatus } from './boli-status'
 export { turnContextMessage } from './cache'
 export { runChatTurn, asCard } from './agent'
 export type { ChatTurnOptions, ChatTurnResult } from './agent'

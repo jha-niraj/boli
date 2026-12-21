@@ -4,7 +4,7 @@ import { jawafBot, jawafJob } from "@repo/db/schema"
 import { safeEqual } from "@repo/crypto/password"
 import { AppError } from "@repo/errors"
 import { z } from "zod"
-import { embedHealth, evalQuestions, type EmbedHealth, type EvalRow } from "@repo/jawaf/eval"
+import { embedHealth, evalQuestions, modelHealth, type EmbedHealth, type EvalRow, type ModelHealth } from "@repo/jawaf/eval"
 import { advanceForPoll, toJobView } from "./jobs"
 
 /**
@@ -16,6 +16,7 @@ import { advanceForPoll, toJobView } from "./jobs"
  *   eval    { botId, questions[] }  run a few eval questions through answerQuestion (no conversation rows, no charges)
  *           and score them exactly as ml/jawaf-eval/run.mts does; the admin sends 3 at a time and shows progress.
  *   health  {}                      is the embedding server reachable (one tiny embed, timed)?
+ *           { only: "model", fresh } is boli-chat answering (System > Health; the cached read, fresh skips it)?
  *   tick    { jobId }               run ONE slice of a reading job the admin queued (Re-read now / Retry failed).
  *
  * The scoring lives in @repo/jawaf/eval (the boli-jobs Worker runs the same code). Under JOBS_RUNNER=workflow the
@@ -58,6 +59,18 @@ export async function bridgeEval(body: unknown): Promise<{ rows: BridgeEvalRow[]
 
 export async function bridgeHealth(): Promise<EmbedHealth> {
     return embedHealth()
+}
+
+const modelHealthSchema = z.object({ only: z.literal("model"), fresh: z.boolean().optional() })
+
+/** `health` with `{ only: "model" }`: boli-chat's status instead of the embed check. */
+export function wantsModelHealth(body: unknown): { fresh: boolean } | null {
+    const p = modelHealthSchema.safeParse(body)
+    return p.success ? { fresh: p.data.fresh === true } : null
+}
+
+export async function bridgeModelHealth(opts: { fresh: boolean }): Promise<ModelHealth> {
+    return modelHealth(opts)
 }
 
 export async function bridgeTick(body: unknown) {

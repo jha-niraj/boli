@@ -6,7 +6,8 @@ import { getCurrentWorkspaceFor } from '@/lib/workspace'
 import { loadConversationView, needsYouFor } from '@/lib/ai/conversations'
 import { kuraBotsFor } from '@/lib/ai/bots'
 import { KuraPage } from '@/components/kura/kura-page'
-import type { KuraBotOption, NeedsYouList } from '@/lib/ai/types'
+import { boliModelStatus } from '@repo/ai'
+import type { BoliModelStatus, KuraBotOption, NeedsYouList } from '@/lib/ai/types'
 
 /**
  * Kura's server half, shared by /kura and /kura/[conversationId]. It awaits only the session and (for a chat URL) that
@@ -25,6 +26,8 @@ export async function KuraRoute({ conversationId }: { conversationId: string | n
     // A failed read shows inline in the column (the client query retries), never an error page.
     const needsYouPromise = needsYouFor({ id: me.id, emailVerified: me.emailVerified }, ws.id)
         .catch((): NeedsYouList => ({ items: [], failed: ['this list'] }))
+    // The composer's model dot: boli-chat's real status (one cached health read per Worker, never awaited here).
+    const modelStatusPromise: Promise<BoliModelStatus> = boliModelStatus()
     // The bot chip's list (empty without Jawaf access): one small query, read beside the conversation. A failed read
     // leaves the chip hidden rather than the page broken.
     const [initialConversation, bots] = await Promise.all([
@@ -35,5 +38,5 @@ export async function KuraRoute({ conversationId }: { conversationId: string | n
         }),
     ])
 
-    return <KuraPage initialConversation={initialConversation} needsYouPromise={needsYouPromise} bots={bots} />
+    return <KuraPage initialConversation={initialConversation} needsYouPromise={needsYouPromise} modelStatusPromise={modelStatusPromise} bots={bots} />
 }

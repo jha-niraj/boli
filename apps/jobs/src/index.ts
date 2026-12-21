@@ -1,6 +1,6 @@
 import { WorkerEntrypoint } from "cloudflare:workers"
 import { isRowJobKind, SCHEDULED_WORKFLOWS, type JobInstanceStatus, type JobStartRequest, type JobStartResult, type JobsRpc, type LimitDecision, type LimitRule, type RowJobKind, type ScheduledJobName } from "@repo/jobs"
-import type { EmbedHealth, EvalQuestionInput, EvalRow } from "@repo/jawaf/eval"
+import type { EmbedHealth, EvalQuestionInput, EvalRow, ModelHealth } from "@repo/jawaf/eval"
 import type { Env } from "./env"
 import { engine } from "./load"
 import { rowWorkflow, startRowJob } from "./workflows"
@@ -77,6 +77,10 @@ export default class JobsService extends WorkerEntrypoint<Env> implements JobsRp
 
     async embedHealth(): Promise<EmbedHealth> {
         return (await engine(this.env)).embedHealth()
+    }
+
+    async modelHealth(fresh: boolean): Promise<ModelHealth> {
+        return (await engine(this.env)).modelHealth({ fresh: fresh === true })
     }
 
     private async startScheduled(name: ScheduledJobName, id: string): Promise<{ instanceId: string }> {

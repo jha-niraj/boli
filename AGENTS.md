@@ -142,6 +142,8 @@ Each deployable keeps three files, because `--secrets-file` uploads all of a fil
 | `.env` | staging, test payments, **no crons** | staging's | `<name>-staging`, wrangler top level |
 | `.env.production` | production | its own | live name, wrangler `env.prod` |
 
+- **apps/web has ONE deployment** (owner, 2026-12-21): `boli-web-staging` is the live site; no `env.prod`, and
+  `deploy:prod` skips web with a note. Everything below is for main, admin and jobs.
 - Deploy only with `pnpm deploy:staging <app|all>` / `pnpm deploy:prod <app|all>`. A bare `wrangler deploy` is staging
   by design. Never add a `deploy` script to an app. Pin `account_id` in every wrangler file.
 - `pnpm env:check` after any env change: same keys in all three files, no localhost outside `.env.local`, production

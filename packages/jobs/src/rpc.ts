@@ -1,4 +1,4 @@
-import type { EmbedHealth, EvalQuestionInput, EvalRow } from "@repo/jawaf/eval"
+import type { EmbedHealth, EvalQuestionInput, EvalRow, ModelHealth } from "@repo/jawaf/eval"
 import type { RowJobKind, ScheduledJobName } from "./kinds"
 import type { LimitDecision, LimitRule } from "./limiter"
 
@@ -41,4 +41,6 @@ export interface JobsRpc {
     evalBatch(botId: string, questions: EvalQuestionInput[]): Promise<EvalRow[]>
     /** Is the embedding server reachable from the jobs Worker? */
     embedHealth(): Promise<EmbedHealth>
+    /** Is boli-chat answering (cached ~45s per isolate; fresh skips the cache)? */
+    modelHealth(fresh: boolean): Promise<ModelHealth>
 }

@@ -21,15 +21,16 @@ type Target = 'staging' | 'prod';
 const ENV_FILE: Record<Target, string> = { staging: '.env', prod: '.env.production' };
 
 /** In deploy order: what others call goes first. */
-const APPS: Record<string, { next: boolean; memory?: number; before?: string[] }> = {
+const APPS: Record<string, { next: boolean; memory?: number; before?: string[]; stagingOnly?: boolean }> = {
     // Add every deployable here, in deploy order: what others call goes first.
     // boli-jobs (Workflows + the RateLimiter Durable Object) FIRST: main and admin bind to it (JOBS), and a service
     // binding to a Worker that does not exist yet fails their deploy. A plain Worker: no Next build, just wrangler.
     jobs: { next: false },
     admin: { next: true, memory: 4096 },
     main: { next: true },
-    // The public site (bolihq.com). Last: it only links to main, nothing calls it.
-    web: { next: true },
+    // The public site. Last: it only links to main, nothing calls it. ONE deployment (owner, 2026-12-21): the Worker
+    // `boli-web-staging` is the live site, so `deploy:prod` skips it instead of making a second web Worker.
+    web: { next: true, stagingOnly: true },
 };
 
 /*
@@ -63,9 +64,16 @@ for (const a of Object.keys(APPS)) {
     if (picks.includes('all') || (picks.includes('next') && APPS[a]!.next)) wanted.add(a);
 }
 for (const a of skips) wanted.delete(a);
+// A one-deployment app is never built for prod: say so and drop it, so `deploy:prod all` still runs the rest.
+const singleTarget = target === 'prod' ? [...wanted].filter((a) => APPS[a]!.stagingOnly) : [];
+for (const a of singleTarget) {
+    wanted.delete(a);
+    console.log(`[deploy] skipping ${a}: it has one deployment (boli-${a}-staging is the live one). Use \`pnpm deploy:staging ${a}\`.`);
+}
 // Always in APPS order (what others call goes first), whatever order they were typed in.
 const chosen = Object.keys(APPS).filter((a) => wanted.has(a));
 if (chosen.length === 0) {
+    if (singleTarget.length) process.exit(0); // `deploy:prod web`: the line above said what to run instead
     console.error('Nothing left to deploy after --skip.');
     process.exit(1);
 }

@@ -95,7 +95,11 @@ function MovingSteps() {
     const step = Math.max(0, phase - 1)
     return (
         <div ref={ref} className="relative mt-6" style={{ height: `${STEPS.length * STEP_VH + 15}svh` }}>
-            <div className="sticky top-0 grid h-[100svh] content-center items-center gap-16 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16">
+            {/*
+             * From lg up the stage is only as tall as its content and sticks about centred (top = half the screen less
+             * half the stage), so it starts right under the heading instead of centred in a screen-tall box below it.
+             */}
+            <div className="sticky top-0 grid h-[100svh] content-center items-center gap-16 py-16 lg:top-[max(1.5rem,calc(50svh-15rem))] lg:h-auto lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:content-start lg:gap-16 lg:pb-14 lg:pt-8">
                 <div className="order-2 min-w-0 lg:order-1">
                     <ol className="hidden gap-1 lg:grid">
                         {STEPS.map((s, i) => (

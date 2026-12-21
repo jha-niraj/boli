@@ -16,18 +16,22 @@ export const PAINS = [
     {
         title: "No open model you could simply call",
         line: "Open weights that read Nepali exist. A hosted one, with a key you get in a minute and a price on the page, did not.",
+        answer: "Now: a key in a minute and every price on the page.",
     },
     {
         title: "Local models need hardware and upkeep",
         line: "A GPU, enough memory, updates and someone to keep it running. A laptop runs out of memory long before it runs a product.",
+        answer: "Now: we run the machines; you call an API.",
     },
     {
         title: "Businesses do not want to run models",
         line: "A shop or a startup wants an answer from an API, not a server to look after.",
+        answer: "Now: one API, with the OpenAI SDKs you already use.",
     },
     {
         title: "Foreign APIs are priced in dollars",
         line: "A dollar card, an exchange rate and a bill you cannot plan in rupees - before you know if the model reads Romanized Nepali at all.",
+        answer: "Now: rupees, eSewa or Khalti, and 1 credit is Rs 1.",
     },
 ] as const
 

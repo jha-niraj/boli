@@ -9,6 +9,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./plans": "./src/plans.ts",
+		"./payment-status": "./src/payment-status.ts",
 		"./ledger": "./src/ledger.ts",
 		"./workspace": "./src/workspace.ts",
 		"./vendor-services": "./src/vendor-services.ts",

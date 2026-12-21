@@ -147,7 +147,7 @@ export default function ProductsPage() {
                 <div className="mt-12 grid gap-3 sm:mt-14 lg:grid-cols-2">
                     {MAIN.map((m, i) => (
                         <article key={m.id} data-reveal={revealStep(i)} className="flex min-w-0 flex-col overflow-hidden rounded-[22px] bg-boli-sand p-3 ring-1 ring-boli-ink/[0.05]">
-                            <div className="flex min-h-[280px] min-w-0 items-center justify-center rounded-[16px] bg-linear-to-b from-boli-sky-wash to-boli-ground/70 px-4 py-8 ring-1 ring-boli-line sm:px-8">
+                            <div className="flex min-h-[280px] min-w-0 items-center justify-center rounded-[16px] bg-linear-to-b from-[#f2e9dc] to-boli-ground/70 px-4 py-8 ring-1 ring-boli-line sm:px-8">
                                 <div className="w-full min-w-0 max-w-md">{m.visual}</div>
                             </div>
                             <div className="flex flex-1 flex-col gap-3 px-3 pb-3 pt-6 sm:px-5 sm:pb-5">

@@ -288,6 +288,8 @@ export interface JawafUnanswered {
     askedAt: string
     /** Visitor thumbs-down (true) vs not found (false). */
     disliked: boolean
+    /** Boli's model did not answer (the visitor saw the busy note) - not a knowledge gap. */
+    modelUnavailable: boolean
 }
 
 export interface JawafPlaygroundMessage {

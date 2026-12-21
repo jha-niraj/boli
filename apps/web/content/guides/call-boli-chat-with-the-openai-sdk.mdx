@@ -1,0 +1,163 @@
+---
+title: Call boli-chat with the OpenAI SDK
+date: 2026-12-21
+summary: A complete walkthrough - get a key, call boli-chat from Python and JavaScript with the official OpenAI SDK, hold a conversation, stream the answer, and keep Romanized Nepali in and out.
+author: boli-team
+cover: docsDesk
+draft: true
+tags: [API, Guide, Python, JavaScript, Romanized Nepali]
+topics: [api, romanized-nepali]
+takeaways:
+  - "No new SDK: the official OpenAI SDK works with Boli once you change the base URL and the key."
+  - "Keep the key in BOLI_API_KEY, never in code. It is shown once and starts with {{keyPrefix}}."
+  - "Keep the script-mapping line in the system prompt so a Romanized Nepali question gets a Romanized Nepali answer."
+  - "Each call is independent: send the recent turns every time, and cap the reply with max_tokens."
+faqs:
+  - q: Which base URL do I use?
+    a: Boli's /v1 endpoint. The quickstart shows it, and every code sample on this site is built with it.
+  - q: What happens when my credits run out?
+    a: The API answers 402 insufficient_quota and the SDK raises its usual error. Add credits in the app and call again.
+  - q: How fast can I call it?
+    a: "{{rateLimit}} requests a minute per account, shared by every key and Kura. Past that the API answers 429 rate_limit_exceeded."
+  - q: How long can a conversation be?
+    a: The whole request - system prompt, history and the reply - must fit in {{context}} tokens. Send the last few turns, not the whole history.
+---
+
+This guide takes you from no account to a small chat program that remembers the conversation and streams its answers, in Python and in JavaScript. It uses the official OpenAI SDK, because Boli speaks the same API.
+
+## 1. Get a key
+
+1. [Sign up](app:/signup) with email or Google. When your email is verified you get <Fact name="welcomeCredits" /> free credits (1 credit = Rs 1).
+2. Open [API keys](app:/keys) and choose Create key. Name it after where it will run, like `my-laptop`.
+3. Copy the key now. It starts with <Fact name="keyPrefix" /> and is shown once: we keep only a fingerprint of it. Lost it? Revoke it and create a new one.
+
+Keep the key out of your code. Put it in an environment variable:
+
+```bash
+export BOLI_API_KEY="boli_sk_..."
+```
+
+## 2. Install the SDK
+
+<InstallSamples />
+
+## 3. Make the first call
+
+Point the client at <Fact name="apiBase" /> and send a message. The sample below asks *mero exam sakiyo, aba k garne?* with Boli's default system prompt. Pick Python or JavaScript in the tabs:
+
+<CodeSamples />
+
+The answer comes back in the OpenAI shape. `choices[0].message.content` is the reply, and `usage` says how many tokens the call used - that is what you pay for.
+
+## 4. Romanized Nepali in, Romanized Nepali out
+
+The system prompt in the sample above does one important job: it keeps the model in the script you wrote in. This is the line that does it:
+
+```text
+Always reply in the same language AND script as the user's latest message: English -> English; Romanized Nepali (Nepali in Latin letters) -> Romanized Nepali; a mix -> the same mix in Latin letters. Never switch to Devanagari unless the user writes in Devanagari.
+```
+
+Write your own system prompt for your app, but keep that line word for word. Without it, a small model like <Fact name="model" /> can drift into Devanagari. Then test with the spellings your users type: *cha*, *xa* and *chha* are the same word.
+
+## 5. Hold a conversation
+
+Each call is independent: the model only knows what you send. To keep a conversation going, send the recent turns every time. Not all of them - the whole request must fit in <Fact name="context" /> tokens, and every token you resend costs money.
+
+Python, with the `client` from step 3:
+
+```python
+SYSTEM = "You are a helpful assistant for people in Nepal. Always reply in the same language AND script as the user's latest message: English -> English; Romanized Nepali (Nepali in Latin letters) -> Romanized Nepali; a mix -> the same mix in Latin letters. Never switch to Devanagari unless the user writes in Devanagari. Keep replies short."
+MAX_TURNS = 6  # the last 6 messages
+
+history = []
+
+def ask(message):
+    history.append({"role": "user", "content": message})
+    res = client.chat.completions.create(
+        model="boli-chat",
+        messages=[{"role": "system", "content": SYSTEM}, *history[-MAX_TURNS:]],
+        max_tokens=300,
+    )
+    answer = res.choices[0].message.content or ""
+    history.append({"role": "assistant", "content": answer})
+    return answer
+
+print(ask("bholi Pokhara jaane plan cha, k k herna milcha?"))
+print(ask("ani bus ma kati ghanta lagcha?"))
+```
+
+JavaScript, with the `client` from step 3:
+
+```js
+const SYSTEM = "You are a helpful assistant for people in Nepal. Always reply in the same language AND script as the user's latest message: English -> English; Romanized Nepali (Nepali in Latin letters) -> Romanized Nepali; a mix -> the same mix in Latin letters. Never switch to Devanagari unless the user writes in Devanagari. Keep replies short."
+const MAX_TURNS = 6 // the last 6 messages
+
+const history = []
+
+async function ask(message) {
+  history.push({ role: "user", content: message })
+  const res = await client.chat.completions.create({
+    model: "boli-chat",
+    messages: [{ role: "system", content: SYSTEM }, ...history.slice(-MAX_TURNS)],
+    max_tokens: 300,
+  })
+  const answer = res.choices[0].message.content ?? ""
+  history.push({ role: "assistant", content: answer })
+  return answer
+}
+
+console.log(await ask("bholi Pokhara jaane plan cha, k k herna milcha?"))
+console.log(await ask("ani bus ma kati ghanta lagcha?"))
+```
+
+`max_tokens` caps each reply, and with it the cost of each call.
+
+## 6. Stream the answer
+
+With `stream` on, the words arrive as they are written, so a chat feels quick. Python:
+
+```python
+stream = client.chat.completions.create(
+    model="boli-chat",
+    messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": "chiya ko barema 2 line lekhdeu"}],
+    stream=True,
+)
+for chunk in stream:
+    if chunk.choices and chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="", flush=True)
+print()
+```
+
+JavaScript:
+
+```js
+const stream = await client.chat.completions.create({
+  model: "boli-chat",
+  messages: [{ role: "system", content: SYSTEM }, { role: "user", content: "chiya ko barema 2 line lekhdeu" }],
+  stream: true,
+})
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content ?? "")
+}
+```
+
+## 7. When something goes wrong
+
+Errors use the OpenAI shape, so the SDK raises its usual exceptions. The ones to handle:
+
+| Status | Code | What to do |
+| --- | --- | --- |
+| 401 | `invalid_api_key` | Check `BOLI_API_KEY`; the key may be revoked. |
+| 402 | `insufficient_quota` | Add credits in the app, then call again. |
+| 429 | `rate_limit_exceeded` | Wait a moment and retry. The limit is <Fact name="rateLimit" /> requests a minute per account. |
+| 503 | `model_unavailable` | The model is not answering right now. Retry after a short wait. |
+
+[Authentication and errors](/docs/authentication) has every error and what it means.
+
+## What it costs
+
+A conversation turn with a short system prompt, a few remembered messages and a short reply is about 600 tokens in and 120 out:
+
+<CostExample input={600} output={120} />
+
+Every request field, including streaming and thinking, is in [Chat completions](/docs/chatcompletions). Prices and limits are on [Models, pricing and limits](/docs/models).

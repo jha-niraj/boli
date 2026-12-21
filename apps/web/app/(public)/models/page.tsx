@@ -170,7 +170,7 @@ export default function ModelsPage() {
                         <li
                             key={r.title}
                             data-reveal={revealStep(i)}
-                            className={cn("flex min-w-0 flex-col rounded-[22px] p-5 ring-1", r.now ? "bg-boli-sky-wash ring-boli-sky-ink/25" : "bg-boli-sand ring-boli-ink/[0.05]")}
+                            className={cn("flex min-w-0 flex-col rounded-[22px] p-5 ring-1", r.now ? "bg-[#f4ece0] ring-[#dccbb2]" : "bg-boli-sand ring-boli-ink/[0.05]")}
                         >
                             <span className="flex items-center justify-between gap-2">
                                 <span aria-hidden className="text-xs tabular-nums text-boli-muted">

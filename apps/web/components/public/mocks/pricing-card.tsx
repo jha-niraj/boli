@@ -28,7 +28,7 @@ export function PricingCard({ className, initial = DEFAULT_PACK }: { className?:
     const millions = millionsFor(pack.credits, BOLI_CHAT.pricePerMillion.output)
     return (
         <div className={cn("w-full min-w-0 max-w-md overflow-hidden rounded-[24px] bg-white font-sans ring-1 ring-boli-line shadow-[0_24px_50px_-34px_rgba(20,40,70,0.45)]", className)}>
-            <div className="grid gap-4 bg-linear-to-b from-boli-sky-wash to-white p-5 sm:p-6">
+            <div className="grid gap-4 bg-linear-to-b from-[#f2e9dc] to-white p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-3">
                     <p className="min-w-0">
                         <span className="text-5xl italic tabular-nums text-boli-ink" style={DISPLAY.number}>

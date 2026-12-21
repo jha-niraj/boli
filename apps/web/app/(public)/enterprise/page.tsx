@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { ArrowRight } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { ScrollArea } from "@repo/ui/components/ui/scroll-area"
+import { cn } from "@repo/ui/lib/utils"
 import { PillButton } from "@repo/brand/pill-button"
 import { DISPLAY } from "@repo/brand/type"
 import { BRAND } from "@repo/boli"
@@ -12,11 +13,15 @@ import { AgreementSection } from "@/components/public/business/agreement"
 import { BUSINESS_FAQ } from "@/components/public/business/business-faq"
 import { FaqSection } from "@/components/public/faq-section"
 import { ProductHero } from "@/components/public/product-hero"
+import { ClaySlot, type ClayPicture } from "@/components/public/clay-slot"
 import { Band, SectionHead } from "@/components/public/section"
 import { ROUTES } from "@/lib/routes"
 import { breadcrumbSchema, enterpriseServiceSchema, faqSchema } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
 import { BANK_POINTS, BILL, PRICE_FAQ, START } from "./_content"
+
+/** A clay picture for "How we start", unset until the file exists: /clay/enterprise-start.webp, 16:10. */
+const START_PICTURE: ClayPicture | undefined = { src: "/clay/enterprise-start.webp", w: 1194, h: 672, alt: "A business owner in a dhaka topi talks through his work with a Boli team member at a laptop, the glowing cube on the table between them" }
 
 /*
  * /enterprise - how we deploy a model for one business and what is on the bill (owner, 2026-12-21,
@@ -149,7 +154,16 @@ export default function EnterprisePage() {
             </Band>
 
             <Band id="start" tone="white" labelledBy="start-title">
-                <SectionHead kicker="How we start" id="start-title" title="One job first." second="More when it earns it." />
+                <div className={cn("grid gap-10 lg:gap-14", START_PICTURE && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center")}>
+                    <SectionHead
+                        kicker="How we start"
+                        id="start-title"
+                        title="One job first."
+                        second="More when it earns it."
+                        lead="You see the model work on your own examples before you sign anything bigger."
+                    />
+                    <ClaySlot picture={START_PICTURE} />
+                </div>
                 <ol className="mt-12 grid gap-x-8 sm:mt-14 sm:grid-cols-2 lg:grid-cols-4">
                     {START.map((s, i) => (
                         <li key={s.title} data-reveal={String(i)} className="min-w-0 border-t-2 border-boli-ink py-5">
@@ -163,7 +177,7 @@ export default function EnterprisePage() {
             </Band>
 
             <AgreementSection tone="ground">
-                <div data-reveal="2" className="mt-12 grid gap-6 rounded-3xl bg-boli-sky-soft p-6 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
+                <div data-reveal="2" className="mt-12 grid gap-6 rounded-3xl bg-[#f4ece0] p-6 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
                     <div className="min-w-0">
                         <h3 className="text-[28px] leading-tight text-boli-ink" style={DISPLAY.h3}>
                             If you are a bank or a finance company

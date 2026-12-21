@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@repo/ui/comp
 import { cn } from '@repo/ui/lib/utils'
 import { KURA } from '@repo/boli'
 import { ROUTES } from '@/lib/navigation'
-import type { ConversationView, KuraBotOption, NeedsYouList } from '@/lib/ai/types'
+import type { BoliModelStatus, ConversationView, KuraBotOption, NeedsYouList } from '@/lib/ai/types'
 import { useKuraChat } from '@/stores/kura-chat.store'
 import { ChatFrame } from './chat-frame'
 import { KuraWelcome } from './kura-welcome'
@@ -60,10 +60,13 @@ function useIsWide(): boolean {
 export function KuraPage({
     initialConversation,
     needsYouPromise,
+    modelStatusPromise,
     bots,
 }: {
     initialConversation: ConversationView | null
     needsYouPromise: Promise<NeedsYouList>
+    /** boli-chat's status from the server's cached health read (the composer's model dot). */
+    modelStatusPromise: Promise<BoliModelStatus>
     /** The workspace's Jawaf bots the person can use (the composer's bot chip). */
     bots: KuraBotOption[]
 }) {
@@ -106,10 +109,16 @@ export function KuraPage({
     // ── Composer ──
     const [draft, setDraft] = useState('')
     const composerRef = useRef<HTMLTextAreaElement | null>(null)
+    // What this page's own turns showed about the model: a reply = live, the resting note = down. It outranks the
+    // server's cached status (up to ~45s old) so the dot never contradicts what just happened.
+    const [turnModel, setTurnModel] = useState<'live' | 'down' | null>(null)
+    const modelHint = note?.kind === 'offline' ? 'down' : turnModel
     /** Send, and put the text back in the box if it got no answer (out of credits, model offline). */
     const sendText = useCallback((text: string) => {
         send(text)
             .then((ok) => {
+                if (ok) setTurnModel('live')
+                else if (useKuraChat.getState().note?.kind === 'offline') setTurnModel('down')
                 if (!ok && useKuraChat.getState().note?.retry === text) setDraft((d) => d || text)
             })
             .catch(() => undefined)
@@ -302,6 +311,8 @@ export function KuraPage({
                                     streaming={streaming}
                                     think={think}
                                     onThink={(on) => update({ think: on })}
+                                    modelStatusPromise={modelStatusPromise}
+                                    modelHint={modelHint}
                                 />
                             </div>
                         </Page>

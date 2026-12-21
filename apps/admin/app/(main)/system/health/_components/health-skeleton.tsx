@@ -10,7 +10,7 @@ export const HEALTH_DESCRIPTION = "The database, logged errors and Jawaf's backg
 export function HealthSkeleton() {
     return (
         <PageSkeleton title={HEALTH_TITLE} description={HEALTH_DESCRIPTION} icon={<HeartPulse />} actions={1}>
-            <StatBandSkeleton count={5} />
+            <StatBandSkeleton count={6} />
             <Skeleton className="h-5 w-48 rounded" />
             <TableSkeleton rows={6} cols={5} />
             <Skeleton className="h-5 w-40 rounded" />
