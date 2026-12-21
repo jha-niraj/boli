@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 import { ArrowRight, Globe, PhoneCall, QrCode, SquareTerminal } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
@@ -43,7 +44,8 @@ const WAYS: readonly { icon: LucideIcon; title: string; line: string; detail: st
     },
 ]
 
-export function Jawaf() {
+/** `art` replaces the pixel pasal: the landing passes its clay shop (`_landing/jawaf-art.tsx`). */
+export function Jawaf({ art }: { art?: ReactNode } = {}) {
     return (
         <Band id="jawaf" labelledBy="jawaf-title">
             <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
@@ -74,9 +76,11 @@ export function Jawaf() {
                 <ArtRoot className="min-w-0 overflow-hidden rounded-3xl border border-boli-line bg-white">
                     <div data-reveal="1">
                         <DhakaStrip tone="sky" scale={1.5} />
-                        <div className="relative w-full" style={{ aspectRatio: vignetteAspect("jawafCounter") }}>
-                            <PixelVignette id="jawafCounter" className="absolute inset-0 block h-full w-full" />
-                        </div>
+                        {art ?? (
+                            <div className="relative w-full" style={{ aspectRatio: vignetteAspect("jawafCounter") }}>
+                                <PixelVignette id="jawafCounter" className="absolute inset-0 block h-full w-full" />
+                            </div>
+                        )}
                         <DhakaStrip tone="sky" scale={1} tile="slim" />
                     </div>
                 </ArtRoot>

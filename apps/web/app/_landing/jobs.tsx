@@ -1,21 +1,19 @@
 import { ArrowDown } from "lucide-react"
-import { ArtRoot } from "@repo/brand/art/art-root"
-import type { VignetteId } from "@repo/brand/art/vignettes/scenes"
-import { PixelVignette, vignetteAspect } from "@repo/brand/art/vignettes/vignette"
-import { DhakaStrip } from "@repo/brand/dhaka-strip"
 import { DISPLAY } from "@repo/brand/type"
 import { Band, revealStep, SectionHead } from "@/components/public/section"
+import type { ClayId } from "./clay"
+import { ClayArt, CLAY_GROUND } from "./clay-art"
 
 /*
  * What a model of your own does all day: one ordinary job per kind of business, drawn as what comes in and what comes
- * out. Answers "what would I even use it for?" before the page explains how. Samples, never customers - the line under
- * the cards says so.
+ * out, with a clay person doing it (owner, 2026-12-21, plan/web/site/landing-clay.md). Samples, never customers - the
+ * line under the cards says so.
  */
-const JOBS: readonly { art: VignetteId; who: string; job: string; comesIn: string; comesOut: string }[] = [
-    { art: "whoStudent", who: "Schools", job: "Sends each parent's message to the right desk.", comesIn: "chhori ko admission ko lagi k k chahinchha?", comesOut: "Admission desk" },
-    { art: "whoShop", who: "Shops", job: "Spots the orders that need a call today.", comesIn: "order gareko 3 din bhayo, ajhai aayena", comesOut: "Late delivery, call back" },
-    { art: "whoStartup", who: "Offices", job: "Turns a stack of bills into rows you can check.", comesIn: "Bill 0412, jamma Rs 11,300, VAT sahit", comesOut: "Total 11,300 / VAT 1,300" },
-    { art: "whoDeveloper", who: "Software teams", job: "Adds Nepali to a product you already sell.", comesIn: "malai yo mahina ko report dekhau", comesOut: "Open the monthly report" },
+const JOBS: readonly { figure: ClayId; who: string; job: string; comesIn: string; comesOut: string }[] = [
+    { figure: "school", who: "Schools", job: "Sends each parent's message to the right desk.", comesIn: "chhori ko admission ko lagi k k chahinchha?", comesOut: "Admission desk" },
+    { figure: "shop", who: "Shops", job: "Spots the orders that need a call today.", comesIn: "order gareko 3 din bhayo, ajhai aayena", comesOut: "Late delivery, call back" },
+    { figure: "finance", who: "Offices", job: "Turns a stack of bills into rows you can check.", comesIn: "Bill 0412, jamma Rs 11,300, VAT sahit", comesOut: "Total 11,300 / VAT 1,300" },
+    { figure: "developer", who: "Software teams", job: "Adds Nepali to a product you already sell.", comesIn: "malai yo mahina ko report dekhau", comesOut: "Open the monthly report" },
 ]
 
 export function Jobs() {
@@ -25,12 +23,9 @@ export function Jobs() {
             <ul className="mt-12 grid gap-3 sm:mt-14 sm:grid-cols-2 lg:grid-cols-4">
                 {JOBS.map((j, i) => (
                     <li key={j.who} data-reveal={revealStep(i)} className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-boli-line bg-boli-ground">
-                        <ArtRoot className="bg-white">
-                            <DhakaStrip tone="sky" scale={1.5} />
-                            <div className="relative w-full" style={{ aspectRatio: vignetteAspect(j.art) }}>
-                                <PixelVignette id={j.art} className="absolute inset-0 block h-full w-full" />
-                            </div>
-                        </ArtRoot>
+                        <div className="aspect-[4/4.4] overflow-hidden" style={{ background: CLAY_GROUND }}>
+                            <ClayArt id={j.figure} className="h-full" />
+                        </div>
                         <div className="flex flex-1 flex-col gap-2 p-5">
                             <h3 className="text-2xl leading-tight text-boli-ink" style={DISPLAY.card}>
                                 {j.who}

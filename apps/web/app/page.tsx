@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { ArrowRight } from "lucide-react"
 import { AppLink } from "@repo/ui/components/app-link"
 import { BRAND } from "@repo/boli"
-import { JsonLd } from "@/components/json-ld"
 import { AgreementSection } from "@/components/public/business/agreement"
 import { BUSINESS_FAQ } from "@/components/public/business/business-faq"
 import { DeployOptions } from "@/components/public/business/deploy-options"
@@ -15,23 +14,27 @@ import { SKY_DECORATION } from "@/components/public/tokens"
 import { ROUTES } from "@/lib/routes"
 import { faqSchema, serviceSchemas } from "@/lib/schema"
 import { pageMeta } from "@/lib/seo"
+import { JsonLd } from "@/components/json-ld"
 import { CodeSection } from "./_landing/code-section"
-import { CtaBand } from "./_landing/cta-band"
-import { Hero } from "./_landing/hero"
 import { HowItWorks } from "./_landing/how-it-works"
 import { Jawaf } from "./_landing/jawaf"
-import { Jobs } from "./_landing/jobs"
-import { Pricing } from "./_landing/pricing"
 import { Story } from "./_landing/story"
-import { Yours } from "./_landing/yours"
+import { BottomBar } from "./_landing/bottom-bar"
+import { ClayArt, CLAY_GROUND } from "./_landing/clay-art"
+import { ClayClose } from "./_landing/close"
+import { ClayHero } from "./_landing/hero"
+import { ClayJawafArt } from "./_landing/jawaf-art"
+import { Jobs } from "./_landing/jobs"
+import { Journey } from "./_landing/journey"
+import { TwoDoorPricing } from "./_landing/pricing"
 
 /*
- * The landing page, told from a business's side (owner, 2026-12-21, plan/web/site/business-story.md). What we do for you
- * (hero, jobs) -> how: tune, deploy, keep it running -> where it runs -> the products, Jawaf first and the chat last ->
- * how Nepal types -> Jawaf -> what we put in writing -> then the developer's door: the API, a key in a minute ->
- * pricing with the Enterprise page -> questions -> talk to us. Every section title is two lines with an italic second.
- * Bands alternate after the sky hero: white, ground, and so on to the CTA. Light only. Server Components except the
- * art reveals, the pinned steps, the key steps, the product slices, the pricing switch, the FAQ and the code tabs.
+ * The landing page, told from a business's side (owner, 2026-12-21; plan/web/site/business-story.md for the story,
+ * plan/web/site/landing-clay.md for the look). The clay valley hero, alive -> the everyday jobs with clay people ->
+ * what we do, told by one model card that changes as you scroll -> where it runs -> the products -> why Boli ->
+ * Jawaf in its clay shop -> what we put in writing -> the developer's door: the API, a key in a minute -> pricing as
+ * two doors with a month estimate -> questions -> the close with the owner holding his model; a bar with the one ask
+ * stays at the bottom. Warm and light, Fraunces headings; the pictures are webp in public/clay.
  */
 export const metadata: Metadata = pageMeta({ title: `${BRAND.name} - ${BRAND.tagline}`, absoluteTitle: true, description: BRAND.description, path: "/" })
 
@@ -43,10 +46,10 @@ export default function LandingPage() {
     return (
         <PublicShell>
             <JsonLd data={[...serviceSchemas(), faqSchema(QUESTIONS.map((f) => ({ q: f.q, a: typeof f.a === "string" ? f.a : "" })).filter((f) => f.a))]} />
-            <Hero />
+            <ClayHero />
             <DhakaBand />
             <Jobs />
-            <Yours />
+            <Journey />
             <Band id="where" tone="white" labelledBy="where-title">
                 <SectionHead kicker="Where it runs" id="where-title" title="Our machines or yours." second="You choose who holds the keys." />
                 <DeployOptions className="mt-12 sm:mt-14" />
@@ -59,11 +62,17 @@ export default function LandingPage() {
                 <ProductCards className="mt-12 sm:mt-14" />
             </Band>
             <Story />
-            <Jawaf />
-            <AgreementSection />
+            <Jawaf art={<ClayJawafArt />} />
+            <AgreementSection
+                aside={
+                    <div data-reveal="2" className="mt-8 hidden max-w-[18rem] overflow-hidden rounded-3xl lg:block" style={{ background: CLAY_GROUND }}>
+                        <ClayArt id="guide" />
+                    </div>
+                }
+            />
             <CodeSection />
             <HowItWorks />
-            <Pricing />
+            <TwoDoorPricing />
             <Band id="faq" tone="white" labelledBy="faq-title">
                 <FaqSection
                     items={QUESTIONS}
@@ -71,13 +80,8 @@ export default function LandingPage() {
                     contact={{ label: "Ask us about your business", href: ROUTES.contactAbout("Enterprise") }}
                 />
             </Band>
-            <CtaBand
-                title="Tell us one job"
-                second="you would hand over today."
-                line="Write it the way you would explain it to a new colleague. We will tell you whether a small model can do it."
-                primary={{ label: "Tell us about your business", href: ROUTES.contactAbout("Enterprise") }}
-                secondary={{ label: "See how it is priced", href: ROUTES.enterprise }}
-            />
+            <ClayClose />
+            <BottomBar />
         </PublicShell>
     )
 }

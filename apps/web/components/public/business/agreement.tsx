@@ -11,20 +11,22 @@ import { Band, Lead, SectionHead, revealStep } from "@/components/public/section
  * These are commitments, so each must be one the owner is ready to sign. No certificates, no uptime figure and no
  * customer names - there are none yet. The lines stay empty: nobody has signed this drawing.
  */
-const CLAUSES: readonly { title: string; line: string }[] = [
+export const CLAUSES: readonly { title: string; line: string }[] = [
     { title: "Your data trains only your model", line: "We use it for your work and for nothing else. No other customer's model learns from it." },
     { title: "You know what is running", line: "The open model we started from, its licence, and which version is live." },
     { title: "Your people stay in charge", line: "You decide what it may do alone, and what waits for a person." },
     { title: "You can leave with it", line: "The tuned model and your data go with you. The base model is open, so another team can run it." },
 ]
 
-export function AgreementSection({ tone = "white", children }: { tone?: "ground" | "white"; children?: ReactNode }) {
+/** `aside` sits under the lead in the left column (the /new preview puts a clay figure there). */
+export function AgreementSection({ tone = "white", aside, children }: { tone?: "ground" | "white"; aside?: ReactNode; children?: ReactNode }) {
     return (
         <Band id="promises" tone={tone} labelledBy="promises-title">
             <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
                 <div className="min-w-0 self-start lg:sticky lg:top-28">
                     <SectionHead kicker="What we put in writing" id="promises-title" title="A model of your own" second="should belong to you." titleClassName="sm:text-[48px]" />
                     <Lead className="max-w-sm">So we write it down before any work starts, in words you do not need a lawyer to read.</Lead>
+                    {aside}
                 </div>
                 <div data-reveal="1" className="min-w-0 overflow-hidden rounded-[22px] border border-boli-ink/10 bg-white shadow-[0_30px_60px_-40px_rgba(20,40,70,0.4)]">
                     <ArtRoot>

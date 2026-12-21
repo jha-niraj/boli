@@ -14,3 +14,8 @@
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
   Access-Control-Allow-Origin: *
+
+# The landing's clay pictures and hero clips (plan/web/site/landing-clay.md). Not content-hashed: a day in the browser
+# and a week at the edge, so a replaced file shows within a day. The clips play once per visit and are worth keeping.
+/clay/*
+  Cache-Control: public, max-age=86400, s-maxage=604800
