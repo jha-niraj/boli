@@ -100,7 +100,7 @@ Every time you want staging to have a model (two terminal tabs). The key is the 
 which is the same value as staging's `LLAMA_API_KEY` (checked), so nobody can use the servers without it:
 
 ```bash
-LLAMA_API_KEY="$(cat ~/.config/boli/api_key)" llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 8192 --port 8080 --jinja --reasoning auto
+LLAMA_API_KEY="$(cat ~/.config/boli/api_key)" llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 16384 --port 8080 --jinja --reasoning auto
 cloudflared tunnel --config ~/.cloudflared/boli-mac.yml run boli-mac
 ```
 

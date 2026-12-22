@@ -16,7 +16,7 @@ import { loadBot } from "./bots"
 /**
  * Small reads for Kura's Jawaf tools (plan/main/kura/kura-tools.md task 3). Every query filters by the workspace AND the
  * bot (the caller passes a bot it already checked belongs to the workspace and the person can use). Reads only; each
- * returns a few short rows plus the total, never a full list - the answers go into a 4B model's 8192-token context.
+ * returns a few short rows plus the total, never a full list - the answers go into a 4B model's 16,384-token context.
  * The Jawaf screens keep their own fuller reads (inbox.ts, insights.ts, knowledge.ts); this file never changes them.
  */
 

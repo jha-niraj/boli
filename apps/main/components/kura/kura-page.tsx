@@ -15,7 +15,7 @@ import { ChatFrame } from './chat-frame'
 import { KuraWelcome } from './kura-welcome'
 import { ChatMessage } from './chat-message'
 import { ChatComposer } from './chat-composer'
-import { KuraNote } from './kura-states'
+import { isLongChat, KuraNote, LongChatNote } from './kura-states'
 import { SettingsPanel } from './settings-panel'
 import { CodePanel } from './code-panel'
 import { SideBodiesView, SideColumn, SideTabsStrip, type SideBodies, type SideTab } from './side-column'
@@ -105,6 +105,8 @@ export function KuraPage({
     const think = ready ? settings.think : initialConversation?.settings.think ?? false
     const streaming = status === 'streaming'
     const showWelcome = !loadingConversation && messages.length === 0 && !conversationId
+    // Task 18: a quiet line offering a new chat once this one is long (kura-states.tsx).
+    const longChat = useMemo(() => isLongChat(messages), [messages])
 
     // ── Composer ──
     const [draft, setDraft] = useState('')
@@ -302,6 +304,7 @@ export function KuraPage({
                                     )}
                                 </ScrollArea>
                                 {note && <KuraNote note={note} onRetry={note.retry ? retry : undefined} onDismiss={() => useKuraChat.getState().setNote(null)} />}
+                                {!note && longChat && !loadingConversation && <LongChatNote onNewChat={startNew} busy={streaming} />}
                                 <ChatComposer
                                     ref={composerRef}
                                     value={draft}

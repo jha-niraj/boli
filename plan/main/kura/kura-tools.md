@@ -450,3 +450,130 @@ was seen, the fix if any.
   Add note and Mark done buttons as normal pills; the cancel card itself was not opened again).
 - [-] Not tried: Think on, a note on a contact, a follow-up "done" card, the question card (choose_bot with 2+ bots), an
   open card at 390px - all tried in T11 (2026-12-17).
+
+## Round 4 (owner, 2026-12-22): staging pass, context like Saathi, memory, platform tools, acting not asking
+
+Owner's picks (picker, 2026-12-22): Kura tools first, then Jawaf voice. Kura: "Staging pass + fixes", "Stop it asking
+first", "Bigger context (16k)", "New tools beyond Jawaf", and "learn from this gurukul chat ... how we are handling this
+context thing ... and implement it here". Context: running summary, long-chat banner, memory preferences AND recall by
+meaning. Memory: saved only through a "Remember this?" card; two scopes, mine and the workspace's; edited in
+**Settings > Kura memory**. Platform tools (read-only): credits and usage, API keys ("never stored on our server ... count
+it can show ... creation ... from the page itself"), billing and payments, bot status. Web search: **Exa stays** as is
+for now (owner: "keep the exa for now ... we will see"). Plan: lead writes, 3 agents build, lead typechecks, evals and
+walks staging.
+
+### What we take from gurukulhq's Saathi (read 2026-12-22)
+
+- `apps/main/lib/ai/saathi/conversation-summary.ts`: a request sends a running SUMMARY plus only the last 3 exchanges
+  word for word. Summary lines come free from each tool's `_summary` ("Read 12 bookings for tomorrow") and from an
+  optional hidden note the model adds at the end of its reply (cut from the stream); a turn with neither gets "Asked:
+  ...". Past 40 lines the oldest merge into one `earlier` paragraph (one short model call, metered). A long-chat banner
+  after 60 turns or 40k conversation tokens.
+- `apps/main/lib/ai/memory/memory.ts`: memories in one table, two scopes (`user` = a person's preferences, theirs alone;
+  `school` = shared rules, curated by holders of a permission). A person's preferences and the PINNED shared ones go into
+  every prompt; the rest are recalled by meaning (embeddings) when relevant. Records always win over a memory.
+- Boli differences: the model is a 4B on 16k (not Claude on 200k), so the summary is the main saving, the note must be
+  short and optional, the merge runs on boli-chat, and memories reach the model in the LATE context block (AGENTS.md 12:
+  the frozen prefix never changes per person).
+
+- [x] **15. Context 16k on the Mac.**
+  - Verified: lead 2026-12-22. llama-server restarted with `-c 16384` (log: `n_slots = 4, n_ctx_slot = 16384,
+    kv_unified = 'true'`); bench (no prompt cache, thinking off): 8k server 2,659-token prompt 951 tok/s, 29 tok/s out;
+    16k server same prompt 904-918 tok/s, 24-25 tok/s out; a 10,579-token prompt (impossible before) 850 tok/s (~12 s), 23
+    tok/s out; memory footprint 621 MB -> 649 MB on a 16 GB Mac. Tunnel still 401 without a key (up). Kept.
+- [x] **16. 16k everywhere** (lead) - `BOLI_CHAT.contextTokens` 16384 (packages/boli), the errors text, comments in
+  route.ts / system-prompt.ts / tool-specs.ts / tools-web.ts / kura-reads.ts / voice review.ts, docs/deploy.md and
+  docs/inference start commands, the public web FAQs (content source, then regenerate), /design badge.
+  - Acceptance: grep for 8192 / 8,192 finds only history (plans, bench notes, the credits doc example re-priced).
+  - Verified: lead 2026-12-22. `BOLI_CHAT.contextTokens` 16384 (every page that prints it follows: /models, /kura, docs, llms.txt, design); errors.ts text; start commands in packages/ai/src/boli.ts, docs/deploy.md, docs/inference 01 / 03 / README; credits doc example re-priced (15,360 + 1,024 = 36,864 µcr); voice review keeps 30,000 transcript characters; web content regenerated; comments in route / system-prompt / tool-specs / tools-web / kura-reads. grep 8192 / 8,192 in apps + packages: none. Left on purpose: docs/inference/04-hosting-options.md (a 2-CPU container example).
+- [ ] **17. Running summary + last 3 exchanges** (agent A) - `ai_conversations.summary` jsonb (additive SQL
+  `packages/db/scripts/kura-summary.sql`), lines from each tool's `_summary` + an optional hidden `<kura-note>` (cut from
+  the stream and from the saved text), "Asked: ..." otherwise; `buildHistory` sends the summary block + the last 3
+  exchanges (cards / records parts of those kept), older turns only as lines; past 40 lines the oldest merge on boli-chat
+  (metered as Kura usage). A refresh and an old chat without a summary still work (built from the stored rows once).
+  - Acceptance: a 20-turn chat's request stays near the size of turn 4 (dev log prints prompt tokens per turn);
+    "row 2 of that list" still works after the list scrolled out of the 3 exchanges.
+  - Done in code (2026-12-22), not yet checked: NEW `apps/main/lib/ai/summary.ts` (types, `NoteFilter` for a tag split
+    across chunks, `cutNote` / `stripNotes`, `stepSummary`, `addTurn`, `summaryFromRows` for old chats, `summaryBlock`,
+    `mergeOldest`); `packages/db/src/schema/ai.ts` `summary` jsonb + `KuraConversationSummary`; NEW
+    `packages/db/scripts/kura-summary.sql` (NOT run yet); `conversations.ts` (`conversationRows` reads `summary`;
+    `buildHistory` keeps the last 3 exchanges, returns `{ messages, keptFrom }`, the token guard stays as a safety net);
+    `turn.ts` (note cut from the stream, the stored text and the stored model messages; `steps` + `note` returned);
+    `route.ts` (summary block in this turn's late context message, before the context so the reply-script line stays
+    last - the stored `context` stays without it; the user row's `created_at` set to the turn time so lines of kept
+    turns are not repeated; summary saved in the same batch as the reply; merge past 40 lines awaited after `usage`,
+    charged via `chargeInference` source kura on the chat; dev log `[kura] turn` with prompt tokens, kept messages,
+    summary lines sent / total, turns); `packages/ai/src/index.ts` re-exports `generateText`; `_summary` added in
+    tools.ts / tools-jawaf.ts / tools-change.ts / tools-web.ts, and `showCard` (tool-kit.ts) writes "Proposed: <title> -
+    <first facts>" for every card. A pressed card adds "Done: ..." / "Not done: ..." (or "<card>: <answer>").
+    Decisions: `_summary` is stripped before the model (`toModelOutput` drops every `_` key: the model has the data, the
+    line would only cost tokens); tools without `_summary` (memory, platform) get a line read off their card or list.
+    The note IS in the frozen prompt as one optional line; if the eval (task 21) shows the 4B writing it often or
+    leaking it, delete that one line in system-prompt.ts - the filter stays harmless. "Row N" keeps working: the route
+    still reads lists from EVERY stored reply (`listsFromParts`), independent of the 3-exchange window, and the summary
+    line ("Showed 4 bookings, tomorrow (X)") tells the model the list exists.
+- [ ] **18. Long-chat banner** (agent A) - after 60 turns or ~24k conversation tokens a quiet line above the composer:
+  "This chat is long. A new chat starts fresh; Kura keeps what it remembers." + New chat.
+  - Done in code (2026-12-22), not yet checked: `components/kura/kura-states.tsx` (`isLongChat`: 60 user turns, or
+    ~24k tokens of what was said and shown - text, lists, cards, outcomes; thinking not counted - worked out in the
+    browser from the loaded messages, no new frame; `LongChatNote`: one `text-xs` line + an outline "New chat" Button
+    with a plus, light and dark), shown in `kura-page.tsx` above the composer when no other note is up; New chat runs
+    the page's own `startNew`.
+- [ ] **19. Memory** (agent B) - `kura_memory` (workspace_id, scope user|workspace, user_id for user scope, text,
+  kind preference|fact|rule, pinned, embedding vector(1024) BGE-M3 via Jawaf's `embedTexts`, status active|forgotten,
+  created_by, timestamps; additive SQL `packages/db/scripts/kura-memory.sql`). `remember` tool -> "Remember this?" card
+  (scope shown; workspace scope only for owners / admins, members get "ask an admin") -> pressed -> saved + embedded;
+  `forget` via card too. Every turn's LATE context: the person's preferences + the workspace's pinned memories (capped);
+  `recall_memory { query }` read tool for the rest by meaning (top 5, scope-filtered). Records win: a memory never
+  overrides a tool result. **Settings > Kura memory** page: two lists (Mine / Workspace), add, edit, pin, forget; owners
+  and admins edit workspace ones, members read them.
+  - Acceptance: "always reply to me in Romanized" -> card -> press -> a new chat in English still gets Romanized replies;
+    a workspace fact recalled by meaning in another person's chat; another workspace's memory never readable.
+  - Done in code (2026-12-22), not yet checked: agent B. Files: `packages/db/src/schema/kura-memory.ts` (exported from
+    `schema/index.ts`), `packages/db/scripts/kura-memory.sql` (NOT run yet: the lead runs it on staging, twice),
+    `apps/main/lib/ai/memory.ts` (load / recall / list / save / edit / forget, every query by workspace id, user scope also
+    by user id), `lib/ai/tools-memory.ts` (remember, recall_memory, forget_memory), `lib/ai/actions-memory.ts`
+    (memory.save, memory.forget, registered in actions.ts), small additive edits in `tool-specs.ts` (3 specs, in order
+    and in BOTH Normal and bot sets, KURA_TOOLS_TOKENS +200), `tools.ts` (labels + spread), `system-prompt.ts` (one rule
+    line), `context.ts` (`memory` field), `app/api/ai/chat/route.ts` (loads the block after a press, before the context),
+    Settings: `app/(main)/settings/kuramemory/{page,loading,kura-memory-view}.tsx`, `settings-nav.tsx` entry,
+    `KuraMemorySkeleton`, `ROUTES.settingsKuraMemory` (`/settings/kuramemory`), `actions/kura-memory.action.ts`,
+    `schemas/kura-memory.ts`, `types/kura-memory.ts`; eval cases m1-m6 in `scripts/kura-tools-eval.mts`.
+  - Decisions: Boli has no "admin" role (WORKSPACE_ROLES is owner | member), so workspace memory is curated by the owner
+    OR a member whose Jawaf level is `manage` (`canCurateWorkspaceMemory`); everyone with Kura reads it. Anyone else asking
+    to remember for the workspace gets a plain problem line (no card) plus an offer to keep it for them alone. Saved from
+    a card: a workspace RULE is pinned (in every chat), a workspace fact is not (recalled by meaning); Settings has a pin
+    switch. The late block: up to 12 preferences + 12 pinned, 2,000 characters (~600 tokens), preferences first; empty =
+    no block at all. Same words in the same scope are not saved twice (the old row is touched). Forget = status
+    `forgotten`. Embedding (`@/lib/jawaf/embed` `embedOne`, BGE-M3 via JAWAF_EMBED_PROVIDER) runs inline after the save,
+    best effort; a missing one is backfilled on the next recall, and recall falls back to a text match without
+    embeddings. Recall: top 5, cosine >= 0.35. Embeddings are not metered (Jawaf's indexer does not meter them either).
+  - Watch: the per-turn context is stored with each user message and replayed by `buildHistory`, so the memory block
+    rides again in every replayed exchange (agent A's last-3-exchanges cut bounds it). Lead: scoped typecheck, run the SQL,
+    eval m1-m6, the acceptance walk.
+- [ ] **20. Platform tools** (agent C) - read-only, Normal mode and bot mode: `account { show: credits|usage|payments|
+  plan|keys }` (balance, spend by product with its window, recent payments with Expired shown, plan; API keys: count,
+  names, last used, never a secret, creating or revoking = a link to /keys) and `bot_status` (live / draft, public link,
+  QR, the share checklist's missing items) - each with `_summary` lines and records parts; eval prompts added.
+  - Acceptance: each answered once on localhost and matches the database / the page.
+  - Done in code (2026-12-22), not yet checked: `apps/main/lib/ai/tools-platform.ts` (new: `account`, `bot_status`),
+    specs + `KURA_ACCOUNT_SHOWS` in tool-specs.ts (in KURA_TOOL_ORDER after the memory tools, in BOTH KURA_TOOLS_NORMAL
+    and KURA_TOOLS_BOT; `KURA_TOOLS_TOKENS` + 200, an estimate - re-measure with `--tokens`), labels + spread in
+    tools.ts, two rule lines in system-prompt.ts, eval p1-p9 in scripts/kura-tools-eval.mts. Decisions: `window` reuses
+    KURA_WINDOWS (yesterday works too), usage defaults to 30d, every result names its window and zero is said as zero;
+    access mirrors the pages: credits and usage any member (Home shows them; Billing link only for the owner, Usage link
+    only with API access, else Home), payments and plan owner only (/billing is owner only), keys need API access (/keys);
+    bot_status goes through `botFor` (chip, only bot, else choose_bot). Usage = Kura + API from inference_request by
+    source, Jawaf from jawaf_message assistant rows (as Home); voice call costs (Sarvam, USD) are not in it. Payments:
+    own lean read (newest 10, every kind, not only credits) with `displayPaymentStatus` -> Expired after 30 min. Plan:
+    `findWorkspaceAccount` + `effectivePlan` (a read never creates an account). Keys: name, created, last used, revoked -
+    never the key, hash or prefix; no keys = one row "No API keys yet" so the Open API keys button still shows. Bot:
+    `loadBot` + `shareState` (the Share page's checklist), public link and QR poster as url rows from `jawafPublicUrl`
+    (SITE.url, never a domain). Links are the records part's `all` button (Open Billing / Usage / API keys / Share, See
+    plans = `/billing?tab=plans`). Every result has `_summary`.
+- [x] **21. Act, don't ask** (lead, after 17-20) - eval on the final tool set; fix c1 / c7 / c8 / "move the first
+  booking" asking first in code (open the card or form at once with what is known), target 90%+ at 0.2.
+  - Verified: lead 2026-12-22. `apps/main/lib/ai/intent.ts` (pure, no model call, like Saathi tool-select): `kuraIntent` = remember | act | free from the typed words (English, Romanized, Devanagari); the FIRST step of a turn gets `toolChoice: required` for act / remember (llama-server honours it: tested by curl, the model then called remember with the right args), remember offers only that tool; a press is never forced. Server-side corrections from the person's words: `saidBookingDay` (bholi -> tomorrow) and `saidCalls` (कल -> call channel). `preferredReplyScript`: a saved reply-language preference wins over the per-message script guess (browser: "Always reply to me in Romanized Nepali" saved, then an English "What did I spend this week?" in a NEW chat was answered "Timi le yas hafte 0.55 credits kharcha gareko ho."). Window words ("week", "this_month") accepted and mapped in tool-specs.ts (browser: the read had failed on "week" and the reply told the person to "use 7d"). Eval at 0.2, 15 tools: before 52/66 (78.8%; remember 0/4); after 63/66 (95.5%) and 62/66 (93.9%) on two runs; chit-chat 4/4; left: c2 c5 c7 list the records first when no list is on screen (right without a list). Scoped tsc exit 0.
+- [ ] **22. Staging pass** (lead, after the owner deploys) - every tool, card, quick look, memory, platform tool, the
+  summary across a long chat, 390px; fixes; plan updated.
+- [ ] **23. Lead: scoped typecheck, one browser pass on localhost, commit via the picker.**

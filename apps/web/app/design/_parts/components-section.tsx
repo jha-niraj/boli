@@ -156,7 +156,7 @@ export function ComponentsSection({ n = "04" }: { n?: string }) {
                         <QuietBadge tone="outline">{BOLI_CHAT.id}</QuietBadge>
                         <QuietBadge tone="live">Model online</QuietBadge>
                         <QuietBadge tone="ink">New</QuietBadge>
-                        <QuietBadge tone="outline">8,192 context</QuietBadge>
+                        <QuietBadge tone="outline">{BOLI_CHAT.contextTokens.toLocaleString("en-US")} context</QuietBadge>
                     </div>
                 </Panel>
             </div>

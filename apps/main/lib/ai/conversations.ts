@@ -9,6 +9,7 @@ import { getBalanceMicro } from '@/lib/platform/credits'
 import { asParts } from './parts'
 import { publicCard, type KuraPart } from './protocol'
 import { asKuraSettings } from './settings'
+import { KEEP_EXCHANGES } from './summary'
 import { KURA_DISLIKE_REASONS, type ChatViewMessage, type ConversationRow, type ConversationView, type KuraDislikeReason, type NeedsYouItem, type NeedsYouList } from './types'
 
 /**
@@ -29,16 +30,16 @@ export async function listConversationsFor(userId: string, workspaceId: string):
 
 export type MessageRow = typeof aiMessages.$inferSelect
 
-export async function conversationRows(userId: string, workspaceId: string, conversationId: string): Promise<{ title: string; settings: unknown; botId: string | null; rows: MessageRow[] } | null> {
+export async function conversationRows(userId: string, workspaceId: string, conversationId: string): Promise<{ title: string; settings: unknown; botId: string | null; summary: unknown; rows: MessageRow[] } | null> {
     const [conv, rows] = await db.batch([
-        db.select({ title: aiConversations.title, settings: aiConversations.settings, botId: aiConversations.botId }).from(aiConversations)
+        db.select({ title: aiConversations.title, settings: aiConversations.settings, botId: aiConversations.botId, summary: aiConversations.summary }).from(aiConversations)
             .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId), eq(aiConversations.workspaceId, workspaceId))).limit(1),
         db.select().from(aiMessages)
             .where(and(eq(aiMessages.conversationId, conversationId), eq(aiMessages.userId, userId)))
             .orderBy(asc(aiMessages.createdAt)),
     ])
     const c = conv[0]
-    return c ? { title: c.title, settings: c.settings, botId: c.botId, rows } : null
+    return c ? { title: c.title, settings: c.settings, botId: c.botId, summary: c.summary, rows } : null
 }
 
 export function toView(rows: MessageRow[]): ChatViewMessage[] {
@@ -80,16 +81,23 @@ const storedMessages = z.array(modelMessageSchema)
 
 /**
  * The model history, rebuilt from stored rows: each user message with its own context block after it (a late system
- * message, replayed unchanged so the cached prefix never moves), each assistant turn replayed from the provider-shaped
- * messages stored with it (tool calls and results included, byte for byte), or its text for an older row. Thinking is
- * never replayed.
+ * message, replayed unchanged), each assistant turn replayed from the provider-shaped messages stored with it (tool calls
+ * and results included, byte for byte), or its text for an older row. Thinking is never replayed.
  *
- * Kept inside the model's context window: whole rows drop from the oldest end, so the frozen start (`fixedTokens`: the
- * instructions and the tools), the history, this turn's message and context and the reply budget fit.
+ * Only the LAST `KEEP_EXCHANGES` exchanges go word for word (task 17); older turns reach the model only as lines of the
+ * running summary (lib/ai/summary.ts), which the route puts in this turn's late context. `keptFrom` is the first kept
+ * user message's time, so the summary block lists only what happened before it.
+ *
+ * Safety net: the kept rows still have to fit the model's context window. Whole rows drop from the oldest end, so the
+ * frozen start (`fixedTokens`: the instructions and the tools), the history, this turn's message, context and summary
+ * (`turnTokens`) and the reply budget fit.
  */
-export function buildHistory(rows: MessageRow[], budget: { fixedTokens: number; turnTokens: number; maxTokens: number }): ModelMessage[] {
-    const units: { messages: ModelMessage[]; tokens: number }[] = []
-    for (const r of rows) {
+export function buildHistory(rows: MessageRow[], budget: { fixedTokens: number; turnTokens: number; maxTokens: number }): { messages: ModelMessage[]; keptFrom: Date | null } {
+    // The window: from the KEEP_EXCHANGES-th last user message on.
+    const userAt = rows.flatMap((r, i) => (r.role === 'user' ? [i] : []))
+    const windowStart = userAt.length > KEEP_EXCHANGES ? userAt[userAt.length - KEEP_EXCHANGES]! : 0
+    const units: { messages: ModelMessage[]; tokens: number; at: Date | null }[] = []
+    for (const r of rows.slice(windowStart)) {
         let messages: ModelMessage[]
         if (r.role === 'user') {
             messages = [{ role: 'user', content: r.content }]
@@ -100,21 +108,24 @@ export function buildHistory(rows: MessageRow[], budget: { fixedTokens: number; 
             else if (r.content.trim()) messages = [{ role: 'assistant', content: r.content }]
             else continue
         }
-        units.push({ messages, tokens: estimateTokens(JSON.stringify(messages)) + 4 * messages.length })
+        units.push({ messages, tokens: estimateTokens(JSON.stringify(messages)) + 4 * messages.length, at: r.role === 'user' ? r.createdAt : null })
     }
     let room = BOLI_CHAT.contextTokens - budget.maxTokens - budget.fixedTokens - budget.turnTokens - 64
     const kept: ModelMessage[] = []
+    let keptFrom: Date | null = null
     for (let i = units.length - 1; i >= 0 && room > 0; i--) {
         const u = units[i]!
         if (u.tokens > room) break
         room -= u.tokens
         kept.unshift(...u.messages)
+        if (u.at) keptFrom = u.at
     }
     // Start on a user turn. A context block must be followed by the reply (a failed turn stored none): drop it otherwise,
     // then never put two user turns side by side.
     while (kept[0] && kept[0].role !== 'user') kept.shift()
     const noOrphans = kept.filter((m, i) => m.role !== 'system' || (kept[i + 1] !== undefined && kept[i + 1]!.role !== 'user'))
-    return noOrphans.filter((m, i) => !(m.role === 'user' && noOrphans[i + 1]?.role === 'user'))
+    const messages = noOrphans.filter((m, i) => !(m.role === 'user' && noOrphans[i + 1]?.role === 'user'))
+    return { messages, keptFrom: messages.length ? keptFrom : null }
 }
 
 // ─── Needs you (cheap reads, no model call) ───────────────────────────────────

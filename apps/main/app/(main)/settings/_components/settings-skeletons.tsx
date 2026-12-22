@@ -102,3 +102,13 @@ export function AccountsSkeleton() {
         </div>
     )
 }
+
+/** Kura memory: Just you (rows with Edit / Forget), then The whole workspace (its Add button on the heading row). */
+export function KuraMemorySkeleton() {
+    return (
+        <div className="flex w-full flex-col gap-3">
+            <SectionRowsSkeleton rows={3} controls="button" />
+            <SectionRowsSkeleton rows={3} controls="button" />
+        </div>
+    )
+}

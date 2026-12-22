@@ -17,11 +17,14 @@ import { isTypedYes, openCardOf, pressReply, type PressReply } from '@/lib/ai/ca
 import { runApproved, type ActionResultView } from '@/lib/ai/actions'
 import { kuraBotsFor } from '@/lib/ai/bots'
 import { turnContext } from '@/lib/ai/context'
+import { loadPromptMemory, memoryBlock } from '@/lib/ai/memory'
 import { KURA_TOOL_RULES } from '@/lib/ai/system-prompt'
 import { buildTools } from '@/lib/ai/tools'
 import { listsFromParts } from '@/lib/ai/tool-kit'
 import { detectScript, scriptInstruction } from '@repo/jawaf/script'
 import { runKuraTurn } from '@/lib/ai/turn'
+import { kuraIntent, preferredReplyScript } from '@/lib/ai/intent'
+import { addTurn, asSummary, mergeOldest, MAX_LINES, summaryBlock, summaryFromRows, type KuraConversationSummary } from '@/lib/ai/summary'
 import { encodeFrame, type KuraBotRef, type KuraCard, type KuraErrorCode, type KuraFrame, type KuraPart, type KuraUsage } from '@/lib/ai/protocol'
 import type { KuraBotOption } from '@/lib/ai/types'
 import { kuraChatBodySchema } from '@/schemas/kura-chat'
@@ -58,7 +61,7 @@ const API_ERROR_CODE: Record<KuraErrorCode, string> = {
     unknown: 'server_error',
 }
 
-/** Steps a turn may take (tool rounds + the answer). Small: a 4B model, an 8192-token context. */
+/** Steps a turn may take (tool rounds + the answer). Small: a 4B model, a 16,384-token context. */
 const MAX_STEPS = 5
 /** The tool list's size as the model sees it (lib/ai/tool-specs.ts measures it). */
 const TOOLS_TOKENS = KURA_TOOLS_TOKENS
@@ -66,6 +69,7 @@ const TOOLS_TOKENS = KURA_TOOLS_TOKENS
 const PAGE = 'Kura chat'
 
 const ref = (b: KuraBotOption | null): KuraBotRef | null => (b ? { id: b.id, name: b.name } : null)
+const isDev = process.env.NODE_ENV !== 'production'
 
 /** What the person last typed (a press stores `[I pressed ...]`; its `display` is the button). */
 function lastTypedText(rows: { role: string; content: string; display: string | null }[]): string {
@@ -168,7 +172,15 @@ export async function POST(req: Request): Promise<Response> {
     const plainEnglish = script === 'english' && !!scriptInfo && scriptInfo.romanizedShare === 0 && (typedText?.match(/[a-z]+/gi)?.length ?? 0) >= 3
     // Romanized: their own words are the example to match (a description alone lost to English tool results, build 3).
     const romanizedExample = script === 'romanized' && typedText ? ` Write it in Latin letters the way they wrote: "${typedText.replace(/\s+/g, ' ').trim().slice(0, 80)}".` : ''
-    const replyLine = script !== 'english' ? scriptInstruction(script).replace('the visitor', 'they') + romanizedExample : plainEnglish ? 'Their latest message is in English: reply in English.' : undefined
+    // What they asked Kura to remember (task 19), read AFTER a press so a "Remember" pressed now counts this turn. Late
+    // context only, never the frozen prefix. Never throws (a failure is "nothing remembered").
+    const remembered = await loadPromptMemory({ userId: me.id, workspace: ws })
+    const memory = memoryBlock(remembered)
+    // A reply language they asked Kura to keep wins over the script guessed from this one message (task 21).
+    const kept = preferredReplyScript(remembered.preferences)
+    const replyLine = kept
+        ? `${kept === 'english' ? 'Reply in English.' : scriptInstruction(kept).replace('the visitor', 'they')} They asked Kura to always reply this way, whatever language they type in.`
+        : script !== 'english' ? scriptInstruction(script).replace('the visitor', 'they') + romanizedExample : plainEnglish ? 'Their latest message is in English: reply in English.' : undefined
     const context = turnContext({
         name: me.name,
         workspace: ws.name,
@@ -176,6 +188,7 @@ export async function POST(req: Request): Promise<Response> {
         botCount: bots.length,
         page: PAGE,
         reply: replyLine,
+        memory,
         outcome: !outcome ? undefined : outcome.ok
             // Worded as a note TO the model: a ready-made sentence here was copied into the reply word for word
             // (testing pass 2026-12-17: "It is already on the screen. Do not show a card for it again.").
@@ -185,7 +198,10 @@ export async function POST(req: Request): Promise<Response> {
 
     const userMessageId = crypto.randomUUID()
     const assistantMessageId = crypto.randomUUID()
-    const userRow = { id: userMessageId, userId: me.id, role: 'user' as const, content: userText, display, context }
+    // The turn's time is the user row's own (set here, not by the database), so the running summary's lines of this turn
+    // and later never count as "older than the kept exchanges" (lib/ai/summary.ts summaryBlock).
+    const turnAt = new Date()
+    const userRow = { id: userMessageId, userId: me.id, role: 'user' as const, content: userText, display, context, createdAt: turnAt }
     const created = !conversationId
     if (!conversationId) {
         conversationId = crypto.randomUUID()
@@ -201,12 +217,20 @@ export async function POST(req: Request): Promise<Response> {
     // Prompt order for llama-server's cache: tools -> frozen rules + the person's own prompt -> history -> this message
     // -> this turn's context (a late system message).
     const instructions = `${KURA_TOOL_RULES}\n\n# The person's own instructions\n${settings.systemPrompt}`
-    const ctxMessage = turnContextMessage(context)
-    const history = buildHistory(historyRows?.rows ?? [], {
+    // The running summary (task 17): only the last 3 exchanges go word for word, everything older as summary lines in
+    // this turn's late context (before the context, so the reply-script line stays last). A chat from before summaries
+    // gets one built from its stored rows once; it is saved with this turn.
+    const prevSummary: KuraConversationSummary | null = historyRows
+        ? asSummary(historyRows.summary) ?? (historyRows.rows.length ? summaryFromRows(historyRows.rows, asParts) : null)
+        : null
+    const { messages: history, keptFrom } = buildHistory(historyRows?.rows ?? [], {
         fixedTokens: estimateTokens(instructions) + TOOLS_TOKENS,
-        turnTokens: estimateTokens(userText) + estimateTokens(context),
+        // Budgeted with every line (the most the block can be), then sent with only the lines older than the window.
+        turnTokens: estimateTokens(userText) + estimateTokens(context) + estimateTokens(summaryBlock(prevSummary, null).text),
         maxTokens: settings.maxTokens,
     })
+    const block = summaryBlock(prevSummary, keptFrom)
+    const ctxMessage = turnContextMessage(block.text ? `${block.text}\n\n${context}` : context)
     const messages: ModelMessage[] = [...history, { role: 'user', content: userText }, ...(ctxMessage ? [ctxMessage] : [])]
     const promptTokens = estimateTokens(instructions + JSON.stringify(messages)) + TOOLS_TOKENS
     // The lists shown earlier in this chat, so a tool can resolve "row 2" without the model ever seeing an id (task 3b).
@@ -241,6 +265,8 @@ export async function POST(req: Request): Promise<Response> {
                 botActive: () => bot !== null || state.autoBot !== null,
                 replyLine,
                 cardShown: () => state.cardShown,
+                // A press is not typed words: only a typed message can make the first step call a tool (task 21).
+                intent: press ? 'free' : kuraIntent(userText ?? ''),
                 abortSignal: req.signal,
             }, emit)
 
@@ -282,6 +308,28 @@ export async function POST(req: Request): Promise<Response> {
             // Try again), and a chat this turn created is removed, so History holds no empty chats.
             const failed = !!error && !keep
 
+            // The running summary after this turn: how a pressed card ended, a line per tool step, the hidden note, or
+            // "Asked: ..." when there was none of these. Saved with the reply (same round trip).
+            const pressLine = turnOutcome
+                ? [`${turnOutcome.ok ? 'Done' : 'Not done'}: ${turnOutcome.text}`]
+                : press && pressed ? [`${pressed.card.title}: ${press.display}`] : []
+            const nextSummary = failed ? null : addTurn(prevSummary, {
+                at: turnAt,
+                asked: press ? press.display : userText,
+                steps: [...pressLine, ...result.steps],
+                note: result.note,
+            })
+            if (isDev) {
+                console.info('[kura] turn', {
+                    promptTokens: tokens.input,
+                    estimated: promptTokens,
+                    keptMessages: history.length,
+                    summaryLinesSent: block.lines,
+                    summaryLines: nextSummary?.lines.length ?? prevSummary?.lines.length ?? 0,
+                    turns: nextSummary?.turns ?? prevSummary?.turns ?? 0,
+                })
+            }
+
             // Store what the person saw (a Stop keeps its partial text), with the card's stored action and the
             // provider-shaped messages for the next turn. The settings and the bot it ran with are kept on the chat.
             try {
@@ -290,7 +338,7 @@ export async function POST(req: Request): Promise<Response> {
                 } else if (failed) {
                     await db.delete(aiMessages).where(and(eq(aiMessages.id, userMessageId), eq(aiMessages.userId, me.id)))
                 } else {
-                    const touch = db.update(aiConversations).set({ updatedAt: new Date(), settings, botId: bot?.id ?? null })
+                    const touch = db.update(aiConversations).set({ updatedAt: new Date(), settings, botId: bot?.id ?? null, ...(nextSummary ? { summary: nextSummary } : {}) })
                         .where(and(eq(aiConversations.id, convId), eq(aiConversations.userId, me.id)))
                     if (parts.length) {
                         await db.batch([
@@ -339,6 +387,35 @@ export async function POST(req: Request): Promise<Response> {
             }
             if (answered) emit({ t: 'usage', usage: turnUsage, balanceMicro })
             if (aborted) console.info('[kura] turn stopped by the person')
+
+            // Past MAX_LINES, the oldest half folds into one `earlier` paragraph: one short boli-chat call, awaited here
+            // (never left running), charged as Kura usage on this chat. A failure keeps the lines; the next turn tries again.
+            if (nextSummary && nextSummary.lines.length > MAX_LINES) {
+                try {
+                    const mergeStarted = Date.now()
+                    const merged = await mergeOldest(nextSummary)
+                    if (merged) {
+                        await chargeInference({
+                            id: crypto.randomUUID(),
+                            userId: me.id,
+                            workspaceId: ws.id,
+                            source: 'kura',
+                            model: BOLI_CHAT.id,
+                            conversationId: convId,
+                            inputTokens: merged.usage.input,
+                            outputTokens: merged.usage.output,
+                            latencyMs: Date.now() - mergeStarted,
+                            stream: false,
+                            status: 'ok',
+                        })
+                        await db.update(aiConversations).set({ summary: merged.summary })
+                            .where(and(eq(aiConversations.id, convId), eq(aiConversations.userId, me.id)))
+                        if (isDev) console.info('[kura] summary merged', { lines: merged.summary.lines.length, input: merged.usage.input, output: merged.usage.output })
+                    }
+                } catch (err) {
+                    console.error('[kura] could not merge the summary', err instanceof Error ? err.message : err)
+                }
+            }
 
             emit({ t: 'done' })
             if (open) { try { controller.close() } catch { /* the client left */ } }

@@ -145,7 +145,7 @@ export function jawafChangeTools(ctx: ToolContext, state: ToolTurnState) {
                     picked = [item]
                 } else {
                     const drafts = await kuraDrafts(s, MAX_ITEMS)
-                    if (!drafts.rows.length) return { bot: s.botName, drafts: 0, note: 'Nothing is waiting for review.' }
+                    if (!drafts.rows.length) return { bot: s.botName, drafts: 0, note: 'Nothing is waiting for review.', _summary: `No drafts waiting for review (${s.botName})` }
                     picked = drafts.rows
                     more = Math.max(0, drafts.total - drafts.rows.length)
                 }

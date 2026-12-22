@@ -16,6 +16,9 @@ import type { KuraBotOption } from './types'
  *   `_sources` web pages the answer used ({ title, url }), listed once under the reply at the end of the turn;
  *   `_card`    a confirm or question card (its id becomes the tool call id); the turn ends after it;
  *   `_outage`  the service behind the tool is down or not set up: a one-line notice, and the tool is dropped for this turn.
+ *   `_summary` one short line on what this step did ("Showed 4 bookings, tomorrow (Gurukul HQ)"), for the chat's running
+ *              summary (lib/ai/summary.ts, task 17). Never sent to the model (it costs tokens and the model has the data).
+ *              Left out, the summary reads one off the card or the list (`stepSummary`).
  *   `problem`  a refusal in plain words - an answer for the model, not an outage.
  *
  * ROWS, NOT IDS (plan task 3b): a list reaches the model with row numbers (`n`, 1..n) and never an id - a 4B model
@@ -93,7 +96,9 @@ export function pickRow(ctx: ToolContext, state: ToolTurnState, kinds: readonly 
 export function showCard(state: ToolTurnState, c: Omit<KuraConfirmCard, 'id'> | Omit<KuraQuestionCard, 'id'>, say: string) {
     if (state.cardShown) return { problem: 'A card is already on the screen. One at a time: wait for the answer.' }
     state.cardShown = true
-    return { shown: say, _card: c }
+    // The summary line names what the card is about (its first facts), e.g. "Proposed: Add a fact to X - Section: Hours".
+    const about = c.kind === 'confirm' ? c.facts.slice(0, 2).map((f) => `${f.label}: ${f.value}`).join('; ') : ''
+    return { shown: say, _card: c, _summary: `Proposed: ${c.title}${about ? ` - ${about}` : ''}` }
 }
 
 /** What the screen needs (`_card`, `_records`, `_sources`) is not sent to the model: it would pay for every row twice. */

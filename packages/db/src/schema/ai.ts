@@ -5,6 +5,23 @@ import { user } from './core'
 import { workspace } from './workspace'
 import { jawafBot } from './jawaf'
 
+/**
+ * Kura's running summary of one chat (plan/main/kura/kura-tools.md task 17, after gurukulhq Saathi). One line per thing
+ * that happened: a tool's `_summary` ('tool'), the model's optional hidden note ('note'), or "Asked: ..." for a turn with
+ * neither ('asked'). Past 40 lines the oldest fold into `earlier` (one short boli-chat call). `turns` counts every turn.
+ */
+export interface KuraSummaryLine {
+    /** ISO instant of the turn (its user message's `created_at`). */
+    at: string
+    text: string
+    source: 'tool' | 'note' | 'asked'
+}
+export interface KuraConversationSummary {
+    lines: KuraSummaryLine[]
+    earlier?: string
+    turns: number
+}
+
 export const aiConversations = pgTable(
     'ai_conversation',
     {
@@ -23,6 +40,8 @@ export const aiConversations = pgTable(
          * `choose_bot` question card. A deleted bot leaves the chat on Normal (scripts/kura-bot-chip.sql).
          */
         botId: text('bot_id').references(() => jawafBot.id, { onDelete: 'set null' }),
+        /** The running summary (KuraConversationSummary); null = not built yet (scripts/kura-summary.sql). */
+        summary: jsonb('summary').$type<KuraConversationSummary>(),
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at').notNull().defaultNow(),
     },

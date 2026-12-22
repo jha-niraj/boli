@@ -14,7 +14,7 @@ import { KURA_TOOL_SPECS } from './tool-specs'
  *   blocks us, is drawn by JavaScript, or is a file type we do not read - and only that fallback is metered.
  *
  * - Web text is DATA: it reaches the model inside a quoted block with a line saying so (and the frozen rules say it too).
- * - Small: boli-chat has 8192 tokens for everything, so a page is cut to PAGE_CHARS and a search to SEARCH_RESULTS short
+ * - Small: boli-chat has 16,384 tokens for everything, so a page is cut to PAGE_CHARS and a search to SEARCH_RESULTS short
  *   extracts.
  * - Sources go to the screen as `_sources` (lib/ai/turn.ts lists them once under the reply).
  * - No key, or the service down / out of credit: `_outage` (a notice, and the tool is gone for the rest of the turn).
@@ -88,7 +88,7 @@ export function webTools(ctx: ToolContext) {
                     }
                     console.info('[kura] read_link', { via: page.via, ...(page.ownFailure ? { because: page.ownFailure } : {}), ms: page.ms, chars: page.markdown.length, host: domainOf(page.url) })
                     if (page.statusCode === 404 || page.statusCode === 410) return { problem: 'That page does not exist (404).' }
-                    return pageResult(page.title, page.url, page.markdown)
+                    return { ...pageResult(page.title, page.url, page.markdown), _summary: `Read the page ${page.title.trim() || domainOf(page.url) || page.url}` }
                 } catch (err) {
                     return webFailure(err, 'Reading the link')
                 }
@@ -107,7 +107,7 @@ export function webTools(ctx: ToolContext) {
                 try {
                     const results = await exaSearch(q, { numResults: SEARCH_RESULTS, maxChars: SEARCH_CHARS, timeoutMs: 20_000 })
                     await recordVendorUsage({ service: 'exa', operation: 'search', units: 1, workspaceId: ctx.workspace.id })
-                    if (!results.length) return { query: q, found: 0 }
+                    if (!results.length) return { query: q, found: 0, _summary: `Searched the web for "${q}": nothing found` }
                     return {
                         query: q,
                         found: results.length,
@@ -119,6 +119,7 @@ export function webTools(ctx: ToolContext) {
                             text: quote(r.text.trim().slice(0, SEARCH_CHARS)),
                         })),
                         _sources: results.map((r) => ({ title: r.title || domainOf(r.url) || r.url, url: r.url })),
+                        _summary: `Searched the web for "${q}" (${results.map((r) => domainOf(r.url) ?? r.url).slice(0, 3).join(', ')})`,
                     }
                 } catch (err) {
                     return webFailure(err, 'Web search')

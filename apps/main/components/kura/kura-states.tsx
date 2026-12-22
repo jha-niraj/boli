@@ -1,12 +1,13 @@
 'use client'
 
-import { RotateCw, Wallet, X } from 'lucide-react'
+import { Plus, RotateCw, Wallet, X } from 'lucide-react'
 import { Button } from '@repo/ui/components/ui/button'
 import { AppLink } from '@repo/ui/components/app-link'
 import { cn } from '@repo/ui/lib/utils'
 import { RestingScene } from '@repo/brand/art/status/scenes'
 import { ROUTES } from '@/lib/navigation'
 import type { ChatNote } from '@/stores/kura-chat.store'
+import type { ChatViewMessage } from '@/lib/ai/types'
 import { CHAT_GUTTER } from './query-keys'
 
 /**
@@ -110,6 +111,45 @@ function ModelResting({ onRetry, onDismiss }: { onRetry?: () => void; onDismiss:
                     <X className="h-3.5 w-3.5" />
                 </Button>
             </div>
+        </div>
+    )
+}
+
+/**
+ * The long-chat line (plan/main/kura/kura-tools.md task 18, after gurukulhq Saathi): past this many turns, or about this
+ * many tokens of conversation (what was said and shown, not thinking), a quiet line above the composer offers a new
+ * chat. The model already reads only a summary plus the last 3 exchanges; a new chat starts clean and is faster.
+ */
+export const LONG_CHAT_TURNS = 60
+export const LONG_CHAT_TOKENS = 24_000
+
+/** Whether a chat is long enough for the line: turns, or a rough token count (about 3 characters a token). */
+export function isLongChat(messages: ChatViewMessage[]): boolean {
+    let turns = 0
+    let chars = 0
+    for (const m of messages) {
+        if (m.role === 'user') {
+            turns += 1
+            chars += m.text.length
+            continue
+        }
+        for (const p of m.parts) {
+            if (p.type === 'text') chars += p.text.length
+            else if (p.type === 'records' || p.type === 'card' || p.type === 'outcome') chars += JSON.stringify(p).length
+        }
+    }
+    return turns >= LONG_CHAT_TURNS || chars / 3 >= LONG_CHAT_TOKENS
+}
+
+export function LongChatNote({ onNewChat, busy }: { onNewChat: () => void; busy?: boolean }) {
+    return (
+        <div role="status" className={cn('flex w-full min-w-0 items-center justify-between gap-3 pb-2', CHAT_GUTTER)}>
+            <p className="min-w-0 truncate text-xs text-neutral-600 dark:text-neutral-400">
+                This chat is long. A new chat starts fresh; Kura keeps what it remembers.
+            </p>
+            <Button type="button" size="sm" variant="outline" onClick={onNewChat} disabled={busy} className="shrink-0 cursor-pointer">
+                <Plus className="h-3.5 w-3.5" /> New chat
+            </Button>
         </div>
     )
 }

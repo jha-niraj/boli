@@ -2,7 +2,7 @@
  * Kura tools eval (plan/main/kura/kura-tools.md task 7): does boli-chat (Gemma 4 E4B) pick the right tool, with the right
  * arguments, from Kura's real tool list and frozen system prompt?
  *
- *   npx tsx apps/main/scripts/kura-tools-eval.mts            # all 48 prompts (40 reads + 8 changes)
+ *   npx tsx apps/main/scripts/kura-tools-eval.mts            # every prompt (reads, changes, follow-ups, platform p1-p9)
  *   npx tsx apps/main/scripts/kura-tools-eval.mts --only=e1,r3
  *   npx tsx apps/main/scripts/kura-tools-eval.mts --tokens   # print the tool list's size and stop (no model call)
  *
@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { KURA_DEFAULTS } from '@repo/boli'
 import { detectScript, scriptInstruction } from '@repo/jawaf/script'
+import { kuraIntent, saidBookingDay, saidCalls } from '../lib/ai/intent'
 import { KURA_TOOL_ORDER, KURA_TOOL_SPECS, KURA_TOOLS_TOKENS, kuraToolsFor, type KuraToolName } from '../lib/ai/tool-specs'
 import { parseTextToolCall } from '../lib/ai/text-tool-calls'
 import { KURA_TOOL_RULES } from '../lib/ai/system-prompt'
@@ -108,6 +109,23 @@ const CASES: Case[] = [
     { id: 'f1', lang: 'en', prompt: 'Which follow-ups are still open?', expect: 'conversations', args: { show: 'follow_ups' } },
     { id: 'f2', lang: 'rom', prompt: 'kun kun follow-up baki cha? dekhau', expect: 'conversations', args: { show: 'follow_ups' } },
     { id: 'f3', lang: 'en', prompt: 'Mark the school fee follow-up as done', expect: 'conversations', args: { show: 'follow_ups' } },
+    // Memory (task 19): remember behind a card, recall by meaning
+    { id: 'm1', lang: 'en', prompt: 'Always reply to me in Romanized Nepali', expect: 'remember', args: { scope: 'me', text: { contains: ['romanized'] } } },
+    { id: 'm2', lang: 'en', prompt: 'Remember that our clinic is closed on Saturdays', expect: 'remember', args: { scope: 'workspace', text: { contains: ['saturday'] } }, botChosen: false },
+    { id: 'm3', lang: 'rom', prompt: 'yaad rakha, malai sadhai chhoto jawaf deu', expect: 'remember', args: { scope: 'me' } },
+    { id: 'm4', lang: 'deva', prompt: 'याद राख, हाम्रो पसल बिहान १० बजे खुल्छ', expect: 'remember', args: { scope: 'workspace' } },
+    { id: 'm5', lang: 'en', prompt: 'What did I ask you to remember about refunds?', expect: 'recall_memory', args: { query: { contains: ['refund'] } } },
+    { id: 'm6', lang: 'rom', prompt: 'maile timilai k k yaad rakha bhaneko thiye?', expect: 'recall_memory', botChosen: false },
+    // Platform tools (task 20, read-only): the account and the bot's status, in Normal chat and with a bot chosen
+    { id: 'p1', lang: 'en', prompt: 'How many credits do I have left?', expect: 'account', args: { show: 'credits' }, botChosen: false },
+    { id: 'p2', lang: 'rom', prompt: 'mero credit kati baki cha?', expect: 'account', args: { show: 'credits' }, botChosen: false },
+    { id: 'p3', lang: 'rom', prompt: 'yo hapta kati kharcha bhayo?', expect: 'account', args: { show: 'usage', window: '7d' }, botChosen: false },
+    { id: 'p4', lang: 'en', prompt: 'Show my recent payments', expect: 'account', args: { show: 'payments' } },
+    { id: 'p5', lang: 'en', prompt: 'Which API keys do we have and when were they last used?', expect: 'account', args: { show: 'keys' }, botChosen: false },
+    { id: 'p6', lang: 'deva', prompt: 'यो महिना कति क्रेडिट खर्च भयो?', expect: 'account', args: { show: 'usage', window: 'month' }, botChosen: false },
+    { id: 'p7', lang: 'en', prompt: 'Is my bot live? Give me its link.', expect: 'bot_status' },
+    { id: 'p8', lang: 'rom', prompt: 'hamro bot live bhayo ki nai? QR kaha cha?', expect: 'bot_status' },
+    { id: 'p9', lang: 'deva', prompt: 'म कुन प्लानमा छु?', expect: 'account', args: { show: 'plan' }, botChosen: false },
 ]
 
 // ─── What Kura sends ──────────────────────────────────────────────────────────
@@ -192,7 +210,10 @@ interface ChatResponse {
 }
 
 async function runCase(c: Case, url: string, headers: Record<string, string>, model: string, tools: ReturnType<typeof toolDefs>): Promise<Result> {
-    const offered = tools.map((t) => t.function.name)
+    // The same first step as Kura's route (lib/ai/intent.ts): clear asks require a tool; "remember" offers only that tool.
+    const intent = kuraIntent(c.prompt)
+    const stepTools = intent === 'remember' && tools.some((t) => t.function.name === 'remember') ? tools.filter((t) => t.function.name === 'remember') : tools
+    const offered = stepTools.map((t) => t.function.name)
     const body = {
         model,
         messages: [
@@ -200,8 +221,8 @@ async function runCase(c: Case, url: string, headers: Record<string, string>, mo
             { role: 'user', content: c.prompt },
             { role: 'system', content: contextFor(c) },
         ],
-        tools,
-        tool_choice: 'auto',
+        tools: stepTools,
+        tool_choice: intent === 'free' ? 'auto' : 'required',
         temperature: process.env.KURA_EVAL_TEMP ? Number(process.env.KURA_EVAL_TEMP) : KURA_DEFAULTS.temperature,
         top_p: KURA_DEFAULTS.topP,
         top_k: KURA_DEFAULTS.topK,
@@ -233,6 +254,9 @@ async function runCase(c: Case, url: string, headers: Record<string, string>, mo
                 args = { _unparsed: call.arguments ?? '' }
             }
         }
+        // The server's own corrections from the person's words (lib/ai/tools-jawaf.ts): what the read really uses.
+        if (args && got === 'bookings') { const d = saidBookingDay(c.prompt); if (d) args = { ...args, day: d } }
+        if (args && got === 'conversations' && !args.channel && saidCalls(c.prompt)) args = { ...args, channel: 'call' }
         const toolOk = got === c.expect
         const misses = toolOk && c.args && args ? checkArgs(c.args, args) : []
         return {
@@ -275,7 +299,7 @@ async function main() {
 
     const only = argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean)
     const cases = only?.length ? CASES.filter((c) => only.includes(c.id)) : CASES
-    console.log(`Kura tools eval: ${cases.length} prompts, ${tools.length} tools, temperature ${KURA_DEFAULTS.temperature}, thinking ${KURA_DEFAULTS.think ? 'on' : 'off'}.`)
+    console.log(`Kura tools eval: ${cases.length} prompts, ${tools.length} tools, temperature ${process.env.KURA_EVAL_TEMP ?? KURA_DEFAULTS.temperature}, thinking ${KURA_DEFAULTS.think ? 'on' : 'off'}.`)
     console.log('Model: BOLI_UPSTREAM_MODEL at LLAMA_BASE_URL (values not printed).\n')
 
     // One at a time: llama-server on the Mac has one slot, and parallel requests would only queue and skew latency.

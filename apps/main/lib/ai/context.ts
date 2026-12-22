@@ -24,6 +24,11 @@ export interface TurnContextInput {
      * script check. Left out for English, so this English block never pulls a Nepali question into English.
      */
     reply?: string
+    /**
+     * What the person and the workspace asked Kura to remember (lib/ai/memory.ts `memoryBlock`): their preferences and
+     * the workspace's pinned memories. Here, never in the frozen system prompt: it differs per person (task 19).
+     */
+    memory?: string
     now?: Date
 }
 
@@ -39,6 +44,7 @@ export function turnContext(input: TurnContextInput): string {
         bot,
         `Page: ${input.page}.`,
         `Now in Nepal: ${NEPAL_DAY.format(now)}, ${NEPAL_TIME.format(now)}. Today is ${NEPAL_ISO.format(now)}.`,
+        ...(input.memory ? [input.memory] : []),
         ...(input.outcome ? [input.outcome] : []),
         ...(input.reply ? [input.reply] : []),
     ].join('\n')

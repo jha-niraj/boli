@@ -20,5 +20,5 @@ export { setAiUsageSink, recordAiUsage } from './usage'
 export type { AiUsageRecord, AiUsageSink, AiRequestUsage } from './usage'
 export * from './protocol'
 // The SDK pieces an app needs to write tools and replay history, so apps depend on @repo/ai only (one `ai` copy).
-export { tool, modelMessageSchema, streamText, isStepCount, wrapLanguageModel } from 'ai'
+export { tool, modelMessageSchema, streamText, generateText, isStepCount, wrapLanguageModel } from 'ai'
 export type { ToolSet, ModelMessage, JSONValue, SystemModelMessage, LanguageModelMiddleware } from 'ai'

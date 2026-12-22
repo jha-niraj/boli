@@ -63,8 +63,9 @@ const SCHEMA = {
 
 const STRICT_RETRY = "Your last reply could not be read. Reply again with ONLY one JSON object that matches the schema: no words before or after it, no code fences. Keep every value short."
 
-/** boli-chat has 8,192 tokens of context; the prompt and the reply take about 1,300 of them. Cut from the start. */
-const MAX_TRANSCRIPT_CHARS = 12_000
+/** boli-chat has 16,384 tokens of context; the prompt and the reply take about 1,300 of them. Nepali takes more tokens
+ * per character than English, so the transcript keeps a wide margin. Cut from the start. */
+const MAX_TRANSCRIPT_CHARS = 30_000
 const MAX_OUTPUT_TOKENS = 700
 /** One model call; a Workflow step and a local slice both outlive it. */
 const MODEL_TIMEOUT_MS = 45_000

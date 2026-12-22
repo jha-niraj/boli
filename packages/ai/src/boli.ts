@@ -16,7 +16,7 @@ import type { LanguageModel } from 'ai'
  * (`--reasoning-format auto`/`deepseek`, the default). For the request to be able to choose, START THE SERVER WITH
  * `--reasoning auto` (the default) - NOT `--reasoning off`, which forces thinking off for every request:
  *
- *   llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 8192 --port 8080 --jinja --reasoning auto
+ *   llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 16384 --port 8080 --jinja --reasoning auto
  *
  * Every call sends `enable_thinking` explicitly (false unless `think` is on), so nothing depends on the server default;
  * with thinking off it also sends `reasoning_effort: "none"`, which llama-server enforces on its side.

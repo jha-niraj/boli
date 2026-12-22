@@ -80,7 +80,7 @@ round a real call down to free.
 | Shaped like the 03 tests (129-token prompt, 44-token answer) | 129 | 44 | 258 + 264 = **522** | 0.000522 |
 | The plan's example | 1,200 | 200 | 2,400 + 1,200 = **3,600** | 0.0036 |
 | Think on: 150 visible + 600 thinking tokens | 300 | 750 | 600 + 4,500 = **5,100** | 0.0051 |
-| Full context, default max answer (8,192 context, 1,024 out) | 7,168 | 1,024 | 14,336 + 6,144 = **20,480** | 0.02048 |
+| Full context, default max answer (16,384 context, 1,024 out) | 15,360 | 1,024 | 30,720 + 6,144 = **36,864** | 0.036864 |
 | The 07 rate-limit test call (`max_tokens: 1`, "hi") | about 10 | 1 | about 26 | 0.000026 |
 
 **What 100 free credits (100,000,000 µcr) buy:**

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { Bell, Link2, Palette, UserRound, type LucideIcon } from "lucide-react"
+import { Bell, Brain, Link2, Palette, UserRound, type LucideIcon } from "lucide-react"
 import { AppLink, markNavPending } from "@repo/ui/components/app-link"
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@repo/ui/components/ui/select"
 import { cn } from "@repo/ui/lib/utils"
@@ -19,6 +19,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     { href: ROUTES.settingsNotifications, label: "Notifications", icon: Bell },
     { href: ROUTES.settingsAppearance, label: "Appearance", icon: Palette },
     { href: ROUTES.settingsAccounts, label: "Connected accounts", icon: Link2 },
+    { href: ROUTES.settingsKuraMemory, label: "Kura memory", icon: Brain },
 ]
 
 /** Lives elsewhere, listed under the sections so everything about "me" is one place away. */

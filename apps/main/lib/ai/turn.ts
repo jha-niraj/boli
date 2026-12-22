@@ -7,6 +7,8 @@ import { asCard, asRecords, asSources, MAX_RECORD_ROWS } from './parts'
 import { publicCard, type KuraErrorCode, type KuraFrame, type KuraPart, type KuraRecords } from './protocol'
 import { KURA_TOOL_LABELS, KURA_TOOL_ORDER, type KuraToolName, type KuraTools } from './tools'
 import { kuraToolsFor } from './tool-specs'
+import type { KuraIntent } from './intent'
+import { NoteFilter, stepSummary, stripNotes } from './summary'
 
 /**
  * One Kura turn on `boli-chat` (llama-server, `--jinja`): the tool loop, streamed as Kura frames. Ported from Relay's
@@ -47,6 +49,8 @@ export interface KuraTurnOptions {
     replyLine?: string
     /** True once a tool put a card on screen this turn. */
     cardShown: () => boolean
+    /** What the typed words ask for (lib/ai/intent.ts): `act` / `remember` make the FIRST step call a tool. */
+    intent?: KuraIntent
     abortSignal: AbortSignal
 }
 
@@ -60,6 +64,10 @@ export interface KuraTurnResult {
     firstTokenAt: number | null
     error: { code: KuraErrorCode; message: string } | null
     aborted: boolean
+    /** One line per tool step for the chat's running summary (lib/ai/summary.ts `stepSummary`). */
+    steps: string[]
+    /** The model's hidden `<kura-note>` (cut from the text, never shown or stored in the message), or ''. */
+    note: string
 }
 
 const isDev = process.env.NODE_ENV !== 'production'
@@ -79,9 +87,12 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
     let aborted = false
     let firstTokenAt: number | null = null
     let responseMessages: ModelMessage[] = []
-    let steps = 0
+    let stepCount = 0
     // Web pages the answer used: listed ONCE, under the reply, when the turn ends (live and after a refresh alike).
     const sources = new Map<string, { title: string; url: string }>()
+    // The running summary's material (task 17): a line per tool step, and the hidden note cut out of the text as it streams.
+    const steps: string[] = []
+    const notes = new NoteFilter()
 
     const pushText = (d: string) => {
         const last = parts[parts.length - 1]
@@ -104,6 +115,9 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
         emit({ t: 'tool', id, name, label, state: ok ? 'done' : 'error' })
     }
     const drop = (name: string) => { if (isToolName(name)) outages.add(name) }
+    // "Remember ..." offers only the remember tool on the first step (when it is available this turn).
+    const firstStepTools = (stepNumber: number, tools: KuraToolName[]): KuraToolName[] =>
+        stepNumber === 0 && opts.intent === 'remember' && tools.includes('remember') ? ['remember'] : tools
 
     try {
         const result = streamText({
@@ -116,7 +130,9 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
             activeTools: [...kuraToolsFor(opts.botChosen)],
             stopWhen: [isStepCount(opts.maxSteps), () => opts.cardShown()],
             prepareStep: ({ stepNumber, messages }) => ({
-                activeTools: kuraToolsFor(opts.botActive()).filter((t) => !outages.has(t)),
+                activeTools: firstStepTools(stepNumber, kuraToolsFor(opts.botActive()).filter((t) => !outages.has(t))),
+                // The words clearly ask for data or a change: the first step must call a tool (task 21, intent.ts).
+                ...(stepNumber === 0 && opts.intent && opts.intent !== 'free' ? { toolChoice: 'required' as const } : {}),
                 // After a tool ran, the reply's script goes last, after the tool results (appended: the cached prefix stays).
                 ...(stepNumber > 0 && opts.replyLine ? { messages: [...messages, { role: 'system' as const, content: opts.replyLine }] } : {}),
             }),
@@ -133,13 +149,15 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
 
         for await (const part of result.fullStream) {
             switch (part.type) {
-                case 'text-delta':
-                    if (part.text) {
-                        firstTokenAt ??= Date.now()
-                        pushText(part.text)
-                        emit({ t: 'text', d: part.text })
+                case 'text-delta': {
+                    const shown = part.text ? notes.push(part.text) : ''
+                    if (part.text) firstTokenAt ??= Date.now()
+                    if (shown) {
+                        pushText(shown)
+                        emit({ t: 'text', d: shown })
                     }
                     break
+                }
                 case 'reasoning-start':
                     thinkingSince = Date.now()
                     thought()
@@ -174,6 +192,8 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
                         parts.push({ type: 'notice', text: outage })
                         emit({ t: 'notice', text: outage })
                     }
+                    const line = stepSummary(out)
+                    if (line) steps.push(line)
                     if (isObj(out)) {
                         const records = asRecords(out._records)
                         if (records) { parts.push({ type: 'records', records }); emit({ t: 'records', records }) }
@@ -190,9 +210,9 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
                     console.error(`[kura] tool ${part.toolName} failed`, part.error instanceof Error ? part.error.message : part.error)
                     break
                 case 'finish-step':
-                    steps += 1
+                    stepCount += 1
                     if (isDev) {
-                        console.info(`[kura] step ${steps}`, {
+                        console.info(`[kura] step ${stepCount}`, {
                             input: part.usage.inputTokens ?? 0,
                             cached: part.usage.inputTokenDetails.cacheReadTokens ?? 0,
                             output: part.usage.outputTokens ?? 0,
@@ -220,7 +240,8 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
         }
         if (!error && !aborted) {
             try {
-                responseMessages = [...(await result.responseMessages)]
+                // Stored without the hidden note, so a replayed reply never carries one.
+                responseMessages = stripNotes([...(await result.responseMessages)])
             } catch (err) {
                 console.error('[kura] could not read the response messages', err instanceof Error ? err.message : err)
             }
@@ -231,6 +252,18 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
             error = classifyModelError(err)
             console.error('[kura] turn failed', err instanceof Error ? err.message : err)
         }
+    }
+
+    // Text held back while it might have been the start of a note is released now.
+    const tail = notes.end()
+    if (tail) {
+        pushText(tail)
+        emit({ t: 'text', d: tail })
+    }
+    const lastPart = parts[parts.length - 1]
+    if (notes.note && lastPart?.type === 'text') {
+        lastPart.text = lastPart.text.trimEnd()
+        if (!lastPart.text) parts.pop()
     }
 
     if (sources.size && !aborted) {
@@ -247,5 +280,5 @@ export async function runKuraTurn(opts: KuraTurnOptions, emit: (frame: KuraFrame
         if (!parts[0].text) parts.shift()
     }
     const text = parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('')
-    return { parts, text, responseMessages, usage, firstTokenAt, error, aborted }
+    return { parts, text, responseMessages, usage, firstTokenAt, error, aborted, steps, note: notes.note }
 }

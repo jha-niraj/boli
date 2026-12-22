@@ -4,6 +4,7 @@ import { aiConversations } from '@repo/db/schema'
 import { AppError, classifyError } from '@repo/errors'
 import type { CurrentWorkspace } from '@/lib/workspace'
 import { JAWAF_ACTIONS } from './actions-jawaf'
+import { MEMORY_ACTIONS } from './actions-memory'
 import { kuraBotFor } from './bots'
 import type { KuraBotRef, KuraCardAction, KuraOutcome } from './protocol'
 
@@ -16,7 +17,8 @@ import type { KuraBotRef, KuraCardAction, KuraOutcome } from './protocol'
  * existing Jawaf functions - never a second copy of their rules; bookings go through ./actions-bookings.ts.
  *
  * Registered: bot.choose, knowledge.add_fact, knowledge.add_qa, knowledge.edit_answer, knowledge.approve,
- * knowledge.discard, contact.status, contact.note, follow_up.done, booking.status, booking.move.
+ * knowledge.discard, contact.status, contact.note, follow_up.done, booking.status, booking.move; memory.save and
+ * memory.forget in ./actions-memory.ts.
  */
 
 export interface ActionContext {
@@ -47,6 +49,7 @@ const REGISTRY: Record<string, ActionHandler> = {
         return { text: `This chat is now about ${bot.name}`, bot: { id: bot.id, name: bot.name } }
     },
     ...JAWAF_ACTIONS,
+    ...MEMORY_ACTIONS,
 }
 
 /** Never throws: a refusal is an outcome too, in the same words the screen would use. */

@@ -6,7 +6,7 @@ import { z } from 'zod'
  * `execute` half.
  *
  * FROZEN TEXT: tools sit at the very start of the prompt, so a change here moves llama-server's cached prefix for every
- * chat. Short on purpose: boli-chat is Gemma 4 E4B (4B) with an 8192-token context. Few tools, few arguments, enums over
+ * chat. Short on purpose: boli-chat is Gemma 4 E4B (4B) with a 16,384-token context. Few tools, few arguments, enums over
  * free text, no `.default()` (a default can turn an optional field into a required one in the JSON schema; the tools
  * apply their own defaults). A tool added here is added to KURA_TOOL_ORDER, to the labels in tools.ts, to the rules in
  * system-prompt.ts and to the eval's prompts in the same edit.
@@ -45,7 +45,22 @@ export type KuraKnowledgeChange = typeof KURA_KNOWLEDGE_CHANGES[number]
 export const KURA_RECORD_CHANGES = ['new', 'contacted', 'won', 'lost', 'note', 'confirmed', 'cancelled', 'done', 'no_show', 'move'] as const
 export type KuraRecordChange = typeof KURA_RECORD_CHANGES[number]
 
-const window = z.enum(KURA_WINDOWS)
+/** What `account` reads (task 20, read-only): credits left, spend by product, recent payments, the plan, API keys. */
+export const KURA_ACCOUNT_SHOWS = ['credits', 'usage', 'payments', 'plan', 'keys'] as const
+export type KuraAccountShow = typeof KURA_ACCOUNT_SHOWS[number]
+
+/** Kura memory (task 19): whose it is, and what kind. */
+export const KURA_MEMORY_SCOPES = ['me', 'workspace'] as const
+export type KuraMemoryScopeArg = typeof KURA_MEMORY_SCOPES[number]
+export const KURA_MEMORY_KINDS = ['preference', 'fact', 'rule'] as const
+
+/**
+ * Everyday words the 4B model sends instead of the window ids ("week", browser pass 2026-12-22: the read failed and the
+ * reply told the person to "use 7d"). Accepted and mapped, so a slip never reaches them.
+ */
+const WINDOW_WORDS = { week: '7d', this_week: '7d', last_week: '7d', last_7_days: '7d', last_30_days: '30d', this_month: 'month', all_time: 'all' } as const satisfies Record<string, KuraWindow>
+const window = z.enum([...KURA_WINDOWS, ...(Object.keys(WINDOW_WORDS) as (keyof typeof WINDOW_WORDS)[])])
+    .transform((w): KuraWindow => (w in WINDOW_WORDS ? WINDOW_WORDS[w as keyof typeof WINDOW_WORDS] : (w as KuraWindow)))
 /** A row of the last list shown, by its number (the model never sees ids). */
 const row = z.number().int().min(1).max(25).optional()
 const show = z.enum(KURA_LIST_SHOWS).optional().describe('count = only the number')
@@ -120,12 +135,39 @@ export const KURA_TOOL_SPECS = {
         description: 'Search the web for current facts (news, rates, rules, prices). Returns short extracts with sources.',
         inputSchema: z.object({ query: z.string().max(200) }),
     },
+    remember: {
+        description: 'Save something to remember in every chat, after a yes on a card. scope me = this person\'s preference; workspace = a rule or fact for everyone.',
+        inputSchema: z.object({
+            text: z.string().max(300),
+            scope: z.enum(KURA_MEMORY_SCOPES),
+            kind: z.enum(KURA_MEMORY_KINDS).optional(),
+        }),
+    },
+    recall_memory: {
+        description: 'Look up what this person or workspace asked you to remember.',
+        inputSchema: z.object({ query: z.string().max(200) }),
+    },
+    forget_memory: {
+        description: 'Forget a remembered thing (row = its number in the last recall list) after a yes on a card.',
+        inputSchema: z.object({ row }),
+    },
+    account: {
+        description: 'This workspace\'s Boli account: credits (left), usage (spent by Kura, API, Jawaf; window), payments, plan, keys (API keys: names, last used).',
+        inputSchema: z.object({
+            show: z.enum(KURA_ACCOUNT_SHOWS),
+            window: window.optional(),
+        }),
+    },
+    bot_status: {
+        description: 'Is the bot live or a draft, its public link and QR poster, and what is missing before it can go live.',
+        inputSchema: z.object({}),
+    },
 } as const
 
 /** The order tools are sent in - fixed, so the cached prefix never moves. */
 export const KURA_TOOL_ORDER = [
     'list_bots', 'choose_bot', 'knowledge', 'conversations', 'read_conversation', 'contacts', 'bookings', 'change_knowledge', 'change_record',
-    'read_link', 'web_search',
+    'read_link', 'web_search', 'remember', 'recall_memory', 'forget_memory', 'account', 'bot_status',
 ] as const satisfies readonly (keyof typeof KURA_TOOL_SPECS)[]
 export type KuraToolName = typeof KURA_TOOL_ORDER[number]
 
@@ -135,9 +177,10 @@ export type KuraToolName = typeof KURA_TOOL_ORDER[number]
  * chosen (by the chip, or choose_bot this turn) it gets that bot's reads and changes and the web. Each set is fixed,
  * so its cached prefix holds for a whole conversation.
  */
-export const KURA_TOOLS_NORMAL = ['list_bots', 'choose_bot', 'read_link', 'web_search'] as const satisfies readonly KuraToolName[]
+export const KURA_TOOLS_NORMAL = ['list_bots', 'choose_bot', 'read_link', 'web_search', 'remember', 'recall_memory', 'forget_memory', 'account', 'bot_status'] as const satisfies readonly KuraToolName[]
 export const KURA_TOOLS_BOT = [
     'list_bots', 'knowledge', 'conversations', 'read_conversation', 'contacts', 'bookings', 'change_knowledge', 'change_record', 'read_link', 'web_search',
+    'remember', 'recall_memory', 'forget_memory', 'account', 'bot_status',
 ] as const satisfies readonly KuraToolName[]
 export function kuraToolsFor(botActive: boolean): readonly KuraToolName[] {
     return botActive ? KURA_TOOLS_BOT : KURA_TOOLS_NORMAL
@@ -148,4 +191,6 @@ export function kuraToolsFor(botActive: boolean): readonly KuraToolName[] {
  * change tools), about 1,300 tokens at 3.3 characters a token, rounded up for Gemma's tool template. `npx tsx
  * apps/main/scripts/kura-tools-eval.mts --tokens` prints it again. The chat route's budget check uses it.
  */
-export const KURA_TOOLS_TOKENS = 1350
+// +200 for account and bot_status (task 20, about 560 characters of schema) - re-measure with --tokens.
+// +200 for remember, recall_memory and forget_memory (task 19, about 600 characters of schema) - re-measure too.
+export const KURA_TOOLS_TOKENS = 1350 + 200 + 200

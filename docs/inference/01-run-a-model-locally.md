@@ -28,14 +28,14 @@ Homebrew's build already uses the Apple GPU (Metal). On Linux use a release buil
 ### 2. Download and serve a model (one command)
 
 ```bash
-llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 8192 --port 8080 --jinja --reasoning auto
+llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 16384 --port 8080 --jinja --reasoning auto
 ```
 
 | Part | Meaning |
 |---|---|
 | `-hf <repo>:<quant>` | Download a GGUF from Hugging Face. `ggml-org` is llama.cpp's own org. `:Q4_0` picks the 4-bit file (4.59 GB; the 16-bit file is 15.05 GB) |
 | `--no-mmproj` | Skip the image add-on (~1 GB). Text only |
-| `-c 8192` | Context size in tokens |
+| `-c 16384` | Context size in tokens (8,192 until 2026-12-22) |
 | `--port 8080` | Port. **Always pass it**: the default is 9931, not 8080 |
 | `--jinja --reasoning auto` | Use the model's own chat template and let EACH REQUEST choose thinking: Boli sends `chat_template_kwargs: {"enable_thinking": false}` by default and `true` when Kura's Think toggle is on. `--reasoning off` would force it off for every request. |
 
@@ -66,7 +66,7 @@ Read in the response: `choices[0].message.content` (answer), `finish_reason` (`s
 
 | Log line | Meaning |
 |---|---|
-| `n_slots = 4, n_ctx_slot = 8192` | 4 conversations at once, 8,192 tokens of context each |
+| `n_slots = 4, n_ctx_slot = 16384` | 4 conversations at once, 16,384 tokens of context each (one shared pool: `kv_unified`) |
 | `prompt eval time = ... tokens per second` | **Prefill** (reading the prompt). Measured 130-680 tokens/s |
 | `eval time = ... tokens per second` | **Decode** (writing the answer). Measured 25-35 tokens/s |
 | `n_gen = 100, tg = 31.65 t/s` | Progress while generating |

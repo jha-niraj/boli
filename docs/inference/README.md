@@ -41,7 +41,7 @@ Fine-tuning is a separate playbook (later).
 |---|---|
 | Engine | llama.cpp `llama-server` (Homebrew on macOS; official image `ghcr.io/ggml-org/llama.cpp:server` on Linux/Docker) |
 | Model | Gemma 4 E4B instruction-tuned, 4-bit: `ggml-org/gemma-4-E4B-it-GGUF:Q4_0` (4.59 GB, Apache 2.0) |
-| Server flags | `--no-mmproj -c 8192 --jinja --reasoning auto` (+ `--port`, `--host`, `-np`, `-t` per machine) |
+| Server flags | `--no-mmproj -c 16384 --jinja --reasoning auto` (+ `--port`, `--host`, `-np`, `-t` per machine) |
 | Key | random, in `~/.config/boli/api_key` (mode 600), passed as `LLAMA_API_KEY="$(cat ~/.config/boli/api_key)"` |
 | System prompt | see `02-choose-a-model.md`; it is part of the deployment and is pinned with the model |
 | API shape | OpenAI-compatible: `POST /v1/chat/completions`, `GET /v1/models`, `GET /health` |

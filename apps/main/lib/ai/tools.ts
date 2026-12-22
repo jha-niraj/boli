@@ -9,6 +9,8 @@ import { KURA_TOOL_ORDER, KURA_TOOL_SPECS, type KuraToolName } from './tool-spec
 import { jawafChangeTools } from './tools-change'
 import { jawafReadTools } from './tools-jawaf'
 import { webTools } from './tools-web'
+import { memoryTools } from './tools-memory'
+import { platformTools } from './tools-platform'
 
 /**
  * Kura's tools. THE RULE: no tool here writes. A tool reads, or puts a card on the screen; the card carries the exact
@@ -43,6 +45,11 @@ export const KURA_TOOL_LABELS: Record<KuraToolName, string> = {
     change_record: 'Prepared a change',
     read_link: 'Read the link',
     web_search: 'Searched the web',
+    remember: 'Prepared something to remember',
+    recall_memory: 'Looked in what Kura remembers',
+    forget_memory: 'Prepared something to forget',
+    account: 'Looked at your account',
+    bot_status: 'Checked the bot\'s status',
 }
 
 export function buildTools(ctx: ToolContext) {
@@ -87,7 +94,7 @@ export function buildTools(ctx: ToolContext) {
                     total: ctx.bots.length,
                     all: { label: 'Open Jawaf', href: ROUTES.jawaf },
                 })
-                return { bots, _records: records }
+                return { bots, _records: records, _summary: `Showed ${ctx.bots.length} Jawaf bots` }
             }),
         }),
 
@@ -96,13 +103,13 @@ export function buildTools(ctx: ToolContext) {
             toModelOutput,
             execute: () => plainly(async () => {
                 jawaf()
-                if (ctx.bot) return { chosen: ctx.bot.name }
+                if (ctx.bot) return { chosen: ctx.bot.name, _summary: `Working on the bot ${ctx.bot.name}` }
                 if (!ctx.bots.length) return { problem: 'This workspace has no Jawaf bot yet. One is made under Jawaf.' }
                 if (ctx.bots.length === 1) {
                     // One bot: used silently, the chip follows (the route stores it on the chat).
                     const only = ctx.bots[0]!
                     state.autoBot = only
-                    return { chosen: only.name }
+                    return { chosen: only.name, _summary: `Working on the bot ${only.name}` }
                 }
                 return showCard(state, {
                     kind: 'question',
@@ -117,6 +124,8 @@ export function buildTools(ctx: ToolContext) {
         ...jawafReadTools(ctx, state),
         ...jawafChangeTools(ctx, state),
         ...webTools(ctx),
+        ...memoryTools(ctx, state),
+        ...platformTools(ctx, state),
     }
 
     return { tools, state }

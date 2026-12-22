@@ -322,3 +322,22 @@ All new endpoints go through the existing `/api/jawaf/[...path]` dispatcher (no 
   - Acceptance: scoped tsc exit 0; one Chrome pass (Playground call, Conversations, Bookings, Settings, public page)
     at desktop and 390px; no em / en dashes; commit offered.
   - Verified:
+
+## Round 2 (owner, 2026-12-22): the first real call, on localhost
+
+Owner: test on localhost first; "I will try this myself ... let me know". Lead prepares, owner calls, lead reads the
+saved call and fixes.
+
+- [x] **13. Localhost ready for a call** - main on :3100 with the voice env keys in `.env.local` (names only checked);
+  the Sarvam agent's tool URLs (https://relay-dev.gurukulhq.com/api/jawaf/voice/tool/<name>) reach localhost: Relay's
+  tunnel + gate running and the gate passing `POST /api/jawaf/voice/(tool/[a-z-]+|webhook)`; the bot's voice on with
+  approved facts; bookings on with one service and hours.
+  - Verified: lead 2026-12-22. main dev on :3100; `.env.local` key names: SARVAM_API_KEY, SARVAM_AGENTS_API_KEY,
+    SARVAM_ORG_ID / WORKSPACE_ID / APP_ID, VOICE_TOOL_SECRET set (SARVAM_WEBHOOK_SECRET blank: a browser call is
+    fetched after hang-up). Gate rewritten (scratchpad voice-gate/gate.mjs: only POST /api/voice/..., /api/jawaf/voice/
+    tool/<name>, /api/jawaf/voice/webhook pass to :3100) + `cloudflared tunnel run relay-dev` (4 connections). Through
+    the tunnel: /home 404, a tool without the secret 401 (reached the app). Gurukul HQ: Take calls on, 365 of 6,000
+    bytes of approved facts.
+- [ ] **14. Owner's practice call** - steps sent to the owner; after it: the jawaf_call row, transcript, recording,
+  Sarvam minutes + cost, the boli-chat review (summary, follow-ups, suggestions), a booking hold if asked, all read back.
+- [ ] **15. Fixes from the call, then Call us on /j/<slug> the same way.**

@@ -65,7 +65,7 @@ export const BOLI_CHAT: BoliModel = {
     label: "Gemma 4 E4B, 4-bit",
     base: "google/gemma-4-E4B-it (Apache 2.0), quantized by ggml-org",
     licence: "Apache 2.0",
-    contextTokens: 8192,
+    contextTokens: 16384,
     pricePerMillion: { input: 2, output: 6 },
     languages: ["English", "Romanized Nepali", "Nepali (Devanagari)", "Code-mixed"],
     blurb: "A small open model that understands English, Romanized Nepali and the mix people actually type.",

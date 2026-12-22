@@ -64,6 +64,7 @@ export const ROUTES = {
     settingsNotifications: "/settings/notifications",
     settingsAppearance: "/settings/appearance",
     settingsAccounts: "/settings/accounts",
+    settingsKuraMemory: "/settings/kuramemory",
     onboarding: "/welcome",
     signIn: "/signin",
     signUp: "/signup",

@@ -27,7 +27,7 @@ mkdir -p ~/.config/boli && (umask 077; echo "boli_$(openssl rand -hex 24)" > ~/.
 ### 2. Start the server with the key required (terminal tab 1)
 
 ```bash
-LLAMA_API_KEY="$(cat ~/.config/boli/api_key)" llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 8192 --port 8080 --jinja --reasoning auto
+LLAMA_API_KEY="$(cat ~/.config/boli/api_key)" llama-server -hf ggml-org/gemma-4-E4B-it-GGUF:Q4_0 --no-mmproj -c 16384 --port 8080 --jinja --reasoning auto
 ```
 
 - The variable is set for this one process only. Do **not** `export` it.

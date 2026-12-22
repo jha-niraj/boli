@@ -32,7 +32,7 @@ export const ENTRIES: readonly ContentEntry[] = [
         "faqs": [
             {
                 "q": "Which model runs behind Kura and the API?",
-                "a": "boli-chat, which is Gemma 4 E4B, 4-bit: open weights under Apache 2.0, with 8,192 tokens of context. Boli runs only open models."
+                "a": "boli-chat, which is Gemma 4 E4B, 4-bit: open weights under Apache 2.0, with 16,384 tokens of context. Boli runs only open models."
             },
             {
                 "q": "Do I need a new SDK?",
@@ -123,7 +123,7 @@ export const ENTRIES: readonly ContentEntry[] = [
             },
             {
                 "q": "How long can a conversation be?",
-                "a": "The whole request - system prompt, history and the reply - must fit in 8,192 tokens. Send the last few turns, not the whole history."
+                "a": "The whole request - system prompt, history and the reply - must fit in 16,384 tokens. Send the last few turns, not the whole history."
             }
         ],
         "words": 483,
@@ -448,7 +448,7 @@ export const ENTRIES: readonly ContentEntry[] = [
             },
             {
                 "q": "Which model does Boli run?",
-                "a": "boli-chat, which is Gemma 4 E4B, 4-bit: open weights under Apache 2.0, with 8,192 tokens of context. Boli runs only open models - no closed model sits behind the API or Kura."
+                "a": "boli-chat, which is Gemma 4 E4B, 4-bit: open weights under Apache 2.0, with 16,384 tokens of context. Boli runs only open models - no closed model sits behind the API or Kura."
             },
             {
                 "q": "Can I use the OpenAI SDK with Boli?",
@@ -639,7 +639,7 @@ export const ENTRIES: readonly ContentEntry[] = [
             },
             {
                 "q": "How much history should the bot send?",
-                "a": "The system prompt plus the last few messages - the guide keeps 6. The whole request must fit in 8,192 tokens, and every token you resend costs money."
+                "a": "The system prompt plus the last few messages - the guide keeps 6. The whole request must fit in 16,384 tokens, and every token you resend costs money."
             },
             {
                 "q": "What does one reply cost?",

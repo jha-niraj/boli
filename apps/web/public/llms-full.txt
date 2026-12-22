@@ -6,7 +6,7 @@ This file is the published text of bolihq.com in one place. The short index is /
 
 ## Facts
 
-- Model: boli-chat (Gemma 4 E4B, 4-bit; google/gemma-4-E4B-it (Apache 2.0), quantized by ggml-org). Licence: Apache 2.0. Context: 8192 tokens.
+- Model: boli-chat (Gemma 4 E4B, 4-bit; google/gemma-4-E4B-it (Apache 2.0), quantized by ggml-org). Licence: Apache 2.0. Context: 16384 tokens.
 - Languages: English, Romanized Nepali, Nepali (Devanagari), Code-mixed.
 - Price per 1M tokens: Rs 2 input, Rs 6 output. 1 credit = Rs 1 (NPR).
 - 100 free credits when the email is verified. Credit packs: Rs 100 -> 100 credits, Rs 500 -> 500 credits, Rs 1000 -> 1050 credits, Rs 5000 -> 5500 credits.

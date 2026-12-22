@@ -21,7 +21,7 @@ const MESSAGES: Record<ChatErrorCode, string> = {
     rate_limit: 'Too many requests at once. Wait a few seconds and try again.',
     quota: 'You are out of credits. Add credits on the Billing page to keep chatting.',
     auth: 'The model server rejected this app\'s key. Ask the person who runs Boli to check LLAMA_API_KEY.',
-    invalid: 'The model could not read that request. It may be too long for its 8,192-token context: start a new chat and try again.',
+    invalid: 'The model could not read that request. It may be too long for its 16,384-token context: start a new chat and try again.',
     not_configured: 'The model is not set up on this app yet (LLAMA_BASE_URL or BOLI_UPSTREAM_MODEL is missing).',
     unknown: 'Something went wrong while answering. Try again.',
 }
