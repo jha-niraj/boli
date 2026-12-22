@@ -7,6 +7,7 @@ import type {
     ActivityItem, BillingData, BillingHistoryRow, BillingPaymentRow, HomeData, KeyBreakdownRow, KuraActivity, LedgerKind,
     RequestRow, UsageBuckets, UsageBucketsBySource, UsageData, UsageDay, UsageSource, UsageSourceFilter, UsageTotals, UsageWindow,
 } from "@/types/platform"
+import { displayPaymentStatus } from "@repo/billing"
 import { getBalanceMicro } from "./credits"
 
 /**
@@ -345,7 +346,7 @@ export async function getBillingSummary(workspaceId: string): Promise<BillingDat
             db
                 .select({
                     id: payment.id, createdAt: payment.createdAt, provider: payment.provider, status: payment.status,
-                    credits: payment.credits, amountMinor: payment.amountMinor, currency: payment.currency,
+                    credits: payment.credits, amountMinor: payment.amountMinor, currency: payment.currency, fulfilledAt: payment.fulfilledAt,
                 })
                 .from(payment)
                 .innerJoin(billingAccount, eq(billingAccount.id, payment.accountId))
@@ -377,7 +378,8 @@ export async function getBillingSummary(workspaceId: string): Promise<BillingDat
         id: p.id,
         createdAt: p.createdAt.toISOString(),
         provider: p.provider,
-        status: p.status,
+        // An unfinished payment older than 30 minutes reads Expired before the hourly sweep stores it.
+        status: displayPaymentStatus(p.status, p.createdAt, p.fulfilledAt),
         credits: p.credits,
         amountMinor: p.amountMinor,
         currency: p.currency,

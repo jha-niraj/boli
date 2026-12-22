@@ -81,7 +81,17 @@ or at the end, then fix it all at once with 3-4 agents in parallel, verify again
     exit 0; Chrome localhost /jawaf and /enterprise at 1512x812 and in 390px iframes (scrollWidth 390), no console errors.
   - Open: /clay/about-pains.webp not made yet (prompt 7); the slot renders nothing until it exists; older blog/guide drafts overlap the new ones;
     apps/web/scripts/content-text.ts hardcodes bolihq.com for llms-full.txt (fine while nothing is published).
-- [ ] **6. Commit** (asked), owner deploys.
+- [x] **6. Commit** (asked), owner deploys.
+  Verified: commit ce30585 (96 files); owner deployed all four Workers to staging 2026-12-22.
+- [x] **7. Re-check on staging after the deploy.**
+  Verified 2026-12-22: 17 web routes + 3 new pictures + /opengraph-image 200; /jawaf /about /contact /docs /terms
+  /enterprise carry their clay pictures, og:image and no bg-sky-50; /jawaf "The problem" renders with its picture, no
+  console errors. Admin System > Health: Model (boli-chat) tile "Answering, 289 ms". Main: Kura chip green, /models
+  "Live", one Romanized message answered in Romanized Nepali in 3.7s through the tunnel and was metered.
+  Found: /billing still showed a 17 Dec eSewa payment as "Waiting" - its payments come from `getBillingSummary`
+  (apps/main/lib/platform/usage.ts), a second read agent 4 missed. Fixed: it selects `fulfilledAt` and maps the status
+  through `displayPaymentStatus`. Admin needs no change (counts succeeded / failed only; Home's waiting count already
+  uses the cutoff). Verified: scoped tsc on usage.ts exit 0. Needs `pnpm deploy:staging main` to show.
 
 ---
 
